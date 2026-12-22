@@ -1,0 +1,2 @@
+// Passed to xcodebuild in CI, where it overrides every target. A warning stops CI and never a person at work.
+SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
