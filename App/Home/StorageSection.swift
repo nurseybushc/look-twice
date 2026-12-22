@@ -37,19 +37,31 @@ private struct StorageRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Reflow {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(name)
-                    Text(count).font(.subheadline).foregroundStyle(.secondary)
+            // The size goes underneath as soon as it would squeeze the name.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    names
+                    Spacer(minLength: 12)
+                    SizeText(size: size)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // The number and where it comes from stay on one line as long as they can.
-                SizeText(size: size).layoutPriority(1)
+                VStack(alignment: .leading, spacing: 3) {
+                    names
+                    SizeText(size: size)
+                }
             }
             if let share { ProgressView(value: min(share, 1)).accessibilityHidden(true) }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(share.map { Text("\($0.formatted(.percent.precision(.fractionLength(0)))) of the total") } ?? Text(verbatim: ""))
+        .accessibilityValue(share.map { Text("\(percent($0)) of the total") } ?? Text(verbatim: ""))
+    }
+
+    private func percent(_ share: Double) -> String { share.formatted(.percent.precision(.fractionLength(0))) }
+
+    private var names: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(name)
+            Text(count).font(.subheadline).foregroundStyle(.secondary)
+        }
     }
 }
 

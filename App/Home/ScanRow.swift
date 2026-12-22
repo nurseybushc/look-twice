@@ -39,14 +39,13 @@ struct ScanRow: View {
 
 struct ScanProgress: View {
     @Environment(Session.self) private var session
-    @Environment(Navigator.self) private var navigator
 
     var body: some View {
         let coverage = session.overview.report.coverage
         VStack(alignment: .leading, spacing: 8) {
             if session.engine.gates.offeredLevels.isEmpty {
                 Text("Look-alike groups are switched off").font(.headline)
-                Text("This version does not compare photos.").font(.subheadline)
+                Text("This version does not compare photos. Only bursts show as groups.").font(.subheadline)
             } else if coverage.waiting > 0 {
                 Text("Comparing photos").font(.headline)
                 ProgressView(value: Double(coverage.compared), total: Double(coverage.compared + coverage.waiting))
@@ -59,10 +58,5 @@ struct ScanProgress: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .onChange(of: coverage.waiting > 0) { _, isWaiting in
-            if !isWaiting, navigator.place == .home {
-                AccessibilityNotification.Announcement(String(localized: "Photos compared")).post()
-            }
-        }
     }
 }

@@ -13,6 +13,8 @@ struct CoverageScreen: View {
         }
         .readableRows()
         .navigationTitle("Compared photos")
+        // A large title is cut off at the largest text sizes.
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

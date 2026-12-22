@@ -55,11 +55,12 @@ private struct LevelSection: View {
     @State private var level: GroupingLevel?
 
     var body: some View {
+        let offered = session.engine.gates.offeredLevels
         Section {
-            ForEach(session.engine.gates.offeredLevels, id: \.self) { offered in
-                Choice(title: offered.name, line: offered.line, isChosen: level == offered) {
+            ForEach(offered, id: \.self) { choice in
+                Choice(title: choice.name, line: choice.line, isChosen: level == choice) {
                     Task {
-                        await session.engine.setLevel(offered)
+                        await session.engine.setLevel(choice)
                         level = await session.engine.groupingLevel
                     }
                 }
@@ -67,9 +68,11 @@ private struct LevelSection: View {
         } header: {
             Text("Look-alike groups")
         } footer: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Changing the level takes everything out of the delete queue that you put there with Queue the others in a group of look-alikes.")
-                if session.isSample { Text("This changes the sample photos only.") }
+            if offered.count > 1 {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Changing the level takes everything out of the delete queue that you put there with Queue the others in a group of look-alikes.")
+                    if session.isSample { Text("This changes the sample photos only.") }
+                }
             }
         }
         // The stored level can be one this version no longer offers, so the engine says which one is in use.

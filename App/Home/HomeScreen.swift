@@ -35,6 +35,13 @@ struct HomeScreen: View {
                 }
             }
         }
+        // Here and not in the rows, so that each is said once, also while the row is scrolled out of view.
+        .onChange(of: session.overview.report.coverage.waiting > 0) { _, isWaiting in
+            if !isWaiting { announce("Photos compared") }
+        }
+        .onChange(of: model.library?.status.app.notices) { old, new in
+            if let notice = new?.first(where: { old?.contains($0) != true }) { announce(notice.title) }
+        }
         .sheet(isPresented: Binding { needsSharedLibraryAnswer } set: { _ in }) {
             // Handed over by name: in the wide layout a sheet gets no environment from the screen it belongs to.
             SharedLibrarySheet().environment(session).environment(navigator)
@@ -46,6 +53,10 @@ struct HomeScreen: View {
     private var needsSharedLibraryAnswer: Bool {
         !session.isSample && session.status.isReady && session.status.app.sharesLibrary == nil
             && !model.showsWelcome && navigator.place == .home && navigator.path.isEmpty
+    }
+
+    private func announce(_ line: LocalizedStringResource) {
+        if navigator.place == .home { AccessibilityNotification.Announcement(String(localized: line)).post() }
     }
 }
 

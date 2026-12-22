@@ -20,12 +20,15 @@ struct ReviewSection: View {
                 }
             }
             if !session.places(among: [.copies]).isEmpty {
-                PlaceLink(place: .copies) {
-                    Text(session.copying == nil ? "For videos and Live Photos" : "A copy is being made")
-                }
+                PlaceLink(place: .copies) { Text(copiesLine) }
             }
             QueueLink()
         }
+    }
+
+    private var copiesLine: LocalizedStringResource {
+        if session.status.access != .full { return "Needs access to your whole library" }
+        return session.copying == nil ? "For videos and Live Photos" : "A copy is being made"
     }
 }
 
@@ -54,31 +57,30 @@ private struct PlaceLink<Lines: View>: View {
 
     @Environment(Navigator.self) private var navigator
     @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric private var column = 28.0
 
     var body: some View {
         // Not a NavigationLink: that would also leave a place with a tab of its own on top of Home.
         Button { navigator.open(.place(place)) } label: {
-            Label {
-                Reflow {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(place.name)
-                        VStack(alignment: .leading, spacing: 3) { lines }
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if let count, let spokenCount {
-                        Text(count, format: .number).foregroundStyle(.secondary).accessibilityLabel(Text(spokenCount))
-                    }
-                    if !textSize.isAccessibilitySize {
-                        Image(systemName: "chevron.forward")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                            .accessibilityHidden(true)
-                    }
+            // Not a Label: in a list its longer lines run on under the symbol.
+            Reflow(spacing: 12) {
+                Image(systemName: place.symbol)
+                    .foregroundStyle(Color.accentColor)
+                    .frame(minWidth: textSize.isAccessibilitySize ? nil : column)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(place.name)
+                    VStack(alignment: .leading, spacing: 3) { lines }.font(.subheadline).foregroundStyle(.secondary)
                 }
-            } icon: {
-                Image(systemName: place.symbol).foregroundStyle(Color.accentColor)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let count, let spokenCount {
+                    Text(count, format: .number).foregroundStyle(.secondary).accessibilityLabel(Text(spokenCount))
+                }
+                if !textSize.isAccessibilitySize {
+                    Image(systemName: "chevron.forward")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
             }
         }
         .tint(.primary)
