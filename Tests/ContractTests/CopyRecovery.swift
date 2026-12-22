@@ -44,6 +44,8 @@ import Testing
     enum Meanwhile: CaseIterable {
         case nothing, copyTrimmed, copyEdited, copyFavorited, originalEdited, originalReverted
         case copyRemoved, originalRemoved
+        /// iOS has moved the copy's file to iCloud, so nobody can say what it holds. An edit shows all the same.
+        case copyInCloud, editedCopyInCloud
 
         func happen(_ library: FakeLibrary) {
             switch self {
@@ -57,15 +59,21 @@ import Testing
                 library.revert("original")
             case .copyRemoved: library.remove(["copy-1"])
             case .originalRemoved: library.remove(["original"])
+            case .copyInCloud: library.setOnDevice(false, "copy-1")
+            case .editedCopyInCloud:
+                library.edit("copy-1")
+                library.setOnDevice(false, "copy-1")
             }
         }
 
         var status: CopyListEntry.Status {
             switch self {
             case .nothing: .pair(.replacement)
-            case .copyTrimmed, .copyEdited, .copyFavorited, .originalEdited, .originalReverted: .pair(.failed)
+            case .copyTrimmed, .copyEdited, .copyFavorited, .originalEdited, .originalReverted, .editedCopyInCloud:
+                .pair(.failed)
             case .copyRemoved: .ended(.interrupted)
             case .originalRemoved: .onlyVersion
+            case .copyInCloud: .pair(.notChecked)
             }
         }
     }
@@ -139,10 +147,36 @@ import Testing
         #expect(engine.queue.updates.value.decisions.isEmpty)
     }
 
+    /// Access is cut while the saved copy is read, and the read ends after the app has settled the job. The user hears
+    /// of that copy once.
+    @Test func aCopyCutOffFromItsCheckIsReportedOnce() async throws {
+        let outside = Outside(bench)
+        let engine = try await launch(outside)
+        outside.before(.named("digest")) { [bench] in
+            bench.library.setAccess(.limited)
+        } then: { [bench] in
+            await engine.deliver(bench.library)
+            #expect(engine.status.value.app.notices == [.copyMayBeSaved])
+            await engine.dismiss(.copyMayBeSaved)
+        }
+        _ = try await engine.copies.make(.video1080, of: "original")
+        #expect(outside.interrupted != nil)
+
+        bench.library.setAccess(.full)
+        await engine.deliver(bench.library)
+        #expect(try engine.copyList(bench).map(\.status) == [.pair(.notChecked)])
+        // The next cut finds nothing unfinished.
+        bench.library.setAccess(.limited)
+        await engine.deliver(bench.library)
+        #expect(engine.status.value.app.notices.isEmpty)
+    }
+
     // MARK: Cancelled
 
     /// A job can be cancelled until it is saved. After that there is a copy, and it is checked like any other.
-    @Test(arguments: [("write", false), ("digest of the file", false), ("save", true), ("saved", true)])
+    @Test(arguments: [
+        ("write", false), ("digest of the file", false), ("save", true), ("saved", true), ("digest", true),
+    ])
     func aCancelledJobSavesNothingUnlessItWasTooLate(call: String, isSaved: Bool) async throws {
         let outside = Outside(bench)
         let engine = try await launch(outside)

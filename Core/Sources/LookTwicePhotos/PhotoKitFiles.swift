@@ -31,15 +31,7 @@ public struct PhotoKitFiles: ItemFiles {
 
     public func trackLength(of video: ItemID) async throws(ItemFileError) -> Int64? {
         guard let asset = PHAsset.inView(video) else { throw .unavailable }
-        do {
-            var lengths: [Int64] = []
-            let movie = try await asset.video(.original).asset
-            for track in try await movie.load(.tracks) { lengths.append(try await track.load(.totalSampleDataLength)) }
-            // AVFoundation gives 0 for a length it does not know.
-            return lengths.isEmpty || lengths.contains(0) ? nil : lengths.reduce(0, +)
-        } catch {
-            throw ItemFileError(error)
-        }
+        do { return try await asset.video(.original).asset.trackLength() } catch { throw ItemFileError(error) }
     }
 
     private func files(of item: ItemID) throws(ItemFileError) -> [PHAssetResource] {

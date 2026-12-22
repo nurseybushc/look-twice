@@ -1387,7 +1387,7 @@
     "It ranks level with the next one. The later one is suggested." : {
 
     },
-    "It was cut off before it was done. Nothing was saved." : {
+    "It was cut off before it was done, and no copy from it can be found." : {
 
     },
     "It was held back as the last one of its group. You can decide again now." : {
@@ -1758,6 +1758,9 @@
 
     },
     "One of the statements you were shown no longer holds. Nothing was sent. Go back to the queue and review the list again." : {
+
+    },
+    "One of the two files could not be read." : {
 
     },
     "One of the two files is not on this device, and a check never downloads." : {
@@ -2363,6 +2366,9 @@
     "The original can’t be queued as replaced by this copy." : {
 
     },
+    "The original changed after this copy was made." : {
+
+    },
     "The original changed while the copy was made." : {
 
     },
@@ -2370,6 +2376,9 @@
 
     },
     "The original could not be loaded. It may be in iCloud and out of reach right now." : {
+
+    },
+    "The original could not be read again, so the copy could not be checked." : {
 
     },
     "The original is in the delete queue" : {
@@ -2385,9 +2394,6 @@
 
     },
     "The original stays as it is. Deleting it is a separate decision, once you have compared the two." : {
-
-    },
-    "The original was edited after this copy was made." : {
 
     },
     "The others are protected, locked or need another look, so they are not queued together." : {

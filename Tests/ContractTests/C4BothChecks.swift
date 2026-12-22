@@ -74,6 +74,39 @@ import Testing
         #expect(bench.library.entries.keys.sorted() == ["original"])
     }
 
+    /// The export reads an edited video as Photos shows it, and its untouched file can stay in iCloud. The tracks of
+    /// the shown one are then all there is to compare with, and they take less than the file.
+    @Test(arguments: [(0.72, true), (0.721, false)])
+    func aCopyOfAnEditedVideoIsHeldToTheTracksOnTheDevice(share: Double, isSaved: Bool) async throws {
+        let bench = EngineBench()
+        bench.library.add(.video("original"), content: .file)
+        bench.library.edit("original")
+        bench.exporter.onWrite { $0.share = share }
+        var parts = bench.parts()
+        parts.files = PartlyInICloud(library: bench.library)
+        let record = try await bench.launch(parts).copies.make(.video1080, of: "original", overriding: true)
+        #expect(record.end == (isSaved ? nil : .failed([.notSmaller])))
+        #expect(bench.library.entries.count == (isSaved ? 2 : 1))
+    }
+
+    /// Without the original there is nothing to compare the written file with. The job says that, and blames nothing
+    /// on the copy.
+    @Test(arguments: [CopyKind.video1080, .still], [CopyFault.originalUnread, .originalUnavailable])
+    func aFileThatCannotBeComparedIsNotSaved(kind: CopyKind, fault: CopyFault) async throws {
+        let (_, maker) = try await launch(kind == .still ? .live("original") : .video("original"))
+        bench.exporter.onWrite { [bench] in
+            $0.afterwards = {
+                if fault == .originalUnread {
+                    bench.library.setOnDevice(false, "original")
+                } else {
+                    bench.library.setHidden(true, "original")
+                }
+            }
+        }
+        #expect(try await maker.make(kind, of: "original").end == .failed([fault]))
+        #expect(bench.library.entries.keys.sorted() == ["original"])
+    }
+
     // MARK: In the library
 
     enum LibraryLoss: CaseIterable {
@@ -124,6 +157,54 @@ import Testing
         let record = try await maker.make(kind, of: "original")
         #expect(record.check == .failed([loss.fault]))
         try await expectNoReplacement(queue)
+    }
+
+    /// A favorite mark or an album gives the new item another date while its file is read. That is no change of the
+    /// file, so it is read again, and nothing rests on the copy before a read has found it at rest.
+    @Test(arguments: [1, 2, 50])
+    func aCopyTouchedWhileItIsReadIsReadAgain(times: Int) async throws {
+        let (engine, outside) = try await launchOutside()
+        let library = outside.bench.library
+        for _ in 1...times { outside.before(.named("digest")) { library.touch("copy-1") } }
+        #expect(try await engine.copies.make(.video1080, of: "original").check == .passed)
+        func isAtRest() -> Bool { outside.calls.count { $0 == "digest" } > times }
+        // The job itself reads the file twice. After that every notice of a change makes the app read it again.
+        #expect(isAtRest() == (times == 1))
+        for _ in 1...times where !isAtRest() {
+            await #expect(throws: DecisionRefusal.notAReplacement(.awaitingDigest)) {
+                try await engine.queue.deleteOriginal(replacedBy: "copy-1")
+            }
+            await engine.deliver(library)
+        }
+        try await engine.queue.deleteOriginal(replacedBy: "copy-1")
+    }
+
+    /// Of two reads of one copy, the one that began first can end last. By then its result is out of date.
+    @Test func aSlowReadDoesNotUndoALaterOne() async throws {
+        let (engine, outside) = try await launchOutside()
+        let library = outside.bench.library
+        #expect(try await engine.copies.make(.video1080, of: "original").check == .passed)
+        library.touch("copy-1")
+        outside.before(.named("digest")) {
+            library.touch("copy-1")
+        } then: {
+            await engine.copies.rereadTouchedCopies()
+        }
+        await engine.copies.rereadTouchedCopies()
+        #expect(outside.interrupted != nil)
+        try await engine.queue.deleteOriginal(replacedBy: "copy-1")
+    }
+
+    /// The digest that passed is that of a file which is gone by the time the read ends.
+    @Test func aCopySwappedWhileItIsReadReplacesNothing() async throws {
+        let (engine, outside) = try await launchOutside()
+        let library = outside.bench.library
+        outside.before(.named("digest read")) { library.replaceContent(Data("another".utf8), of: "copy-1") }
+        _ = try await engine.copies.make(.video1080, of: "original")
+        #expect(outside.interrupted != nil)
+        await #expect(throws: DecisionRefusal.notAReplacement(.changed)) {
+            try await engine.queue.deleteOriginal(replacedBy: "copy-1")
+        }
     }
 
     /// An edit of the original while the job runs, up to the last look at it.
@@ -202,6 +283,14 @@ import Testing
         return (queue, maker)
     }
 
+    /// A video, with every call of its job in the test's hands.
+    private func launchOutside() async throws -> (ReviewEngine, Outside) {
+        let outside = Outside(EngineBench())
+        outside.bench.library.add(.video("original"), content: .file)
+        outside.bench.library.holdNotices()
+        return (try await outside.launch(), outside)
+    }
+
     private func expectNoReplacement(_ queue: DeleteQueue) async throws {
         #expect(bench.library.keeps("original", "copy-1"))
         await #expect(throws: DecisionRefusal.notAReplacement(.failed)) {
@@ -212,4 +301,14 @@ import Testing
         #expect(list.entries[0].copies == ["copy-1": .failed])
         #expect(try await queue.delete("copy-1", from: .copies, overriding: .all).released == ["original"])
     }
+}
+
+/// The files of a library whose videos can be read as Photos shows them, while another file of each is only in iCloud.
+struct PartlyInICloud: ItemFiles {
+    let library: FakeLibrary
+
+    func digest(of item: ItemID) async throws(ItemFileError) -> FileDigest { try await library.digest(of: item) }
+    func stillDigest(of livePhoto: ItemID) async throws(ItemFileError) -> FileDigest { throw .notOnDevice }
+    func measuredLength(of item: ItemID) async throws(ItemFileError) -> Int64 { throw .notOnDevice }
+    func trackLength(of video: ItemID) async throws(ItemFileError) -> Int64? { throw .notOnDevice }
 }

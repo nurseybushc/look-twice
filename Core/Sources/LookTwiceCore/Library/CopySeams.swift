@@ -108,11 +108,13 @@ public struct MediaFacts: Hashable, Codable, Sendable {
     public var audioChannels: [Int]
     /// Camera and lens tags, by name.
     public var cameraTags: [String: String]
+    /// The sample bytes of every track, or nil when any track reports none. The file is always larger.
+    public var trackLength: Int64?
 
     public init(
         duration: TimeInterval = 0, pixelWidth: Int = 0, pixelHeight: Int = 0, frameRate: Double = 0,
         dynamicRange: DynamicRange = .standard, isHEVC: Bool = false, audioChannels: [Int] = [],
-        cameraTags: [String: String] = [:]
+        cameraTags: [String: String] = [:], trackLength: Int64? = nil
     ) {
         self.duration = duration
         self.pixelWidth = pixelWidth
@@ -122,6 +124,7 @@ public struct MediaFacts: Hashable, Codable, Sendable {
         self.isHEVC = isHEVC
         self.audioChannels = audioChannels
         self.cameraTags = cameraTags
+        self.trackLength = trackLength
     }
 }
 

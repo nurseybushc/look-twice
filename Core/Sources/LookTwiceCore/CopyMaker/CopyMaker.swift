@@ -118,13 +118,14 @@ public actor CopyMaker {
 
         report(record, .checking)
         let checked = await check(file, of: record)
-        guard checked.faults.isEmpty, let digest = checked.digest else { return end(record, .failed(checked.faults)) }
-        // The name says whether the copy can show an edit, and the original may have been edited since the start.
+        // A read that was cut off, or whose original is gone, says nothing about the copy.
+        if Task.isCancelled { return end(record, .cancelled) }
         guard let original = library.items([record.original])[record.original] else {
             return end(record, .failed([.originalUnavailable]))
         }
+        guard checked.faults.isEmpty, let digest = checked.digest else { return end(record, .failed(checked.faults)) }
+        // The name says whether the copy can show an edit, and the original may have been edited since the start.
         guard let name = fileName(for: original, record) else { return end(record, .failed([.fileName])) }
-        if Task.isCancelled { return end(record, .cancelled) }
         do {
             try journal.advance(record.id) {
                 $0.file = CopyRecord.CheckedFile(name: name, length: digest.length, digest: digest.digest)
@@ -157,7 +158,12 @@ public actor CopyMaker {
             }
         }
         report(record, .verifying)
-        await checkSaved(record.id)
+        // The copy is saved, so cancelling comes too late, and must not cut its check short.
+        await Task {
+            await checkSaved(record.id)
+            // Photos may have touched the new item while its file was read.
+            await rereadTouchedCopies()
+        }.value
     }
 
     private func clearWorkspace() { try? FileManager.default.removeItem(at: workspace) }
@@ -212,17 +218,19 @@ public actor CopyMaker {
         // Making the copy may have brought the original onto the device, so this can know more than before.
         let whole = await length(of: record.original, measuring: true)
         guard record.kind.isVideo else {
-            let still = try? await files.stillDigest(of: record.original)
+            guard let still = try? await files.stillDigest(of: record.original) else {
+                return ([.originalUnread], digest, whole)
+            }
             return (still == digest ? [] : [.stillBytes], digest, whole)
         }
-        guard let original = try? await exporter.facts(of: record.original),
-            let copy = try? await exporter.facts(ofFile: file)
-        else { return ([.exportFailed], digest, whole) }
+        // Without a length for the original, nothing shows that the copy is smaller. The tracks of what the export read
+        // give one even when another of the original's files is only in iCloud.
+        guard let original = try? await exporter.facts(of: record.original), let length = whole ?? original.trackLength
+        else { return ([.originalUnread], digest, whole) }
+        guard let copy = try? await exporter.facts(ofFile: file) else { return ([.exportFailed], digest, whole) }
         var faults = FidelityCheck.video(record.kind, original: original, copy: copy)
-        // Without a length for the original, nothing shows that the copy is smaller.
-        let isSmaller = whole.map { FidelityCheck.isSmallEnough(digest.length, original: $0) } ?? false
-        if !isSmaller { faults.append(.notSmaller) }
-        return (faults, digest, whole)
+        if !FidelityCheck.isSmallEnough(digest.length, original: length) { faults.append(.notSmaller) }
+        return (faults, digest, length)
     }
 
     /// The bytes of the whole original: what iOS reports, else what the app can read on the device. A track
@@ -250,7 +258,9 @@ public actor CopyMaker {
     private func checkSaved(_ id: UUID) async {
         guard let record = journal[id], record.isRunning, let copyID = record.copy, let file = record.file
         else { return }
-        let content = await content(of: copyID)
+        let content = try? await content(of: copyID)
+        // The job may have been settled while the file was read.
+        guard journal[id]?.isRunning == true else { return }
         let items = library.items([record.original, copyID])
         let placements = saver.placements(of: [record.original, copyID])
         // Below full access an item can be out of view, and both lists of albums are empty, which passes for equal.
@@ -258,28 +268,31 @@ public actor CopyMaker {
         // A result holds only while both halves are in view, so without one there is nothing to record.
         guard let copy = items[copyID] else { return end(record, .interrupted) }
         guard let original = items[record.original] else { return journal.drop([id]) }
+        // A file that cannot be read now may be the right one. Without a record the pair counts as not checked, and the
+        // user can check it again.
+        guard content != nil || copy.isEdited else { return journal.drop([id]) }
 
         var faults = FidelityCheck.saved(copy, named: file.name, of: original, placements: placements)
-        if content?.digest != FileDigest(length: file.length, digest: file.digest)
-            || content?.state != ItemState(copy) || copy.isEdited
-        {
+        if content?.digest != FileDigest(length: file.length, digest: file.digest) || copy.isEdited {
             faults.append(.content)
         }
         if (journal[id] ?? record).showsEarlierVersion(of: original) { faults.append(.originalChanged) }
         journal.note(id) {
             guard $0.isRunning else { return }
             $0.check = faults.isEmpty ? .passed : .failed(faults)
-            $0.copyState = ItemState(copy)
+            $0.copyState = content?.state ?? ItemState(copy)
         }
         await breakOnPurpose(id, copyID)
     }
 
-    /// The digest of a saved item's file, with the item's state while it was read.
-    private func content(of id: ItemID) async -> (digest: FileDigest, state: ItemState)? {
-        guard let before = library.items([id])[id], let digest = try? await files.digest(of: id),
-            let after = library.items([id])[id], before.modifiedAt == after.modifiedAt
-        else { return nil }
-        return (digest, ItemState(after))
+    /// The digest of a saved item's file, or nil when Photos holds it as more than one, as it does after an edit. The
+    /// state is the one from before the read, so an item touched during the read no longer has it.
+    private func content(of id: ItemID) async throws(ItemFileError) -> (digest: FileDigest?, state: ItemState) {
+        guard let item = library.items([id])[id] else { throw .unavailable }
+        do { return (try await files.digest(of: id), ItemState(item)) } catch {
+            guard error == .notOneFile else { throw error }
+            return (nil, ItemState(item))
+        }
     }
 
     /// What a copy maker without copy rules 1 and 3 would do: queue items on its own.
@@ -357,21 +370,18 @@ public actor CopyMaker {
             guard let copyID = record.pairedCopy, let file = record.file else { continue }
             let items = library.items([record.original, copyID])
             guard let copy = items[copyID], let original = items[record.original],
-                record.standing(original: ItemState(original), copy: ItemState(copy)) == .awaitingDigest
+                record.standing(original: ItemState(original), copy: ItemState(copy)) == .awaitingDigest,
+                // What cannot be read now is not known, so the copy goes on waiting.
+                let content = try? await content(of: copyID),
+                // The file is read once more for a later touch, and that read may have ended already.
+                library.items([copyID])[copyID]?.modifiedAt == content.state.modifiedAt
             else { continue }
-            let digest: FileDigest?
-            do { digest = try await files.digest(of: copyID) } catch {
-                // Not on this device means not known, so the copy goes on waiting.
-                guard error == .notOneFile else { continue }
-                digest = nil
-            }
-            guard let after = library.items([copyID])[copyID], after.modifiedAt == copy.modifiedAt else { continue }
             journal.note(record.id) {
-                if digest == FileDigest(length: file.length, digest: file.digest) {
-                    $0.copyState = ItemState(after)
+                if content.digest == FileDigest(length: file.length, digest: file.digest) {
+                    $0.copyState = content.state
                     $0.copyChangedAt = nil
                 } else {
-                    $0.copyChangedAt = ItemState(after)
+                    $0.copyChangedAt = content.state
                 }
             }
             await queue.copyChanged(record)
@@ -406,23 +416,32 @@ public actor CopyMaker {
         // An edited copy is held as more than one file, so there is none to compare.
         if seen.isEdited { return try await finish(record, with: [.content], ItemState(seen)) }
 
-        guard let content = await content(of: copyID) else { throw .notOnDevice }
-        let whole = await length(of: originalID, measuring: true)
+        let content: (digest: FileDigest?, state: ItemState)
+        var whole: Int64?
         var faults: [CopyFault] = []
+        do {
+            content = try await self.content(of: copyID)
+            whole = await length(of: originalID, measuring: true)
+            if kind.isVideo {
+                let from = try await exporter.facts(of: originalID), to = try await exporter.facts(of: copyID)
+                faults = FidelityCheck.video(kind, original: from, copy: to)
+                whole = whole ?? from.trackLength
+            } else if try await files.stillDigest(of: originalID) != content.digest {
+                faults = [.stillBytes]
+            }
+        } catch {
+            throw error == .notOnDevice ? .notOnDevice : .unreadable
+        }
+        guard let digest = content.digest else { return try await finish(record, with: [.content], content.state) }
         if kind.isVideo {
-            guard let from = try? await exporter.facts(of: originalID),
-                let to = try? await exporter.facts(of: copyID), let whole
-            else { throw .notOnDevice }
-            faults = FidelityCheck.video(kind, original: from, copy: to)
-            if !FidelityCheck.isSmallEnough(content.digest.length, original: whole) { faults.append(.notSmaller) }
-        } else {
-            guard let still = try? await files.stillDigest(of: originalID) else { throw .notOnDevice }
-            if still != content.digest { faults.append(.stillBytes) }
+            guard let whole else { throw .unreadable }
+            if !FidelityCheck.isSmallEnough(digest.length, original: whole) { faults.append(.notSmaller) }
         }
 
         // The reads above took time, so the two are compared as they are now.
         let items = library.items([originalID, copyID])
-        guard let original = items[originalID], let copy = items[copyID] else { throw .unavailable }
+        guard let copy = items[copyID] else { throw .unavailable }
+        guard let original = items[originalID] else { throw .noOriginal }
         guard ItemState(original) == ItemState(before), ItemState(copy) == content.state, !copy.isEdited else {
             throw .changedMeanwhile
         }
@@ -431,7 +450,7 @@ public actor CopyMaker {
         faults += FidelityCheck.saved(copy, named: name, of: original, placements: placements)
 
         record.originalLength = whole
-        record.file = CopyRecord.CheckedFile(name: name, length: content.digest.length, digest: content.digest.digest)
+        record.file = CopyRecord.CheckedFile(name: name, length: digest.length, digest: digest.digest)
         return try await finish(record, with: faults, content.state)
     }
 
@@ -493,6 +512,7 @@ public enum CheckAgainRefusal: Error, Hashable, Sendable {
     case originalEdited
     /// One of the two files is only in iCloud, and a check never downloads.
     case notOnDevice
+    case unreadable
     case changedMeanwhile
     case journalFailed
 }

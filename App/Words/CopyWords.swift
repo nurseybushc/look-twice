@@ -40,7 +40,7 @@ nonisolated extension CopyStanding {
         case .notChecked: "This pair is known from the copy’s file name only. The copy has not been checked."
         case .failed: "This copy did not keep everything, so it does not replace its original."
         case .changed: "This copy changed after its check, so it does not replace its original."
-        case .fromEarlierVersion: "The original was edited after this copy was made."
+        case .fromEarlierVersion: "The original changed after this copy was made."
         case .unfinished: "This copy is still being made."
         }
     }
@@ -96,6 +96,7 @@ nonisolated extension CopyFault {
         case .logOrRAW: CopyExclusion.logOrRAW.line
         case .exportFailed: "The file could not be written."
         case .noSpace: "There is not enough space on this device."
+        case .originalUnread: "The original could not be read again, so the copy could not be checked."
         case .notSmaller: "The copy would save too little."
         case .duration: "Its length differs."
         case .pixelSize, .stillSize: "Its picture size differs."
@@ -131,8 +132,9 @@ nonisolated extension CopyRecord.End {
 
     var line: LocalizedStringResource {
         switch self {
-        // The app closed, or it lost access to the whole library.
-        case .interrupted: "It was cut off before it was done. Nothing was saved."
+        // The app closed, or it lost access to the whole library. If Photos saved the copy just before, the user has
+        // hidden or deleted it since.
+        case .interrupted: "It was cut off before it was done, and no copy from it can be found."
         case .cancelled: "You stopped it. Nothing was saved."
         case .failed(let faults): faults.first?.line ?? "Nothing was saved."
         }
@@ -164,6 +166,7 @@ nonisolated extension CheckAgainRefusal {
         case .madeFromEdited: "It was made from an edited original, and there is nothing to check it against."
         case .originalEdited: "Its original has been edited."
         case .notOnDevice: "One of the two files is not on this device, and a check never downloads."
+        case .unreadable: "One of the two files could not be read."
         case .changedMeanwhile: "Something changed while it was read. Try again."
         case .journalFailed: "The result could not be written down on this device."
         }

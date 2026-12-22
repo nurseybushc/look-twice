@@ -86,7 +86,7 @@ nonisolated extension CopyRecord {
         case (.some(let end), _): ["No smaller copy was made.", end.line]
         case (nil, .passed): ["A smaller copy is ready to compare with its original."]
         case (nil, .failed): ["A smaller copy failed its check. It stays in your library."]
-        // The original left the library or access was cut, and Photos may have been saving it at that moment.
+        // Its file could not be read, its original is gone, or access was cut while Photos may have been saving it.
         case (nil, nil): ["The copy could not be checked. If it was saved, you will find it in Photos."]
         }
     }

@@ -47,7 +47,7 @@ import Testing
 
     enum Obstacle: CaseIterable {
         case limited, copyHidden, originalHidden, originalMoved, secondOriginal, madeFromEdited, originalEdited
-        case copyInCloud, originalInCloud, journal
+        case copyInCloud, originalInCloud, damaged, journal
 
         var refusal: CheckAgainRefusal {
             switch self {
@@ -58,6 +58,7 @@ import Testing
             case .madeFromEdited: .madeFromEdited
             case .originalEdited: .originalEdited
             case .copyInCloud, .originalInCloud: .notOnDevice
+            case .damaged: .unreadable
             case .journal: .journalFailed
             }
         }
@@ -75,6 +76,7 @@ import Testing
             case .originalEdited: library.edit("original")
             case .copyInCloud: library.setOnDevice(false, "copy-1")
             case .originalInCloud: library.setOnDevice(false, "original")
+            case .damaged: bench.exporter.onWrite { $0.unread = .failed("This is not a video.") }
             case .journal: bench.copyStorage.fail()
             }
         }
@@ -109,6 +111,15 @@ import Testing
         #expect(outside.bench.copyStorage.entries.isEmpty)
     }
 
+    /// The original can leave the library while the copy is read. Then it is not the copy that can't be found.
+    @Test func anOriginalThatLeavesDuringTheCheckIsTheOneMissing() async throws {
+        let (engine, outside) = try await launchOutside()
+        // The original's file is looked into first, and the copy's after it.
+        outside.before(.named("facts of an item")) {}
+        outside.before(.named("facts of an item")) { outside.bench.library.remove(["original"]) }
+        await #expect(throws: CheckAgainRefusal.noOriginal) { try await engine.copies.checkAgain("copy-1") }
+    }
+
     /// The copy is in no album, and access is cut just before any one call of the check. No album is in view then,
     /// so the two would seem to be in the same ones.
     @Test func aCutInAccessLetsNoCopyPass() async throws {
@@ -138,7 +149,7 @@ import Testing
     enum Loss: CaseIterable {
         case saving, place, favorite, albums
         /// Photos holds an edited copy as more than one file, so there is none to compare.
-        case edit
+        case edit, secondFile
 
         var fault: CopyFault {
             switch self {
@@ -146,7 +157,7 @@ import Testing
             case .place: .place
             case .favorite: .favorite
             case .albums: .albums
-            case .edit: .content
+            case .edit, .secondFile: .content
             }
         }
 
@@ -157,6 +168,7 @@ import Testing
             case .favorite: copy.item.isFavorite = true
             case .albums: copy.placement.albums = []
             case .edit: copy.item.isEdited = true
+            case .secondFile: copy.item.files.append(LibraryFile(role: .other, name: nil, type: "public.data"))
             }
         }
     }
@@ -178,6 +190,19 @@ import Testing
         let (_, maker) = try await launch(.video1080)
         bench.exporter.set(MediaFacts(duration: 9, pixelWidth: 1920, pixelHeight: 1080, frameRate: 30), for: "copy-1")
         #expect(try await maker.checkAgain("copy-1").check == .failed([.duration, .audio]))
+    }
+
+    /// The whole original cannot be measured while one of its files is in iCloud. The copy is held to the tracks then.
+    @Test(arguments: [(0.72, .passed), (0.721, .failed([.notSmaller]))] as [(Double, CopyRecord.Check)])
+    func aCopyIsHeldToTheTracksOnTheDevice(share: Double, check: CopyRecord.Check) async throws {
+        let bench = EngineBench()
+        bench.library.add(.video("original"), content: .file)
+        bench.exporter.onWrite { $0.share = share }
+        #expect(try await bench.launch().copies.make(.video1080, of: "original").check == .passed)
+        try bench.copyStorage.replace(with: [])
+        var parts = bench.parts()
+        parts.files = PartlyInICloud(library: bench.library)
+        #expect(try await bench.launch(parts).copies.checkAgain("copy-1").check == check)
     }
 
     /// A still is held to the bytes of the photo it was made from.

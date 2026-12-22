@@ -44,6 +44,10 @@ extension OnFixtures {
             }
             #expect(tracks > 0)
             #expect(tracks <= whole)
+            // A copy is held to this number when the whole original cannot be measured.
+            if [.video, .recording].contains(kind) {
+                #expect(try await MediaExporter().facts(of: item.id).trackLength == tracks)
+            }
         }
 
         /// An item in iCloud shows a preview, and no read of its file brings it down.

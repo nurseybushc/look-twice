@@ -253,7 +253,9 @@ extension Outside: CopySaver, CopyExporter, ItemFiles {
 
     func digest(of item: ItemID) async throws(ItemFileError) -> FileDigest {
         await wait("digest")
-        return try await bench.library.digest(of: item)
+        let digest = try await bench.library.digest(of: item)
+        await wait("digest read")
+        return digest
     }
     func stillDigest(of livePhoto: ItemID) async throws(ItemFileError) -> FileDigest {
         await wait("digest of the still")

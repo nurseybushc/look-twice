@@ -16,6 +16,8 @@ import Testing
         case cancel
         /// The original changes in Photos.
         case edited, hidden, removed, favorited, dated
+        /// The copy does, once it is there.
+        case copyTouched, copyEdited, copySwapped
         /// Access is cut. The app hears of it once the job is over, or at once.
         case limitedLate, declinedLate, limited, declined
 
@@ -32,6 +34,9 @@ import Testing
             case .removed: library.remove(["original"])
             case .favorited: library.setFavorite(true, "original")
             case .dated: Change.dated.happen(to: "original", in: library)
+            case .copyTouched: library.touch("copy-1")
+            case .copyEdited: library.edit("copy-1")
+            case .copySwapped: library.replaceContent(Data("another".utf8), of: "copy-1")
             case .limitedLate, .limited: library.setAccess(.limited)
             case .declinedLate, .declined: library.setAccess(.declined)
             }

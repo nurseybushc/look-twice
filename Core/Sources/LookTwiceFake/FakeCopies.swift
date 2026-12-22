@@ -119,15 +119,21 @@ extension FakeLibrary: ItemFiles {
     }
 
     public func trackLength(of video: ItemID) async throws(ItemFileError) -> Int64? {
-        // A file is always longer than its samples: it also holds the index and the metadata.
-        Int64(try file(of: video).content.count) * 9 / 10
+        try file(of: video).trackLength
     }
 
     fileprivate func file(of item: ItemID) throws(ItemFileError) -> Entry {
+        // Photos ends a read with the task that asked for it.
+        if Task.isCancelled { throw .failed("Cancelled.") }
         guard items([item])[item] != nil, let entry = self[item] else { throw .unavailable }
         guard entry.isOnDevice else { throw .notOnDevice }
         return entry
     }
+}
+
+extension FakeLibrary.Entry {
+    /// A file is always longer than its samples: it also holds the index and the metadata.
+    fileprivate var trackLength: Int64 { Int64(content.count) * 9 / 10 }
 }
 
 extension FileDigest {
@@ -145,6 +151,8 @@ public final class FakeExporter: CopyExporter, Sendable {
         /// The app is killed while the file is being written.
         public var stops = false
         public var error: ItemFileError?
+        /// Why the app cannot look into an item's file.
+        public var unread: ItemFileError?
         /// How often iOS cuts the export short before one goes through.
         public var cuts = 0
         /// Changes what the written file reports, to lose something on the way.
@@ -173,11 +181,14 @@ public final class FakeExporter: CopyExporter, Sendable {
     public func set(_ item: ItemID, like other: ItemID) { facts.withLock { $0[item] = $0[other] } }
 
     public func facts(of id: ItemID) async throws(ItemFileError) -> MediaFacts {
-        let item = try library.file(of: id).item
-        return facts.withLock { $0[id] }
+        let entry = try library.file(of: id), item = entry.item
+        if let error = behavior.withLock(\.unread) { throw error }
+        var facts = facts.withLock { $0[id] }
             ?? MediaFacts(
                 duration: item.duration, pixelWidth: item.pixelWidth, pixelHeight: item.pixelHeight, frameRate: 30,
                 audioChannels: item.media == .video ? [2] : [])
+        facts.trackLength = entry.trackLength
+        return facts
     }
 
     public func write(
@@ -230,5 +241,8 @@ public final class FakeExporter: CopyExporter, Sendable {
         return facts
     }
 
-    public func digest(ofFile file: URL) async throws -> FileDigest { FileDigest(try Data(contentsOf: file)) }
+    public func digest(ofFile file: URL) async throws -> FileDigest {
+        try Task.checkCancellation()
+        return FileDigest(try Data(contentsOf: file))
+    }
 }

@@ -24,7 +24,7 @@ extension MediaFacts {
         self.init(
             duration: length.seconds, pixelWidth: Int(shown.width.rounded()), pixelHeight: Int(shown.height.rounded()),
             frameRate: Double(rate), dynamicRange: range, isHEVC: formats.allSatisfy(\.isHEVC), audioChannels: channels,
-            cameraTags: try await Self.cameraTags(in: tags + pictureTags))
+            cameraTags: try await Self.cameraTags(in: tags + pictureTags), trackLength: try await movie.trackLength())
     }
 
     /// The camera's make and model, and what it noted about itself and its lens. AVFoundation names many of
@@ -42,6 +42,16 @@ extension MediaFacts {
             tags[name] = try await item.load(.stringValue) ?? ""
         }
         return tags
+    }
+}
+
+extension AVAsset {
+    /// The sample bytes of every track. nil when any track reports none: AVFoundation gives 0 for a length it does not
+    /// know.
+    func trackLength() async throws -> Int64? {
+        var lengths: [Int64] = []
+        for track in try await load(.tracks) { lengths.append(try await track.load(.totalSampleDataLength)) }
+        return lengths.isEmpty || lengths.contains(0) ? nil : lengths.reduce(0, +)
     }
 }
 

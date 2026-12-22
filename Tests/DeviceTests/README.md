@@ -112,6 +112,7 @@ scheme, and leave that change out of your commit.
 - [ ] Turn on airplane mode. A Live Photo and a video that are only in iCloud say that they cannot be loaded, and you
       can still queue the original. A copy of either ends with the line that its original could not be downloaded.
 - [ ] Fill the device. A copy ends with the line that there is not enough space.
+- [ ] Put a new copy into an album while the app still checks it. It is not listed as failed.
 - [ ] After a scan, no photo that is only in iCloud is counted as one that could not be read.
 - [ ] No photo is marked as edited that you never edited. Try Portrait, Night mode and a photographic style.
 - [ ] A hidden photo and one in a shared album never appear.
