@@ -17,6 +17,7 @@ import Testing
         #expect(summary.outcome == .removed)
         #expect((summary.removed, summary.present, summary.notCheckable) == (2, 0, 0))
         #expect(engine.queue.updates.value.decisions.keys.sorted() == ["c"])
+        #expect(engine.queue.updates.value.vanished == 0, "The user asked for it, so nothing left the queue unasked.")
         try await expectSettled(engine)
         #expect(bench.library.identifiers() == ["c"])
     }
