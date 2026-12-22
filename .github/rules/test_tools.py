@@ -1,12 +1,19 @@
-"""Tests protected.py, simulators.py and product.py."""
+"""Tests protected.py, simulators.py, product.py, seed.py and photos_tests.sh."""
+import contextlib
+import io
 import os
+import pathlib
+import re
+import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 import product
 import protected
 import rules
 import scratch
+import seed
 import simulators
 
 
@@ -80,6 +87,58 @@ class ProductTests(unittest.TestCase):
     def testGatesThatAreMissingOrOldAreFound(self):
         self.assertEqual(len(self.findings(self.CLOSED, {"LookTwice": self.CLEAN})), 1)
         self.assertEqual(len(self.findings(self.CLOSED, {"LookTwice": self.CLEAN, "Gates.json": self.OPEN})), 1)
+
+
+class SeedTests(unittest.TestCase):
+    def testTheFilesOfOneItemGoInTogether(self):
+        names = ["b.mov", "a.heic", "c.dng", "b.heic", "c.jpg", "b-2.heic"]
+        self.assertEqual(seed.items(names), [["a.heic"], ["b-2.heic"], ["b.heic", "b.mov"], ["c.dng", "c.jpg"]])
+
+    def testAnItemThatDoesNotGoInIsTriedAgainAndThenNamed(self):
+        for answers, result, said in (([False, True], 0, "added a.heic"), ([False] * seed.TRIES, 1, "::error")):
+            with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as output, \
+                    mock.patch.object(seed.time, "sleep"), mock.patch.object(seed, "add", side_effect=answers) as add:
+                scratch.write(folder, "a.heic", "")
+                self.assertEqual(seed.main("UDID", folder), result)
+            self.assertEqual(add.call_count, len(answers))
+            self.assertIn(said, output.getvalue())
+
+
+class PhotosTestsTests(unittest.TestCase):
+    def calls(self, *arguments):
+        """What the script asks of xcrun and xcodebuild, which are only stand-ins here."""
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("xcrun", "xcodebuild"):
+                scratch.write(folder, name, '#!/bin/bash\necho "%s $*" >> "$RUNNER_TEMP/calls"\n' % name)
+                os.chmod(os.path.join(folder, name), 0o755)
+            subprocess.run(["bash", os.path.join(scratch.REPOSITORY, ".github/rules/photos_tests.sh"), *arguments],
+                           check=True, env={"PATH": folder + ":/usr/bin:/bin", "RUNNER_TEMP": folder,
+                                            "IPHONE": "platform=iOS Simulator,id=UDID"})
+            with open(os.path.join(folder, "calls"), encoding="utf-8") as calls:
+                return calls.read().splitlines()
+
+    def testAnAppWithFullAccessIsInstalledAndAllowed(self):
+        install, allow, test = self.calls("kills", "full", "ATests", "BTests/KillTests/testOne")
+        self.assertRegex(install, r"^xcrun simctl install UDID \S+/LookTwice\.app$")
+        self.assertEqual(allow, "xcrun simctl privacy UDID grant photos io.github.nurseybushc.LookTwice")
+        self.assertRegex(test, r"^xcodebuild test-without-building .* -destination platform=iOS Simulator,id=UDID .*"
+                               r"/results/kills\.xcresult -only-testing:ATests -only-testing:BTests/KillTests/testOne$")
+
+    def testANewAppIsTakenOffFirst(self):
+        remove, test = self.calls("welcome", "new", "ATests")
+        self.assertEqual(remove, "xcrun simctl uninstall UDID io.github.nurseybushc.LookTwice")
+        self.assertTrue(test.endswith("/results/welcome.xcresult -only-testing:ATests"))
+
+    def testEveryTestThatIsToBeRunIsThere(self):
+        """xcodebuild runs nothing for a name that no test has, and calls that a success."""
+        for path in (".github/workflows/ci.yml", "Tests/DeviceTests/README.md"):
+            named = re.findall(r"\bLookTwice((?:Photos|Device)\w*Tests)((?:/\w+)*)", rules.read(path))
+            self.assertGreater(len(named), 5, path)
+            for folder, names in named:
+                files = pathlib.Path(scratch.REPOSITORY, "Tests", folder).glob("*.swift")
+                code = "\n".join(file.read_text("utf-8") for file in files)
+                for name in names.split("/")[1:]:
+                    self.assertTrue(re.search(r"\b(?:class|struct|func) %s\b" % name, code), (path, folder, name))
 
 
 if __name__ == "__main__":
