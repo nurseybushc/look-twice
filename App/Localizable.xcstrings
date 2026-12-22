@@ -1082,6 +1082,12 @@
     "Could not be read" : {
 
     },
+    "Count" : {
+
+    },
+    "Counts" : {
+
+    },
     "Date" : {
 
     },
@@ -1236,6 +1242,12 @@
     "Full quality" : {
 
     },
+    "Get a count" : {
+
+    },
+    "Get the number of ${count}" : {
+
+    },
     "Getting ready" : {
 
     },
@@ -1384,6 +1396,9 @@
     "It was queued by itself, not as replaced by this copy. To tie it to the copy, choose Keep both and then Queue the original." : {
 
     },
+    "Items in the delete queue" : {
+
+    },
     "Its camera details differ." : {
 
     },
@@ -1498,6 +1513,12 @@
     "Length" : {
 
     },
+    "List" : {
+
+    },
+    "List of largest items" : {
+
+    },
     "Live Photo" : {
 
     },
@@ -1587,6 +1608,9 @@
 
     },
     "Months and the lists show everything, compared or not." : {
+
+    },
+    "Months left to review" : {
 
     },
     "Move back" : {
@@ -1736,10 +1760,10 @@
     "Only the photos you chose" : {
 
     },
-    "Open its group" : {
+    "Open a list of largest items" : {
 
     },
-    "Open Look Twice" : {
+    "Open its group" : {
 
     },
     "Open Photos and find Recently Deleted. It is listed with the utilities." : {
@@ -1748,7 +1772,22 @@
     "Open the delete queue" : {
 
     },
+    "Open the largest ${list}" : {
+
+    },
+    "Open the month review" : {
+
+    },
     "Open the Settings app" : {
+
+    },
+    "Opens one kind of item, the largest first." : {
+
+    },
+    "Opens what you marked for deletion, so that you can look at it once more." : {
+
+    },
+    "Opens your photos month by month." : {
 
     },
     "Original" : {
@@ -1818,6 +1857,9 @@
 
     },
     "Photos left out" : {
+
+    },
+    "Photos left out of the comparison" : {
 
     },
     "Photos shows a burst as one stack." : {
@@ -1986,6 +2028,9 @@
       }
     },
     "Replaced by its smaller copy: %@" : {
+
+    },
+    "Returns a number from the last time Look Twice was open: items in the delete queue, months left to review, or photos left out of the comparison." : {
 
     },
     "Review" : {
@@ -2357,6 +2402,9 @@
     "The Strict level for look-alike groups is not offered." : {
 
     },
+    "There are no counts yet. Open Look Twice first." : {
+
+    },
     "There are no photos or videos in your library. New ones show up here by themselves." : {
 
     },
@@ -2527,6 +2575,72 @@
     },
     "What you mark for deletion waits here until you have looked at it once more." : {
 
+    },
+    "When Look Twice was last open, %lld items were in the delete queue." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "When Look Twice was last open, %lld item was in the delete queue."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "When Look Twice was last open, %lld items were in the delete queue."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "When Look Twice was last open, %lld months were left to review." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "When Look Twice was last open, %lld month was left to review."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "When Look Twice was last open, %lld months were left to review."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "When Look Twice was last open, %lld photos were left out of the comparison." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "When Look Twice was last open, %lld photo was left out of the comparison."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "When Look Twice was last open, %lld photos were left out of the comparison."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "With its video" : {
 
