@@ -1,0 +1,33 @@
+name: Protected files
+
+# On this event GitHub takes the workflow from the main branch and not from the pull request, so no pull request can
+# loosen its own guard. That is safe only because nothing out of the pull request is checked out or run in here.
+on:
+  pull_request_target:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: protected-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  protected:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      # Always against the main branch. The result belongs to the commit, and a pull request can change its target.
+      - name: Look at the names of the changed files
+        shell: bash
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch --no-tags origin "refs/pull/$NUMBER/head"
+          git diff -z --name-only --no-renames HEAD...FETCH_HEAD | python3 .github/rules/protected.py

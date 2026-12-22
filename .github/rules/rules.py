@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""The rules a pull request has to keep. CI runs them all, and so can anyone at work.
+
+    rules.py          checks every rule
+    rules.py NAME...  checks these
+
+Each rule is a function that yields its findings. test_rules.py shows one bad example after another to it."""
+import functools
+import json
+import os
+import re
+import subprocess
+import sys
+
+from swift_source import SwiftSource
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# What ends up in the app. Its words are the ones a user can meet.
+SHIPPED = ("App/", "Config/", "Core/", "Intents/", "SampleLibrary/", "Widget/")
+
+SAVER = "Core/Sources/LookTwicePhotos/PhotoKitCopySaver.swift"
+DELETER = "Core/Sources/PhotosDeleteAdapter/"
+
+# Modules that open no connection for the code that uses them, or only through a name in CONNECTS. Look into another
+# one before it joins.
+OFFLINE = set("""
+    Accelerate Accessibility AppIntents AudioToolbox AVFAudio AVFoundation AVKit Charts Combine CoreAudio
+    CoreFoundation CoreGraphics CoreImage CoreLocation CoreMedia CoreText CoreTransferable CoreVideo CryptoKit Darwin
+    Dispatch Foundation ImageIO ObjectiveC Observation os OSLog PackageDescription Photos PhotosUI QuartzCore
+    RegexBuilder simd SQLite3 Swift SwiftData SwiftUI Synchronization Testing UIKit UniformTypeIdentifiers
+    VideoToolbox Vision WidgetKit XCTest
+
+    Bench DriverKit LookTwice LookTwiceCore LookTwiceFake LookTwicePhotos LookTwiceStore PhotosDeleteAdapter
+""".split())
+
+IMPORT = r"\bimport\s+(?:(?:struct|class|enum|protocol|typealias|func|var|let|macro)\s+)?(\w+)"
+
+CONNECTS = (r"\b(?:\w*URLSession\w*|\w*URLConnection|\w*URLRequest|URLProtocol|(?:NS)?HTTP\w+|(?:NS)?NetService\w*"
+            r"|getStreamsToHost|CF\w*(?:FTP|Host|HTTP|NetService|Network|Socket|Stream)\w*|NW[A-Z]\w*|nw_\w+"
+            r"|socket(?=\s*\()|sockaddr\w*|getaddrinfo|gethostby\w+|WK[A-Z]\w*|WebView|WebPage|AsyncImage"
+            r"|CLGeocoder|NSUbiquitous\w+|forUbiquityContainerIdentifier|cloudKitDatabase:(?!\s*\.none\b))")
+
+# Reading from an address is no networking as long as the address is a file's.
+FROM_TEXT = r"\b(?:NS)?URL(?:Components)?\s*\(\s*(?:string:|\"|[^)]*\bstrategy:)"
+READS = (r"\b[A-Z]\w*\s*\(\s*contentsOf:|\bAV\w+\s*\(\s*(?:url|URL):|\bCGImageSourceCreateWithURL\b"
+         r"|\bCGDataProvider\s*\(\s*url:|\.(?:lines|resourceBytes)\b")
+
+BY_NAME = (r"\bvalue\s*\(\s*forKey(?:Path)?:|\bsetValue\s*\(|\bdictionaryWithValues\b|#keyPath|\bNSExpression\b"
+           r"|\bmutable(?:Array|Set|OrderedSet)Value\b|\bNS(?:Selector|Class)FromString\b|\bSelector\s*\("
+           r"|\bobjc_\w+|\bdlopen\b|\bdlsym\b")
+
+# Photos has more ways to change what is there. No part of the app needs one.
+EDITS = (r"\b(?:PHAssetChangeRequest(?=\s*\()|removeAssets|replaceAssets|revertAssetContentToOriginal"
+         r"|\w*[cC]ontentEditingOutput|UIImageWriteToSavedPhotosAlbum|UISaveVideoAtPathToSavedPhotosAlbum)\b")
+
+# The words a promise about a deleted photo would use, for each language of the app. A fluent reader lists them before
+# a language is added. In English only the statements in one catalog use them, word for word as a person approved them.
+STATEMENTS = "App/Safety.xcstrings"
+WORDS = {"en": r"(?i)\bfreed\b|recover|\b30[\s\u2010-\u2015-]*days?\b"}
+
+KEY_FILES = (".cer", ".certSigningRequest", ".crt", ".der", ".key", ".keychain", ".keychain-db", ".mobileprovision",
+             ".p12", ".p8", ".pem", ".pfx", ".provisionprofile")
+
+
+def networking():
+    """No target opens a connection."""
+    for path, line, module in in_code(IMPORT):
+        if module not in OFFLINE:
+            yield at(path, line, "%s is not on the list of modules that stay on the device" % module)
+    for path, line, name in in_code(CONNECTS):
+        yield at(path, line, "%s opens a connection, or could" % name)
+    for path, line, _ in in_code(READS):
+        if re.search(FROM_TEXT, swift_source(path).code):
+            yield at(path, line, "a file that makes an address out of text reads from none, so it can fetch nothing")
+    for path in files():
+        if re.search(r"\.(?:c|cc|cpp|h|hpp|m|mm|modulemap|s)$", path, re.I) and not path.startswith("Reference/"):
+            yield at(path, 1, "these rules read only Swift, so nothing else is compiled")
+
+
+def changes():
+    """Only the copy maker's saver and the delete adapter change the library, and only the adapter deletes."""
+    for path, line, name in in_code(r"\bdelete(?:Assets|AssetCollections|CollectionLists)\b"):
+        if not path.startswith(DELETER):
+            yield at(path, line, "%s belongs to the delete adapter" % name)
+    for path, line, name in in_code(r"\b(?:performChanges\w*|PH\w*(?:Change|Creation)Request)\b"):
+        if path != SAVER and not path.startswith(DELETER):
+            yield at(path, line, "%s belongs to the copy saver and the delete adapter" % name)
+    for path, line, name in in_code(EDITS):
+        yield at(path, line, "%s changes the library in a way no part of the app does" % name)
+
+
+def keys():
+    """Nothing is read from an object by the name of a key, documented or not."""
+    for path, line, name in in_code(BY_NAME):
+        yield at(path, line, "%s reaches for something by name" % name)
+    for path in swift_files():
+        for line, text in swift_source(path).strings:
+            if re.search(r"\bfileSize\b", text):
+                yield at(path, line, "fileSize is an undocumented key of Photos")
+
+
+def wording():
+    """No text promises that space or a photo comes back, outside the statements a person approved."""
+    for path in files():
+        if not path.startswith(SHIPPED):
+            continue
+        if path.endswith(".xcstrings"):
+            yield from catalog(path)
+            continue
+        if path.endswith(".swift"):
+            texts = swift_source(path).strings
+        elif path.endswith((".intentdefinition", ".json", ".plist", ".strings", ".stringsdict", ".xcconfig")):
+            texts = enumerate(read(path).splitlines(), 1)
+        else:
+            continue
+        for line, text in texts:
+            if re.search(WORDS["en"], text):
+                yield at(path, line, "only an approved statement in %s says this: %s" % (STATEMENTS, plain(text)))
+
+
+def catalog(path):
+    text = read(path)
+    approved = set(json.loads(read(".github/rules/approved-statements.json"))) if path == STATEMENTS else set()
+    found = set()
+    for key, entry in json.loads(text)["strings"].items():
+        # A key without an English text of its own is that text.
+        translations = {"en": {"value": key}, **entry.get("localizations", {})}
+        english = {plain(value) for value in values(translations["en"])}
+        found |= english
+        for language, translation in translations.items():
+            for value in values(translation):
+                line = text.count("\n", 0, max(0, text.find(json.dumps(value, ensure_ascii=False)))) + 1
+                if language not in WORDS:
+                    yield at(path, line, "a fluent reader has to list the words for %s in rules.py first" % language)
+                elif re.search(WORDS[language], value) and not english <= approved:
+                    yield at(path, line, "only an approved statement in %s says this: %s" % (STATEMENTS, plain(value)))
+    for statement in sorted(approved - found):
+        yield at(path, 1, "an approved statement is gone or changed: %s" % statement)
+
+
+def values(node):
+    """Every text in one translation, with its plural forms and its forms for each device."""
+    for name, inner in node.items():
+        if isinstance(inner, dict):
+            yield from values(inner)
+        elif name == "value":
+            yield inner
+
+
+def gates():
+    """The gates hold, the link to the delete adapter fits them, and the real library takes them from the build."""
+    for command in ("check", "adapter"):
+        run = subprocess.run([sys.executable, os.path.join(ROOT, "Gates", "gates.py"), command],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+        if run.returncode:
+            yield from (run.stderr.strip() or "gates.py %s fails" % command).splitlines()
+    beside_photos = {path for path, _, module in in_code(IMPORT) if module == "LookTwicePhotos"}
+    for path, line, _ in in_code(r"\bgates:(?!\s*Gates\(builtIn:\s*Bundle\.main\.url\(forResource:)"
+                                 r"|\bgates\b[\w.\[\]]*\s*=(?!=)"):
+        if path in beside_photos and not path.startswith("Tests/"):
+            yield at(path, line, "where the Photos library is, write gates: Gates(builtIn: Bundle.main.url("
+                                 "forResource: …)) and nothing else, so that no build can open one by hand")
+
+
+def packages():
+    """Nothing comes from outside this repository."""
+    for path in files():
+        name = os.path.basename(path)
+        if name in (".gitmodules", "Cartfile", "Cartfile.resolved", "Package.resolved", "Podfile", "Podfile.lock") \
+                or re.search(r"\.(?:xc)?framework/|\.(?:a|dylib|so|tbd)$", path):
+            yield at(path, 1, "this app uses no code but its own and Apple’s")
+        elif name == "project.pbxproj":
+            for line, _ in matches(r"\bisa = XCRemoteSwiftPackageReference\b", read(path)):
+                yield at(path, line, "the project uses no package but Core")
+        elif name == "Package.swift":
+            for line, _ in matches(r"\.package\([^)]*\b(?:url|id):|\.binaryTarget\b|\bunsafeFlags\b",
+                                   swift_source(path).code):
+                yield at(path, line, "a package here uses no code but its own")
+
+
+def secrets():
+    """Nobody's signing is in the repository."""
+    for path in files():
+        if path.endswith(KEY_FILES) or os.path.basename(path) == "Signing.local.xcconfig":
+            yield at(path, 1, "a file of this kind stays on the Mac it belongs to")
+            continue
+        if path.startswith(".github/rules/"):
+            # The patterns and the bad examples in there would find themselves.
+            continue
+        try:
+            text = read(path)
+        except UnicodeDecodeError:
+            continue
+        for line, _ in matches(r"-----BEGIN [A-Z ]*(?:PRIVATE KEY|CERTIFICATE)-----", text):
+            yield at(path, line, "this is a key or a certificate")
+        for line, _ in matches(r"\b(?:Apple|iPhone|Mac|Developer ID)[\w ]*: [^\n\"]+\([A-Z0-9]{10}\)", text):
+            yield at(path, line, "this is somebody’s signing identity")
+        for line, _ in matches(r"\b(?:DEVELOPMENT_TEAM|DevelopmentTeam|teamID|team-identifier)\b"
+                               r"[^\n]*\n?[^\n]*?\b[A-Z0-9]{10}\b", text):
+            yield at(path, line, "a team ID belongs in Config/Signing.local.xcconfig, which git ignores")
+        for line, _ in matches(r"\b(?:PROVISIONING_PROFILE|CODE_SIGN_IDENTITY)[\w\[\]=*]*\s*=\s*\"?[^\s\";-]", text):
+            yield at(path, line, "signing belongs in Config/Signing.local.xcconfig, which git ignores")
+
+
+def contracts():
+    """Every rule of both contracts has a suite of tests that carries its name, such as S4KeeperStays."""
+    tests = "\n".join(read(path) for path in swift_files() if path.startswith("Tests/"))
+    named = set(re.findall(r"(?:\b(?:struct|class|enum|actor)\s+|@Suite\(\s*\")([SC]\d+)", tests))
+    for rule in [contract + str(number) for contract in "SC" for number in range(1, 8)]:
+        if rule not in named:
+            yield at("Tests/ContractTests", 1, "no suite is named for rule %s" % rule)
+
+
+def workflows():
+    """CI runs nobody else's code, writes nothing, and holds neither a secret nor a device."""
+    for path in files():
+        if not path.startswith(".github/workflows/"):
+            continue
+        for number, line in enumerate(read(path).splitlines(), 1):
+            line = re.sub(r"(?:^|\s)#.*", "", line)
+            used = re.search(r"\buses:\s*(\S+)", line)
+            if used and not re.fullmatch(r"actions/[\w-]+@[0-9a-f]{40}", used.group(1)):
+                yield at(path, number, "%s is not one of GitHub’s own actions at a full commit hash" % used.group(1))
+            if re.search(r"\bsecrets\b|\bself-hosted\b|:\s*write(?:-all)?\b", line):
+                yield at(path, number, "CI has no secret, no machine of its own and no right to write")
+
+
+RULES = {rule.__name__: rule for rule in (
+    networking, changes, keys, wording, gates, packages, secrets, contracts, workflows)}
+
+
+def at(path, line, message):
+    return "%s:%d: %s" % (path, line, message)
+
+
+def matches(pattern, text):
+    """Each match with its line. A pattern with a group stands for what is in the group."""
+    for match in re.finditer(pattern, text, re.M):
+        yield text.count("\n", 0, match.start()) + 1, match.group(match.lastindex or 0)
+
+
+def plain(text):
+    return " ".join(text.split())
+
+
+@functools.lru_cache(None)
+def files():
+    """Every file of the repository, also one that is not committed yet. What git ignores is not in it."""
+    listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
+                            stdout=subprocess.PIPE, check=True).stdout
+    paths = sorted(set(os.fsdecode(listed).split("\0")) - {""})
+    return [path for path in paths if os.path.isfile(os.path.join(ROOT, path))]
+
+
+def read(path):
+    with open(os.path.join(ROOT, path), encoding="utf-8") as file:
+        return file.read()
+
+
+def swift_files():
+    return [path for path in files() if path.endswith(".swift")]
+
+
+@functools.lru_cache(None)
+def swift_source(path):
+    try:
+        return SwiftSource(read(path))
+    except ValueError as error:
+        raise SystemExit(at(path, 1, "cannot be read as Swift: %s" % error))
+
+
+def in_code(pattern):
+    """Each match in the Swift of the repository, comments and strings left out, with its file and line."""
+    for path in swift_files():
+        for line, name in matches(pattern, swift_source(path).code):
+            yield path, line, name
+
+
+def main(names):
+    unknown = set(names) - set(RULES)
+    if unknown:
+        print("There is no rule called %s. The rules are %s." % (", ".join(sorted(unknown)), ", ".join(RULES)))
+        return 2
+    count = 0
+    for name in names or RULES:
+        findings = list(RULES[name]())
+        count += len(findings)
+        print("%s %s" % ("FAIL" if findings else "ok  ", name))
+        for finding in findings:
+            print("    " + finding)
+    return 1 if count else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
