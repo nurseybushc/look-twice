@@ -40,13 +40,7 @@ struct CopyChoices: View {
 
     var body: some View {
         List {
-            Section {
-                Fact(
-                    "The original stays as it is. Deleting it is a separate decision, once you have compared the two.",
-                    symbol: "checkmark.shield")
-                Fact("iOS may first download the original from iCloud.", symbol: "icloud.and.arrow.down")
-                Fact("Copies are made one at a time, while the app is open.", symbol: "hourglass")
-            }
+            Section { ForEach(CopyFact.all(in: session), id: \.symbol) { $0 } }
             ForEach(items, id: \.self) { item in
                 Section {
                     if let row = session.index.rows[item] {
@@ -99,9 +93,10 @@ struct CopyChoices: View {
             KindRow(kind: kind, isChosen: kinds[item] == kind, isOnly: offer.kinds.count == 1) { kinds[item] = kind }
         }
         if !offer.kinds.isEmpty, session.isQueued(item) {
-            Fact("It is in the delete queue. Making a copy sends it to Needs another look there.", symbol: "tray.full")
+            CopyFact(
+                "It is in the delete queue. Making a copy sends it to Needs another look there.", symbol: "tray.full")
         }
-        ForEach(offer.losses, id: \.self) { Fact($0.line, symbol: $0.symbol) }
+        ForEach(offer.losses, id: \.self) { CopyFact($0.line, symbol: $0.symbol) }
         if offer.needsOverride {
             Toggle(
                 isOn: Binding {
@@ -205,13 +200,32 @@ private struct KindRow: View {
 }
 
 /// One thing to know, with a symbol that helps to find it again.
-private struct Fact: View {
+struct CopyFact: View {
     let line: LocalizedStringResource
     let symbol: String
 
     init(_ line: LocalizedStringResource, symbol: String) {
         self.line = line
         self.symbol = symbol
+    }
+
+    /// What holds for every copy.
+    static func all(in session: Session) -> [CopyFact] {
+        var facts = [
+            CopyFact(
+                "The original stays as it is. Deleting it is a separate decision, once you have compared the two.",
+                symbol: "checkmark.shield"),
+            CopyFact("iOS may first download the original from iCloud.", symbol: "icloud.and.arrow.down"),
+            CopyFact("Copies are made one at a time, while the app is open.", symbol: "hourglass"),
+        ]
+        // Whoever deletes a shared original later takes it away from the others, and they do not have the copy.
+        if session.status.app.sharesLibrary == true {
+            facts.append(
+                CopyFact(
+                    "The copy goes to your Personal Library only, even when the original is in a Shared Library.",
+                    symbol: "person"))
+        }
+        return facts
     }
 
     var body: some View {
