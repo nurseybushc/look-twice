@@ -92,12 +92,12 @@ change is undone.
 
 ## What if Photos does not answer?
 
-After you tap Confirm, the app waits for the answer from Photos. Until it comes, nothing else is sent, and you cannot
-change the items of that request.
+After you tap Confirm, the app waits for the answer from Photos. Until it comes, nothing else is sent, and the request
+cannot be taken back.
 
 1. If the question from iOS is still on the screen, answer it.
-2. If there is no question, close the app in the app switcher and open it again. It then ends the request and checks
-   which of the items are still in your library.
+2. If there is no question, restart the device and open the app again. It then ends the request and checks which of the
+   items are still in your library.
 3. Items that it cannot find are reported as not checked, because the app cannot tell whether they were deleted or
    hidden. Look in Photos, under Recently Deleted and Hidden.
 
