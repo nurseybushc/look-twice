@@ -54,7 +54,7 @@ public actor CopyMaker {
     /// What could be done with an item. Reads its file if that is on the device, and never downloads.
     public func offer(for id: ItemID) async throws(CopyRefusal) -> CopyOffer {
         guard gates.copyJobs else { throw .switchedOff }
-        guard library.access() == .full || !rules.hold(.oneJobWithFullAccess) else { throw .needsFullAccess }
+        guard hasFullAccess else { throw .needsFullAccess }
         guard let item = library.items([id])[id] else { throw .unavailable }
         var facts: Result<MediaFacts, ItemFileError>?
         if item.media == .video {
@@ -250,8 +250,8 @@ public actor CopyMaker {
     /// - Parameter measuring: read the whole file if that is what it takes.
     private func length(of id: ItemID, measuring: Bool = false) async -> Int64? {
         guard let item = library.items([id])[id] else { return nil }
-        let reported = item.files.compactMap(\.byteCount)
-        if !reported.isEmpty, reported.count == item.files.count { return reported.reduce(0, +) }
+        let size = SizeProvider.size(of: item)
+        if size.source == .exact { return size.bytes }
         if measuring, let measured = try? await files.measuredLength(of: id) { return measured }
         return item.media == .video ? (try? await files.trackLength(of: id)) ?? nil : nil
     }
@@ -414,7 +414,7 @@ public actor CopyMaker {
         }
         // An original without a capture date cannot be looked up by it, but the index knows the pair.
         let known = library.items(queue.updates.value.pairs.originals(of: copyID))
-        let sameDate = library.items(capturedNear: Set([seen.capturedAt].compactMap { $0 }))
+        let sameDate = library.items(capturedNear: Set([seen.capturedAt].compactMap(\.self)))
         let named = CopyPairs(namedIn: sameDate + known.values + [seen]).originals(of: copyID)
         let originals = library.items(unchecked.map { [$0.original] } ?? named)
         guard let (originalID, before) = originals.first else { throw .noOriginal }

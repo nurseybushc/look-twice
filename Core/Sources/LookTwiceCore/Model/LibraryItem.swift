@@ -21,7 +21,7 @@ public struct LibraryItem: Identifiable, Hashable, Sendable {
         public static let liveEffect = Traits(rawValue: 1 << 11)
     }
 
-    public let id: ItemID
+    public package(set) var id: ItemID
     public var media: Media
     public var traits: Traits
     public var capturedAt: Date?

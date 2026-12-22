@@ -5,11 +5,8 @@ extension DeleteQueue {
     /// The library changed while the app was running. An open list that holds something the change
     /// touched is void at once.
     public func libraryChanged(_ notice: LibraryNotice) {
-        if let list = snapshot, !list.isUsed,
-            !notice.isComplete || !notice.touched.isDisjoint(with: list.concerned)
-        {
-            snapshot = nil
-        }
+        // A notice without details can be about anything.
+        if notice.isComplete { voidReview(of: notice.touched) } else if snapshot?.isUsed == false { snapshot = nil }
         validate(notice.isComplete ? notice.touched : nil, kinds: notice.kinds)
     }
 
@@ -20,7 +17,7 @@ extension DeleteQueue {
     public func libraryChangedWhileAway(_ touched: Set<ItemID>?) {
         // At limited access Photos never says, but the notice still comes.
         guard touched != nil || library.access() == .limited else { return validate() }
-        if let touched, let list = snapshot, !list.isUsed, !touched.isDisjoint(with: list.concerned) { snapshot = nil }
+        if let touched { voidReview(of: touched) }
         let known = touched ?? knownItems
         let found = library.items(known)
         validate(known.filter { found[$0] == nil })
@@ -36,7 +33,7 @@ extension DeleteQueue {
         func include(_ items: [ItemID]) {
             if touched.map({ !$0.isDisjoint(with: items) }) ?? true { concerned.formUnion(items) }
         }
-        for decision in decisions.values { include([decision.item] + (decision.restsOn.map { [$0.item] } ?? [])) }
+        for decision in decisions.values { include([decision.item, decision.restsOn?.item].compactMap(\.self)) }
         for record in copies.records { include(record.halves) }
         for group in groups(touching: decisions.keys) { include(group.members) }
 

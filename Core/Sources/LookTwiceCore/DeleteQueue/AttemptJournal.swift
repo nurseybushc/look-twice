@@ -87,7 +87,7 @@ struct AttemptJournal {
             let settled = try JSONEncoder().encode(Entry.settled(remains))
             let opened = try open.map { try JSONEncoder().encode(Entry.opened($0)) }
             do {
-                try storage.replace(with: [settled] + (opened.map { [$0] } ?? []))
+                try storage.replace(with: [settled, opened].compactMap(\.self))
             } catch {
                 try storage.append(opened == nil ? settled : JSONEncoder().encode(Entry.noted(remains)))
             }

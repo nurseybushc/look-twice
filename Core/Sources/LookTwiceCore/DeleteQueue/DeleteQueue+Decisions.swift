@@ -234,8 +234,8 @@ extension DeleteQueue {
         if !Set(attempt.items).isDisjoint(with: ids) { throw .locked([.unresolvedAttempt]) }
     }
 
-    /// A new decision on a photo of the open list, or on something it rests on, voids that list.
-    private func voidReview(of ids: some Sequence<ItemID>) {
+    /// Whatever happens to a photo of the open list, or to something it rests on, voids that list.
+    func voidReview(of ids: some Sequence<ItemID>) {
         if let list = snapshot, !list.isUsed, !list.concerned.isDisjoint(with: ids) { snapshot = nil }
     }
 

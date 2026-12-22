@@ -42,9 +42,7 @@ public actor Indexer {
     func reachesLibrary(_ others: Set<ItemID>) -> Bool {
         let known = Array(Set(rows.keys).union(others))
         guard !known.isEmpty else { return true }
-        return stride(from: 0, to: known.count, by: Self.batch).contains { start in
-            !library.items(Set(known[start..<min(start + Self.batch, known.count)])).isEmpty
-        }
+        return known.batches(of: Self.batch).contains { !library.items(Set($0)).isEmpty }
     }
 
     /// Compares every item in view with its row. This is how the index is built the first time, and the
@@ -53,9 +51,9 @@ public actor Indexer {
         isForgotten = false
         let ids = library.identifiers()
         set(Set(rows.keys).subtracting(ids).map { ($0, nil) })
-        for start in stride(from: 0, to: ids.count, by: Self.batch) {
-            read(Set(ids[start..<min(start + Self.batch, ids.count)]), kinds: [:])
-            publish(IndexState.Reading(done: min(start + Self.batch, ids.count), total: ids.count))
+        for batch in ids.batches(of: Self.batch) {
+            read(Set(batch), kinds: [:])
+            publish(IndexState.Reading(done: batch.endIndex, total: ids.count))
             await Task.yield()
         }
         publish()
@@ -64,10 +62,7 @@ public actor Indexer {
     /// Reads the items a change touched.
     public func apply(_ touched: Set<ItemID>, kinds: [ItemID: ChangeKind] = [:]) async {
         if isForgotten { return await reconcile() }
-        let all = Array(touched)
-        for start in stride(from: 0, to: all.count, by: Self.batch) {
-            read(Set(all[start..<min(start + Self.batch, all.count)]), kinds: kinds)
-        }
+        for batch in Array(touched).batches(of: Self.batch) { read(Set(batch), kinds: kinds) }
         publish()
     }
 

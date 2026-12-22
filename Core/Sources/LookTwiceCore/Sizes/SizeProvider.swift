@@ -33,9 +33,9 @@ public actor SizeProvider {
     public func readTracks(_ rows: [ItemID: AssetRow], report: @Sendable (AnalysisUpdate) async -> Void) async {
         let videos = rows.values.filter { $0.media == .video && $0.size.source == .estimate }
             .sorted { ($1.size.bytes, $0.id) < ($0.size.bytes, $1.id) }
-        for start in stride(from: 0, to: videos.count, by: Self.batch) {
+        for batch in videos.batches(of: Self.batch) {
             var update = AnalysisUpdate()
-            for video in videos[start..<min(start + Self.batch, videos.count)] where !Task.isCancelled {
+            for video in batch where !Task.isCancelled {
                 if let size = await trackSize(of: video) { update.findings[video.id] = .init(size: size) }
             }
             if Task.isCancelled { return }

@@ -159,7 +159,7 @@ public final class FakeLibrary: PhotoLibrary, Sendable {
             state.entries = [:]
             for (id, var entry) in entries {
                 let new = ItemID(id.rawValue + "'")
-                entry.item = entry.item.withID(new)
+                entry.item.id = new
                 state.entries[new] = entry
                 renamed[id] = new
             }
@@ -227,15 +227,6 @@ extension FakeLibrary.State {
 
     /// The time of the present change. It never repeats, so every change moves a modification date.
     var date: Date { Date(timeIntervalSinceReferenceDate: 700_000_000 + Double(tick)) }
-}
-
-extension LibraryItem {
-    func withID(_ id: ItemID) -> LibraryItem {
-        LibraryItem(
-            id: id, media: media, traits: traits, capturedAt: capturedAt, modifiedAt: modifiedAt,
-            contentChangedAt: contentChangedAt, pixelWidth: pixelWidth, pixelHeight: pixelHeight, duration: duration,
-            isFavorite: isFavorite, isEdited: isEdited, burst: burst, isBurstPick: isBurstPick, files: files)
-    }
 }
 
 // MARK: - Deleting

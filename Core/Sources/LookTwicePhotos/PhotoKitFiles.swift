@@ -84,7 +84,7 @@ struct RunningDigest {
     }
 
     var result: FileDigest {
-        FileDigest(length: length, digest: hash.finalize().map { String(format: "%02x", $0) }.joined())
+        FileDigest(length: length, digest: hash.finalize().hex)
     }
 }
 #endif

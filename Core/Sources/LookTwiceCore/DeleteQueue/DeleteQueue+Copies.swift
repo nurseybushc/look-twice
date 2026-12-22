@@ -35,7 +35,7 @@ extension DeleteQueue {
         let record = CopyRecord(
             id: UUID(), original: id, kind: kind, startedAt: now(), originalState: ItemState(item))
         do { try copies.begin(record) } catch { throw .journalFailed }
-        if let list = snapshot, !list.isUsed, list.concerned.contains(id) { snapshot = nil }
+        voidReview(of: [id])
         validate([id])
         return record
     }
@@ -48,5 +48,5 @@ extension DeleteQueue {
 
 extension CopyRecord {
     /// The original, and the copy once there is one.
-    var halves: [ItemID] { [original] + (pairedCopy.map { [$0] } ?? []) }
+    var halves: [ItemID] { [original, pairedCopy].compactMap(\.self) }
 }
