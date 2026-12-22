@@ -38,7 +38,7 @@ struct ScanProgress: View {
         VStack(alignment: .leading, spacing: 8) {
             if session.engine.gates.offeredLevels.isEmpty {
                 Text("Look-alike groups are switched off").font(.headline)
-                Text("This version does not compare photos. Only bursts show as groups.").font(.subheadline)
+                Text("In this version only bursts show as groups.").font(.subheadline)
             } else if coverage.waiting > 0 {
                 Text("Comparing photos").font(.headline)
                 ProgressView(value: Double(coverage.compared), total: Double(coverage.compared + coverage.waiting))
