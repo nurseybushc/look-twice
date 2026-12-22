@@ -7,6 +7,8 @@ import SwiftUI
 final class ListRows {
     /// nil until the whole library was read. Of a part of it, the largest items could come last.
     private(set) var order: HeldOrder<ItemID>?
+    /// The list was sorted anew a moment ago, or is now. A tap was meant for the row that stood there before.
+    private(set) var isMoving = false
 
     func takeIn(_ now: [ItemID]) {
         var next = order ?? HeldOrder()
@@ -16,9 +18,12 @@ final class ListRows {
 
     /// Sorts by the sizes the engine has now. What the session shows is a moment behind the last ones.
     func sortAnew(_ kind: TriageList.Kind, in session: Session) async {
+        isMoving = true
+        defer { isMoving = false }
         let now = await Self.sorted(kind, session.engine.index.state.value.rows, gates: session.engine.gates)
         order = HeldOrder()
         takeIn(now)
+        try? await Task.sleep(for: Taps.pause)
     }
 
     /// A large library takes longer than a frame.

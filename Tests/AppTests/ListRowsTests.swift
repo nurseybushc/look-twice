@@ -48,6 +48,18 @@ import Testing
         #expect(rows.order?.ids == ["traffic", "waves"])
     }
 
+    /// Measure can end just as the user taps.
+    @Test func theRowsTakeNoTapWhenTheyHaveJustMoved() async throws {
+        let session = try await session()
+        let rows = ListRows()
+        rows.takeIn(["traffic", "waves"])
+        let sorting = Task { await rows.sortAnew(.videos, in: session) }
+        try await until { rows.order?.ids == ["waves", "traffic"] }
+        #expect(rows.isMoving)
+        await sorting.value
+        #expect(!rows.isMoving)
+    }
+
     // MARK: Where the user is in it
 
     private func scrolled(to items: ItemID...) -> VisibleRows {

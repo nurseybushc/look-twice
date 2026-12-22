@@ -64,6 +64,8 @@ struct ListScreen: View {
                 }
             }
             .readableRows()
+            // A layer that catches the tap. Switching the list off would take the focus of a keyboard away as well.
+            .overlay { if rows.isMoving { Color.clear.contentShape(.rect) } }
             .onChange(of: items) { before, now in
                 if let row = visible.anchor(from: before, to: now) { scroller.scrollTo(row, anchor: .top) }
             }
@@ -81,12 +83,14 @@ struct ListScreen: View {
 
     @ViewBuilder private func measureButton(_ list: TriageList) -> some View {
         if measuring.progress != nil {
-            Button("Stop") { measuring.stop() }.key(.measure)
+            Button("Stop") { session.taps.take { measuring.stop() } }.key(.measure)
         } else if list.isRankedByEstimate {
             // The rows are looked up when it is pressed: its key goes on using the button as it was first drawn.
             Button("Measure") {
-                let rows = session.index.rows
-                measuring.start(items.filter { rows[$0]?.size.isEstimate == true }, in: session)
+                session.taps.take {
+                    let rows = session.index.rows
+                    measuring.start(items.filter { rows[$0]?.size.isEstimate == true }, in: session)
+                }
             }
             .key(.measure)
         }
