@@ -231,6 +231,22 @@ import Testing
         #expect(model.session?.isSample == true)
     }
 
+    @Test func theQuestionAboutTheSharedLibraryIsAnsweredMeanwhile() async throws {
+        let photos = try await OwnPhotos()
+        let library = HeldLibrary(photos.library)
+        defer { library.letGo() }
+        let model = photos.app(through: library)
+        try await inTime { await model.start() }
+        #expect(model.needsSharedLibraryAnswer)
+        let session = try #require(model.library)
+        try await inTime { await session.engine.setSharesLibrary(true) }
+        try await until { !model.needsSharedLibraryAnswer }
+
+        library.letGo()
+        try await until { !session.isStarting }
+        #expect(session.engine.status.value.app.sharesLibrary == true)
+    }
+
     /// The library is read after iOS has answered. The user can change the answer in Settings before that ends.
     @Test func aLaterAnswerToItStays() async throws {
         let photos = try await OwnPhotos(.notAsked)

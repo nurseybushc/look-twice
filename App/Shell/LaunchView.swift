@@ -30,6 +30,9 @@ struct LaunchView: View {
                     // Another library is another set of screens. Nothing of one is left in the other.
                     .id(ObjectIdentifier(session))
                     .fullScreenCover(isPresented: Bindable(model).showsWelcome) { WelcomeScreen() }
+                    .sheet(isPresented: Binding { model.needsSharedLibraryAnswer } set: { _ in }) {
+                        SharedLibrarySheet(engine: session.engine).environment(model.navigator)
+                    }
             } else {
                 ProgressView()
             }

@@ -46,7 +46,10 @@ extension View {
     func key(_ key: KeyboardShortcut?) -> some View { modifier(FrontKey(key: key)) }
 
     /// For what a sheet shows: the screen below it takes no keys while the sheet is open.
-    func takesKeysFromBelow() -> some View { modifier(SheetKeys()) }
+    /// - Parameter isOpen: where the navigator notes that.
+    func takesKeysFromBelow(
+        noting isOpen: ReferenceWritableKeyPath<Navigator, Bool> = \.hasSheet
+    ) -> some View { modifier(SheetKeys(isOpen: isOpen)) }
 }
 
 private struct FrontKey: ViewModifier {
@@ -57,12 +60,13 @@ private struct FrontKey: ViewModifier {
 }
 
 private struct SheetKeys: ViewModifier {
+    let isOpen: ReferenceWritableKeyPath<Navigator, Bool>
     @Environment(Navigator.self) private var navigator
 
     func body(content: Content) -> some View {
         content
             .environment(\.takesKeys, true)
-            .onAppear { navigator.hasSheet = true }
-            .onDisappear { navigator.hasSheet = false }
+            .onAppear { navigator[keyPath: isOpen] = true }
+            .onDisappear { navigator[keyPath: isOpen] = false }
     }
 }

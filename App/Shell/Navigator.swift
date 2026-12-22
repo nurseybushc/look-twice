@@ -51,7 +51,13 @@ final class Navigator {
     var photoInGroup: [PhotoGroup.ID: ItemID] = [:]
     /// The final review covers everything else, and what comes up then belongs to it.
     var isCovered = false
+    /// A sheet that a screen has opened, or the welcome screen.
     var hasSheet = false
+    /// The question about the Shared Library is open. It is a sheet too, but nobody opens it: it waits until nothing
+    /// else is on top, and must not wait for itself.
+    var hasQuestion = false
+    /// Nothing is on top of the screens.
+    var isClear: Bool { !isCovered && !hasSheet && !hasQuestion }
 
     /// Whether a screen is on top of everything else.
     /// - Parameters:
@@ -59,7 +65,7 @@ final class Navigator {
     ///   - tab: the tab it is in, in the narrow layout.
     func isInFront(_ step: Step?, onTab tab: Place? = nil) -> Bool {
         let path = tab.map { self[pathOf: $0] } ?? path
-        return !isCovered && !hasSheet && (tab ?? self.tab) == self.tab && path.last == step
+        return isClear && (tab ?? self.tab) == self.tab && path.last == step
     }
 
     func go(to place: Place, _ steps: [Step] = []) {

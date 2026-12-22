@@ -3,18 +3,27 @@ import SwiftUI
 extension View {
     /// The main actions of a screen, always in reach at its foot. Side by side, or one above the other
     /// when their words need the room.
-    func actionBar(@ViewBuilder _ buttons: () -> some View) -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) { ActionBar(buttons: buttons()) }
+    /// - Parameter isSolid: false in a sheet that lets what is behind it shine through. A solid bar would be a block of
+    ///   another color there.
+    @ViewBuilder
+    func actionBar(isSolid: Bool = true, @ViewBuilder _ buttons: () -> some View) -> some View {
+        if #available(iOS 26, *), !isSolid {
+            // The system fades what scrolls under this one, and draws nothing where nothing does.
+            safeAreaBar(edge: .bottom, spacing: 0) { ActionBar(isSolid: false, buttons: buttons()) }
+        } else {
+            safeAreaInset(edge: .bottom, spacing: 0) { ActionBar(isSolid: true, buttons: buttons()) }
+        }
     }
 }
 
 private struct ActionBar<Buttons: View>: View {
+    let isSolid: Bool
     let buttons: Buttons
     @State private var height = 0.0
 
     var body: some View {
         VStack(spacing: 0) {
-            Divider()
+            if isSolid { Divider() }
             BesideOrBelow(room: .shared) { buttons }
             .buttonStyle(.roomy(wide: true))
             .frame(maxWidth: 560)
@@ -23,7 +32,7 @@ private struct ActionBar<Buttons: View>: View {
             .frame(maxWidth: .infinity)
         }
         // Solid, because pictures scroll under it.
-        .background(Color(.systemBackground))
+        .background(isSolid ? Color(.systemBackground) : .clear)
         .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
         .preference(key: ActionBarHeight.self, value: height)
     }

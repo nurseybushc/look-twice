@@ -47,17 +47,6 @@ struct HomeScreen: View {
             guard let known = new?.first(where: { old?.contains($0) != true }) else { return }
             if let notice = model.library?.status.app.notices.first(where: { $0.id == known }) { announce(notice.title) }
         }
-        .sheet(isPresented: Binding { needsSharedLibraryAnswer } set: { _ in }) {
-            // Handed over by name: in the wide layout a sheet gets no environment from the screen it belongs to.
-            SharedLibrarySheet().environment(session).environment(navigator)
-        }
-    }
-
-    /// Settings are erased with the store, so this can come up again long after the welcome screen. It waits
-    /// until Home itself is in view.
-    private var needsSharedLibraryAnswer: Bool {
-        !session.isSample && session.status.isReady && session.status.app.sharesLibrary == nil
-            && !model.showsWelcome && navigator.place == .home && navigator.path.isEmpty
     }
 
     private func announce(_ line: LocalizedStringResource) {

@@ -122,7 +122,7 @@ final class AppModel {
 
     /// The user tapped Continue. Only now does iOS ask for access.
     func askForAccess(sharesLibrary: Bool) async {
-        // Stored first, so that Home does not ask again while the library is read.
+        // Stored first, so that the app does not ask again while the library is read.
         await library?.engine.setSharesLibrary(sharesLibrary)
         // Not at the end: by then the user may have begun another tour.
         isTouring = false
@@ -132,6 +132,16 @@ final class AppModel {
         // the user may have changed it since.
         guard let library, library.engine.status.value.app.sharesLibrary == nil else { return }
         await library.engine.setSharesLibrary(sharesLibrary)
+    }
+
+    /// Nobody has said whether a delete reaches other people. That can come up again long after the welcome screen,
+    /// because the answer is erased with everything else the app has stored. It is asked wherever the user is, but not
+    /// on top of something else.
+    var needsSharedLibraryAnswer: Bool {
+        guard showsOwnLibrary, let library, library.status.isReady, library.status.app.sharesLibrary == nil else {
+            return false
+        }
+        return !showsWelcome && !navigator.isCovered && !navigator.hasSheet && library.override == nil
     }
 
     func chooseMore() { own.chooseMore() }

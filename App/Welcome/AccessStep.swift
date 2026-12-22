@@ -34,7 +34,7 @@ struct AccessStep: View {
             }
             .buttonStyle(.roomy(prominent: true, wide: true))
             .disabled(sharesLibrary == nil)
-            .keyboardShortcut(.defaultAction)
+            .key(.defaultAction)
         }
     }
 }

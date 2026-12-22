@@ -29,8 +29,13 @@ struct WelcomeScreen: View {
                     ScrollView { text.padding(24).readableColumn() }.actionBar { buttons }
                 }
             }
-            .navigationDestination(isPresented: $showsAccess) { AccessStep { dismiss() } }
+            // Only the step in front takes a key. Both have the same one.
+            .environment(\.takesKeys, !showsAccess)
+            .navigationDestination(isPresented: $showsAccess) {
+                AccessStep { dismiss() }.environment(\.takesKeys, true)
+            }
         }
+        .takesKeysFromBelow()
     }
 
     private var text: some View {
@@ -61,7 +66,7 @@ struct WelcomeScreen: View {
         return layout {
             Button("Continue") { showsAccess = true }
                 .buttonStyle(.roomy(prominent: true, wide: true))
-                .keyboardShortcut(.defaultAction)
+                .key(.defaultAction)
             Button("Try with sample photos") {
                 dismiss()
                 // On a Mac access can outlast the app, and then their own photos would come up.

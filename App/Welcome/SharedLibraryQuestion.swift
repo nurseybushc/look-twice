@@ -17,18 +17,21 @@ struct SharedLibraryQuestion: View {
 
 /// The question by itself, when the answer was erased with the rest of what the app had stored.
 struct SharedLibrarySheet: View {
-    @Environment(Session.self) private var session
+    /// Of the user's own library.
+    let engine: ReviewEngine
+
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var answer: Bool?
 
     var body: some View {
         ScrollView { SharedLibraryQuestion(answer: $answer).padding(24).readableColumn() }
-            .actionBar {
-                Button("Continue") { Task { await session.engine.setSharesLibrary(answer) } }
+            .actionBar(isSolid: false) {
+                Button("Continue") { Task { await engine.setSharesLibrary(answer) } }
                     .buttonStyle(.roomy(prominent: true, wide: true))
                     .disabled(answer == nil)
-                    .keyboardShortcut(.defaultAction)
+                    .key(.defaultAction)
             }
+            .takesKeysFromBelow(noting: \.hasQuestion)
             .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.medium, .large])
             // Without an answer the final review could leave out the statement that needs a tick.
             .interactiveDismissDisabled()

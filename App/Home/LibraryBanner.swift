@@ -46,7 +46,7 @@ struct AccessButtons: View {
             Button("Continue") { isExplaining = true }
                 // Handed over by name: in the wide layout a cover gets nothing from the screen it belongs to.
                 .fullScreenCover(isPresented: $isExplaining) {
-                    WelcomeScreen(startsWithAccess: true).environment(model)
+                    WelcomeScreen(startsWithAccess: true).environment(model).environment(model.navigator)
                 }
         case .limited:
             Button("Choose more photos") { model.chooseMore() }

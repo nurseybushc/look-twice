@@ -50,17 +50,25 @@ class PhotosTestCase: XCTestCase {
         return contents
     }
 
-    /// The app asks this in its welcome, which these tests leave out. Then it asks once on Home, when the library was
-    /// read, and until there is an answer nothing else can be tapped.
+    /// The app asks this in its welcome, which these tests leave out. Then it asks once, as soon as it is open, and that
+    /// can be before the library is read. Until there is an answer nothing else can be tapped.
     private func answerAboutSharedLibrary(file: StaticString, line: UInt) {
+        let isEither = NSCompoundPredicate(
+            orPredicateWithSubpredicates: [.label(startsWith: "Months, "), NSPredicate(format: "label == 'No'")])
+        XCTAssertTrue(
+            buttons.matching(isEither).firstMatch.waitForExistence(timeout: 120), "The app did not open.", file: file,
+            line: line)
+        // Home can be there for a moment before the question is.
+        if buttons["No"].waitForExistence(timeout: 5) {
+            buttons["No"].tap()
+            buttons["Continue"].tap()
+            XCTAssertTrue(
+                buttons["No"].waitForNonExistence(timeout: 10), "The question stayed.", file: file, line: line)
+        }
         XCTAssertTrue(button("Months, ").waitForExistence(timeout: 120), "Home did not come.", file: file, line: line)
         XCTAssertTrue(
             words("Reading your library").waitForNonExistence(timeout: 300), "The scan did not end.", file: file,
             line: line)
-        guard buttons["No"].waitForExistence(timeout: 5) else { return }
-        buttons["No"].tap()
-        buttons["Continue"].tap()
-        XCTAssertTrue(buttons["No"].waitForNonExistence(timeout: 10), "The question stayed.", file: file, line: line)
     }
 
     /// The first button that says this, or starts with it. A row of a list is a button too.
