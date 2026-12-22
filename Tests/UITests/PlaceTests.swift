@@ -16,6 +16,25 @@ final class PlaceTests: AppTestCase {
         find("Undo")
     }
 
+    /// The places of an iPad take turns in one column. A photo must not come up with the original that was read for the
+    /// one before it.
+    func testAnItemShowsNothingOfTheOneThatIsOpenInAnotherPlace() {
+        let notYetRead = "iOS may first download the original from iCloud."
+        open()
+        go(to: .livePhotos)
+        tap("Delete")
+        go(to: .screenshots)
+        tap("Screenshot")
+        find(notYetRead)
+        go(to: .queue)
+        tap("Live Photo")
+        tap("Full quality")
+        waitUntilGone(notYetRead)
+        comeBack(to: .screenshots)
+        find("Screenshot")
+        find(notYetRead)
+    }
+
     /// The line about the last tap goes along to the next place, and leaves by itself there too.
     func testTheLineAboutTheLastTapGoesAwayInAnotherPlace() {
         open()
@@ -32,8 +51,9 @@ final class PlaceTests: AppTestCase {
     /// Chooses a place and stays on whatever is open there.
     private func comeBack(to place: Place) {
         let tabs = app.tabBars.firstMatch
-        if let tab = place.tab, tabs.exists {
-            tabs.descendants(matching: .any).matching(named(tab)).firstMatch.tap()
+        if tabs.exists {
+            // A place without a tab stays open in the one of Home.
+            tabs.descendants(matching: .any).matching(named(place.tab ?? "Home")).firstMatch.tap()
         } else {
             tap(place.rawValue, across: 0.1)
         }

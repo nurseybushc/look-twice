@@ -28,12 +28,7 @@ private struct TabLayout: View {
         TabView(selection: $navigator.tab) {
             ForEach(Place.tabs, id: \.self) { place in
                 Tab(value: place) {
-                    NavigationStack(path: $navigator[pathOf: place]) {
-                        PlaceScreen(place: place).modifier(OnTop(step: nil, tab: place))
-                            .navigationDestination(for: Step.self) { step in
-                                StepScreen(step: step).modifier(OnTop(step: step, tab: place))
-                            }
-                    }
+                    PlaceStack(place: place, tab: place, path: $navigator[pathOf: place])
                 } label: {
                     Label { Text(place.shortName) } icon: { Image(systemName: place.symbol) }
                 }
@@ -74,14 +69,29 @@ private struct SidebarLayout: View {
             let place = navigator.place
             // The split view empties the path of a stack that goes away, and by then the path is that of another place.
             let path = Binding { navigator.path } set: { if navigator.place == place { navigator.path = $0 } }
-            NavigationStack(path: path) {
-                PlaceScreen(place: place).modifier(OnTop(step: nil))
-                    .navigationDestination(for: Step.self) { StepScreen(step: $0).modifier(OnTop(step: $0)) }
-            }
             // Each place is a screen of its own, so nothing of one is left in the next.
-            .id(place)
+            PlaceStack(place: place, path: path).id(place)
         }
         .onChange(of: navigator.needsFullWidth) { columns = navigator.needsFullWidth ? .detailOnly : .automatic }
+    }
+}
+
+/// The first screen of a place, and what the user has opened on top of it.
+private struct PlaceStack: View {
+    let place: Place
+    /// The tab it is in, in the narrow layout.
+    var tab: Place?
+    @Binding var path: [Step]
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            PlaceScreen(place: place).modifier(OnTop(step: nil, tab: tab))
+                .navigationDestination(for: Step.self) { step in
+                    // A stack tells its screens apart by how deep they are. Without a name of its own, a screen hands
+                    // its state on to the one that takes its spot, and a photo would show the original of another.
+                    StepScreen(step: step).modifier(OnTop(step: step, tab: tab)).id(step)
+                }
+        }
     }
 }
 
