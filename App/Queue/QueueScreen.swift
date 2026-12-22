@@ -109,6 +109,7 @@ private struct ReviewBar: ViewModifier {
                     Text(batch.chosen.isEmpty ? "Everything is left out" : batch.noun.review(batch.chosen.count))
                 }
                 .buttonStyle(.roomy(prominent: true, wide: true))
+                .accessibilityIdentifier("review")
                 .keyboardShortcut(.review)
                 .disabled(batch.chosen.isEmpty || isOpening)
             }

@@ -33,6 +33,7 @@ struct HomeScreen: View {
                 Button { navigator.open(.place(.settings)) } label: {
                     Label { Text(Place.settings.name) } icon: { Image(systemName: Place.settings.symbol) }
                 }
+                .accessibilityIdentifier(Place.settings.rawValue)
             }
         }
         // Here and not in the rows, so that each is said once, also while the row is scrolled out of view.

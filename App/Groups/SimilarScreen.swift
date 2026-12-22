@@ -49,8 +49,12 @@ private struct Shelves: View {
             Text("Reviewed (\(session.overview.groupsReviewed.count))").tag(true)
         }
         .labelsHidden()
-        // A segmented control does not grow with the text.
-        if textSize.isAccessibilitySize { picker.pickerStyle(.inline) } else { picker.pickerStyle(.segmented) }
+        // A segmented control does not grow with the text, and its regular size is lower than 44 points.
+        if textSize.isAccessibilitySize {
+            picker.pickerStyle(.inline)
+        } else {
+            picker.pickerStyle(.segmented).controlSize(.large)
+        }
     }
 }
 

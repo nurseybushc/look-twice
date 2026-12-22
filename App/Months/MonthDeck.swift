@@ -78,7 +78,8 @@ struct MonthDeck: View {
             HStack {
                 place
                 Spacer()
-                undo
+                // Or the row offers the button half its width, and large words break although there is room.
+                undo.layoutPriority(1)
             }
             VStack {
                 place

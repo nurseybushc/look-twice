@@ -6,12 +6,16 @@ struct GroupScreen: View {
     let id: PhotoGroup.ID
     var at: ItemID?
 
+    @Environment(Navigator.self) private var navigator
+
     var body: some View {
-        FollowedGroup(id: id) { GroupView(group: $0, start: at) }
+        FollowedGroup(id: id) { GroupView(id: id, group: $0, start: navigator.photoInGroup[id] ?? at) }
     }
 }
 
 private struct GroupView: View {
+    /// The name the group was opened with. Grouped again, it has another one.
+    let id: PhotoGroup.ID
     let group: PhotoGroup
 
     @Environment(Session.self) private var session
@@ -29,7 +33,8 @@ private struct GroupView: View {
 
     private static let panel = 380.0
 
-    init(group: PhotoGroup, start: ItemID?) {
+    init(id: PhotoGroup.ID, group: PhotoGroup, start: ItemID?) {
+        self.id = id
         self.group = group
         _item = State(initialValue: start ?? group.keeper)
     }
@@ -96,7 +101,10 @@ private struct GroupView: View {
             .navigationTitle("\((photos.firstIndex(of: current) ?? 0) + 1) of \(photos.count)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem { ZoomButtons(zoom: $zoom) } }
-            .onChange(of: current) { zoom = Zoom() }
+            .onChange(of: current, initial: true) {
+                zoom = Zoom()
+                navigator.photoInGroup[id] = current
+            }
         }
     }
 

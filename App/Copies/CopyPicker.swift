@@ -44,6 +44,7 @@ struct CopyPicker: View {
             }
             .disabled(chosen == 0)
             .buttonStyle(.roomy(prominent: true, wide: true))
+            .accessibilityIdentifier("continue")
         }
     }
 

@@ -85,6 +85,7 @@ private struct PlaceLink<Lines: View>: View {
         }
         .tint(.primary)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(place.rawValue)
         .accessibilityInputLabels([Text(place.name)])
     }
 }

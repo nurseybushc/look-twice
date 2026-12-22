@@ -39,6 +39,7 @@ private struct MessageLine: View {
                 .font(.callout)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 12)
+                .accessibilityIdentifier("message")
             Button(action: dismiss) {
                 Image(systemName: "xmark").foregroundStyle(.secondary).frame(width: 44, height: 44)
             }

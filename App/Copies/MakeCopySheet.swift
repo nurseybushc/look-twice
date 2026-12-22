@@ -78,6 +78,7 @@ struct CopyChoices: View {
             }
             .disabled(jobs.isEmpty)
             .buttonStyle(.roomy(prominent: true, wide: true))
+            .accessibilityIdentifier("make")
         }
         // An item can change, and access can, while the sheet is open.
         .task(id: Situation(states: items.map { session.index.rows[$0]?.state }, access: session.status.access)) {

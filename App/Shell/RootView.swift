@@ -51,7 +51,7 @@ private struct SidebarLayout: View {
                 }
                 Section {
                     ForEach(session.places(among: [.copies]), id: \.self) { PlaceRow(place: $0) }
-                    PlaceRow(place: .queue).badge(session.queue.decisions.count)
+                    PlaceRow(place: .queue, count: session.queue.decisions.count)
                     PlaceRow(place: .settings)
                 }
             }
@@ -70,9 +70,13 @@ private struct SidebarLayout: View {
 
 struct PlaceRow: View {
     let place: Place
+    var count = 0
 
     var body: some View {
         Label { Text(place.name) } icon: { Image(systemName: place.symbol) }
+            .accessibilityIdentifier(place.rawValue)
+            // Before the tag. Around it, a badge hides from the list which place the row stands for.
+            .badge(count)
             .tag(place)
     }
 }

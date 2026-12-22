@@ -34,9 +34,21 @@ enum Step: Hashable {
 final class Navigator {
     private(set) var place = Place.home
     /// How deep the user is in each place.
-    private var steps: [Place: [Step]] = [:]
+    private var steps: [Place: [Step]] = [:] {
+        didSet {
+            // A group that was opened or closed, in whichever way, starts where its step says.
+            for (place, now) in steps {
+                for case .group(let id, _) in Set(now).symmetricDifference(oldValue[place] ?? []) {
+                    photoInGroup[id] = nil
+                }
+            }
+        }
+    }
     /// The place on top of Home in the narrow layout. It stays there while another tab is on screen.
     private var onHome: Place?
+    /// The photo on screen in an open group. The two layouts have no view in common, so a view alone would forget it
+    /// when a phone is turned.
+    var photoInGroup: [PhotoGroup.ID: ItemID] = [:]
     /// The final review covers everything else, and what comes up then belongs to it.
     var isCovered = false
 
