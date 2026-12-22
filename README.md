@@ -61,7 +61,7 @@ them. The code for M0 to M9 is here, and the CI tests what a simulator can show 
 | M7, iPad, Mac and widget | Run the access and delete tests on an iPad, and all of them by hand on a Mac |
 | M8, languages | Choose the languages. For now there is English. Somebody fluent has to check each safety statement. |
 | M9, the last checks | Do the common tasks with VoiceOver, with Voice Control, in large text and with less motion, and scan 50,000 photos on a device |
-| M10, the release | Settle the name and the icon, and take the app through App Store Connect, TestFlight and the review |
+| M10, the release | Settle the name and the icon, and take the app through App Store Connect, TestFlight and the review. Two things can’t change after that: the identifier in `Config/Shared.xcconfig`, from the first upload on, and the marker `looktwice-copy` in the file names of copies, from the first release on. |
 
 [Tests/DeviceTests/README.md](Tests/DeviceTests/README.md) lists every step on a device.
 

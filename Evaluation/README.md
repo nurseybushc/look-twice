@@ -98,7 +98,7 @@ This prints what each threshold would give on the tuning set, then the same for 
 how often each width of the face band finds the keeper you chose. It suggests nothing. The choice is yours:
 
 - a threshold for each level you want to offer
-- the least share of removable photos that Standard has to find, its usefulness floor. The design proposes 60%.
+- the least share of removable photos that Standard has to find, its usefulness floor. 60% is the value to start from.
 - a width for the face band, if it helps
 
 The limits are in `StartingValues.swift`. If others are worth it, change them there first and run this again, because a
