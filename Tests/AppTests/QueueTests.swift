@@ -162,6 +162,29 @@ import Testing
         #expect(session.review != nil)
     }
 
+    // MARK: All of a section
+
+    @Test func aSectionIsLeftOutAndTakenBackAsAWhole() async throws {
+        let session = try await open()
+        try await queue("bench", "tree", in: session)
+        await session.leaveOut(true, Batch(session).sections[0].decisions.filter { $0.item == "bench" })
+        try await until { Batch(session).chosen == ["tree"] }
+        // One is still in, so all of them go out.
+        await session.leaveAllOut(of: .months)
+        try await until { Batch(session).chosen.isEmpty }
+        await session.leaveAllOut(of: .months)
+        try await until { Batch(session).chosen.count == 2 }
+    }
+
+    /// They have a section of their own, whichever screen they were queued on.
+    @Test func rawPhotosAreLeftOutBySomethingOfTheirOwn() async throws {
+        let session = try await open()
+        try await queue("bench", "raw-1", "raw-2", in: session)
+        await session.leaveAllOut(of: nil)
+        try await until { session.queue.decisions.values.count(where: \.isLeftOut) == 2 }
+        #expect(Batch(session).chosen == ["bench"])
+    }
+
     // MARK: Photos of one group
 
     /// Their type and their date are the same, so by ear they would all be one photo.

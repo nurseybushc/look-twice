@@ -17,10 +17,11 @@ struct QueueScreen: View {
             } else {
                 if !batch.waiting.isEmpty { WaitingSection(items: batch.waiting) }
                 ForEach(batch.sections, id: \.source) {
-                    BatchSection(title: $0.source.name, decisions: $0.decisions, isOffered: true)
+                    BatchSection(
+                        source: $0.source, decisions: $0.decisions, isOffered: true, hasKey: batch.sections.count == 1)
                 }
                 if !batch.raw.isEmpty {
-                    BatchSection(title: "RAW photos", decisions: batch.raw, isOffered: batch.offersRAW)
+                    BatchSection(source: nil, decisions: batch.raw, isOffered: batch.offersRAW, hasKey: true)
                 }
                 if !batch.stale.isEmpty { StaleSection(decisions: batch.stale) }
             }
@@ -145,7 +146,7 @@ private struct QueueNotices: View {
                         """,
                     symbol: "questionmark.folder", tint: .orange
                 ) {
-                    Button("OK") { Task { await session.engine.queue.acknowledgeVanished() } }
+                    Button("OK") { session.taps.take { Task { await session.engine.queue.acknowledgeVanished() } } }
                 }
             }
         }
