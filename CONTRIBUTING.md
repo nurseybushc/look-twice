@@ -112,8 +112,9 @@ The checks guard nothing by themselves. These settings on GitHub do, and only th
 
 - The texts are in `App/Localizable.xcstrings`. Write a new one where the code uses it and build once in Xcode, which
   adds it to the catalog. A text with a number needs its forms for one and for several.
-- What the app says about the consequences of a delete is in `App/Safety.xcstrings`. A person has approved these
-  statements word for word, so a pull request leaves them as they are.
+- What the app says about the consequences of a delete is in `App/Safety.xcstrings`. Before a release a person approves
+  every text in it word for word. Those that are approved stand in `.github/rules/approved-statements.json`, and a pull
+  request leaves them as they are.
 - No other text says "freed", "recover" or "30 days", and a check looks for that. No text promises that a photo or
   space comes back, calls two photos identical, or claims that nothing would be lost.
 - A new language needs somebody who speaks it fluently and has checked every safety statement in it. Open an issue
