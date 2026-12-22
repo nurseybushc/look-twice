@@ -21,6 +21,8 @@ SHIPPED = ("App/", "Config/", "Core/", "Intents/", "SampleLibrary/", "Widget/")
 
 SAVER = "Core/Sources/LookTwicePhotos/PhotoKitCopySaver.swift"
 DELETER = "Core/Sources/PhotosDeleteAdapter/"
+# The one file that switches a feature on beside the real library, for a test that ends the app in a copy job.
+TEST_RUN = "App/Shell/TestRun.swift"
 
 # Modules that open no connection for the code that uses them, or only through a name in CONNECTS. Look into another
 # one before it joins.
@@ -156,8 +158,34 @@ def values(node):
             yield inner
 
 
+def switches_copies_on_for_a_test(path, line):
+    lines = [each.strip() for each in swift_source(path).code.splitlines()]
+    return path == TEST_RUN and lines[line - 1] == "parts.gates.copyJobs = true" and is_for_debug_only(lines)
+
+
+def is_for_debug_only(lines):
+    """Whether all of this code stands between one #if DEBUG and its #endif, with no other branch."""
+    lines = [line for line in lines if line]
+    if not lines or lines[0] != "#if DEBUG":
+        return False
+    depth = 0
+    for number, line in enumerate(lines, 1):
+        directive = re.match(r"#\s*(if|else|elseif|endif)\b", line)
+        kind = directive.group(1) if directive else None
+        depth += {"if": 1, "endif": -1}.get(kind, 0)
+        if depth == 1 and kind in ("else", "elseif"):
+            return False
+        if depth == 0:
+            return number == len(lines)
+    return False
+
+
 def gates():
-    """The gates hold, the link to the delete adapter fits them, and the real library takes them from the build."""
+    """The gates hold, the link to the delete adapter fits them, and the real library takes them from the build.
+
+    There is one exception. Copy jobs are tested before their gate is open, and only a person opens that gate. So
+    TEST_RUN may switch them on, and nothing else, while all of it stands in #if DEBUG. No build that ships has that
+    file then, and product.py looks for it in the app itself."""
     for command in ("check", "adapter"):
         run = subprocess.run([sys.executable, os.path.join(ROOT, "Gates", "gates.py"), command],
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
@@ -166,7 +194,7 @@ def gates():
     beside_photos = {path for path, _, module in in_code(IMPORT) if module == "LookTwicePhotos"}
     for path, line, _ in in_code(r"\bgates:(?!\s*Gates\(builtIn:\s*Bundle\.main\.url\(forResource:)"
                                  r"|\bgates\b[\w.\[\]]*\s*=(?!=)"):
-        if path in beside_photos and not path.startswith("Tests/"):
+        if path in beside_photos and not path.startswith("Tests/") and not switches_copies_on_for_a_test(path, line):
             yield at(path, line, "where the Photos library is, write gates: Gates(builtIn: Bundle.main.url("
                                  "forResource: …)) and nothing else, so that no build can open one by hand")
 

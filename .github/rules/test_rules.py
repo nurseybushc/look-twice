@@ -29,6 +29,10 @@ def photos(line):
     return "import LookTwicePhotos\n" + line
 
 
+def debug(line):
+    return "#if DEBUG\n%s\n#endif\n" % photos(line)
+
+
 # For each rule: a file, what is in it, and the line the finding has to name.
 BAD = {
     "networking": [
@@ -111,6 +115,17 @@ BAD = {
         ("App/A.swift", photos("parts.gates.copyJobs = true"), 2),
         ("App/A.swift", photos("parts.gates.levels[.strict] = 1"), 2),
         ("App/A.swift", photos("parts.gates = opened"), 2),
+        # The one exception is one line, in one file, in a debug build.
+        ("App/A.swift", debug("parts.gates.copyJobs = true"), 3),
+        (rules.TEST_RUN, photos("parts.gates.copyJobs = true"), 2),
+        (rules.TEST_RUN, debug("parts.gates.rawQueueing = true"), 3),
+        (rules.TEST_RUN, debug("parts.gates.copyJobs = isOn"), 3),
+        (rules.TEST_RUN, debug("parts.gates.copyJobs = true; parts.gates.burstQueueing = true"), 3),
+        (rules.TEST_RUN, debug("") + "parts.gates.copyJobs = true\n", 5),
+        (rules.TEST_RUN, debug("#else\nparts.gates.copyJobs = true"), 4),
+        (rules.TEST_RUN, debug("#elseif os(iOS)\nparts.gates.copyJobs = true"), 4),
+        (rules.TEST_RUN, "#if !DEBUG\n%s\n#endif" % photos("parts.gates.copyJobs = true"), 3),
+        (rules.TEST_RUN, "// #if DEBUG\n%s\n// #endif" % photos("parts.gates.copyJobs = true"), 3),
     ],
     "packages": [
         ("Core/Package.swift", '.package(\n    url: "https://example.com/a", from: "1.0.0")', 1),
@@ -194,6 +209,7 @@ FINE = {
                                '"json")))').replace("(\n    ", "(")),
         ("App/A.swift", photos("if engine.gates.copyJobs == true {}")),
         ("App/Sample/A.swift", "import LookTwiceFake\nvar gates = Gates()\ngates.copyJobs = true"),
+        (rules.TEST_RUN, "// A test.\n" + debug("#if A\n#else\n#endif\nparts.gates.copyJobs = true // On")),
     ],
     "packages": [("Tests/Package.swift", '.package(path: "../Core", traits: ["RuleSwitches"])')],
     "shortcuts": [

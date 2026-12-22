@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks an app that was built: no contract rule can be switched off, nothing in it can delete a photo while that
-gate is closed, and it carries the gates as they are now.
+gate is closed, it carries the gates as they are now, and only a debug build can be told to run the copy tests.
 
     product.py PATH/TO/LookTwice.app
 
@@ -20,6 +20,10 @@ PROGRAM = (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
 CORE = b"$s13LookTwiceCore"
 SWITCHES = b"13ContractRulesV11switchedOff"
 
+# The variable that switches copy jobs on for a test, from App/Shell/TestRun.swift. Xcode puts a debug build into a
+# folder whose name starts with Debug.
+TEST_RUN = b"LOOK_TWICE_KILL_COPY_JOB"
+
 
 def findings(app, gates):
     """`gates` is what gates.py prints for the app."""
@@ -38,6 +42,8 @@ def findings(app, gates):
             yield "%s was stripped of its names, so nobody can tell what is in it" % name
         if SWITCHES in content:
             yield "%s can switch a contract rule off" % name
+        if TEST_RUN in content and not os.path.basename(os.path.dirname(os.path.abspath(app))).startswith("Debug"):
+            yield "%s can be told to run copy jobs, and it is no debug build" % name
         if b"deleteAssets" in content and not json.loads(gates)["realDeletes"]:
             yield "%s can ask Photos for a delete, and the real-delete gate is closed" % name
     try:

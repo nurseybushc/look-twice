@@ -40,6 +40,9 @@ extension OwnLibrary {
             workspace: .temporaryDirectory.appending(component: "copies", directoryHint: .isDirectory))
         parts.conditions = DeviceConditions()
         parts.freeSpace = DeviceConditions.freeSpace
+        #if DEBUG
+        await TestRun.prepare(&parts)
+        #endif
         return try await ReviewEngine(parts)
     }
 }

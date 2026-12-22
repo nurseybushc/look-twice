@@ -1,9 +1,11 @@
 """Tests protected.py, simulators.py and product.py."""
+import os
 import tempfile
 import unittest
 
 import product
 import protected
+import rules
 import scratch
 import simulators
 
@@ -40,8 +42,9 @@ class ProductTests(unittest.TestCase):
     CLOSED, OPEN = '{"realDeletes": false}\n', '{"realDeletes": true}\n'
     CLEAN = product.PROGRAM[0] + b"switchedOff _" + product.CORE
 
-    def findings(self, gates, files):
-        with tempfile.TemporaryDirectory() as app:
+    def findings(self, gates, files, folder="Release-iphoneos"):
+        with tempfile.TemporaryDirectory() as products:
+            app = os.path.join(products, folder, "LookTwice.app")
             for name, content in files.items():
                 scratch.write(app, name, content)
             return list(product.findings(app, gates))
@@ -55,6 +58,15 @@ class ProductTests(unittest.TestCase):
                 for part in (product.SWITCHES, b"deleteAssets:"):
                     files = {"Core": self.CLEAN, name: start + part, "Gates.json": self.CLOSED}
                     self.assertEqual(len(self.findings(self.CLOSED, files)), 1, (name, part))
+
+    def testOnlyADebugBuildCanBeToldToRunTheCopyTests(self):
+        files = {"LookTwice": self.CLEAN + product.TEST_RUN, "Gates.json": self.CLOSED}
+        self.assertEqual(self.findings(self.CLOSED, files, "Debug-iphonesimulator"), [])
+        for folder in ("Release-iphoneos", "Applications"):
+            self.assertEqual(len(self.findings(self.CLOSED, files, folder)), 1, folder)
+
+    def testTheVariableIsTheOneTheAppReads(self):
+        self.assertIn('environment["%s"]' % product.TEST_RUN.decode(), rules.read(rules.TEST_RUN))
 
     def testADeleteMayBeInAnAppWhoseGateIsOpen(self):
         files = {"LookTwice": self.CLEAN + b"deleteAssets:", "Gates.json": self.OPEN}
