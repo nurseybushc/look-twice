@@ -38,7 +38,7 @@ import Testing
         bench.library.onPrompt { _ in .noAnswer(removing: true) }
         let list = try await queue.review(["a", "c"])
         Task { [queue] in await queue.confirm(list) }
-        while bench.library.requests.isEmpty { await Task.yield() }
+        try #require(await eventually { !bench.library.requests.isEmpty })
         queue = try await bench.launchQueue()
         #expect(queue.updates.value.unresolved?.items == ["a", "c"])
         #expect(await queue.confirm(try await queue.review(["d"])) == .notSent(.attemptUnresolved))

@@ -43,7 +43,7 @@ import Testing
         try await queue.queueOthers(in: group.id)
         let prompt = HeldPrompt(bench.library)
         async let first = queue.send("other")
-        await prompt.appears()
+        try await prompt.appears()
         bench.library.setAccess(.limited)
         _ = await queue.reconcile(as: .accessReduced)
         try await queue.makeKeeper("other", in: group.id)

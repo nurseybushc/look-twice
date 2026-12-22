@@ -15,7 +15,7 @@ import Testing
         let (_, maker, _) = try await bench.launchWithCopies()
         bench.library.onSave(SaveBehavior(stop: .beforeCommit))
         Task { _ = try? await maker.make(.video1080, of: "video") }
-        while !bench.copyStorage.names("copy-1") { await Task.yield() }
+        try #require(await eventually { bench.copyStorage.names("copy-1") })
         #expect(!bench.library.keeps("copy-1"))
     }
 

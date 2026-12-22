@@ -28,7 +28,7 @@ import Testing
         let (_, maker, _) = try await bench.launchWithCopies()
         let job = Task { _ = try? await maker.make(.video1080, of: "video") }
         if trouble == .failed { await job.value }
-        while !bench.library.keeps("copy-1") { await Task.yield() }
+        try #require(await eventually { bench.library.keeps("copy-1") })
         switch trouble {
         case .failed, .interrupted: break
         case .interruptedAndTrimmed: bench.library.replaceContent(Data("trimmed".utf8), of: "copy-1")

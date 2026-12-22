@@ -75,7 +75,7 @@ import Testing
             // The next job gets as far as the folder for its file.
             screen.isOn.send(false)
             gate.continuation.yield()
-            while !FileManager.default.fileExists(atPath: bench.workspace.path()) { await Task.yield() }
+            #expect(await eventually { FileManager.default.fileExists(atPath: bench.workspace.path()) })
         }
         _ = try await engine.copies.make(.video1080, of: "first")
         #expect(engine.copies.progress.value?.original == "second")
@@ -114,7 +114,7 @@ import Testing
         let engine = try await bench.launch(parts)
         screen.isOn.send(false)
         let job = Task { try await engine.copies.make(.video1080, of: "video") }
-        while engine.queue.updates.value.locks.copying == nil { await Task.yield() }
+        try #require(await eventually { engine.queue.updates.value.locks.copying != nil })
         for _ in 1...100 { await Task.yield() }
         #expect(bench.library.entries.count == 1)
         #expect(engine.queue.updates.value.locks.copying == "video")
@@ -129,7 +129,7 @@ import Testing
         let engine = try await outside.launch(conditions: screen)
         outside.before(.named("write")) {} then: {
             screen.isOn.send(false)
-            while !Task.isCancelled { await Task.yield() }
+            #expect(await eventually { Task.isCancelled })
             screen.isOn.send(true)
         }
         #expect(try await engine.copies.make(.video1080, of: "video").check == .passed)

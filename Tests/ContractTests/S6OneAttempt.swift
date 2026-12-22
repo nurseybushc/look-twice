@@ -42,7 +42,7 @@ import Testing
         for id in ["a", "b"] as [ItemID] { try await queue.delete(id, from: .months) }
         let prompt = HeldPrompt(bench.library)
         async let first = queue.send("a")
-        await prompt.appears()
+        try await prompt.appears()
         let opening = await queue.openReview(of: ["a", "b"])
         #expect(opening.held == ["a": .locked([.unresolvedAttempt])])
         let list = try #require(opening.list)
@@ -64,7 +64,7 @@ import Testing
         try await queue.queueOthers(in: group)
         let prompt = HeldPrompt(bench.library)
         async let answer = queue.send("other")
-        await prompt.appears()
+        try await prompt.appears()
         let unresolved = DecisionRefusal.locked([.unresolvedAttempt])
         await #expect(throws: unresolved) { try await queue.keep("other") }
         await #expect(throws: unresolved) { try await queue.makeKeeper("other", in: group) }

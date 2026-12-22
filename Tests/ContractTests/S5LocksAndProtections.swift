@@ -265,7 +265,7 @@ import Testing
         try await queue.delete("a", from: .months)
         let prompt = HeldPrompt(bench.library)
         async let answer = queue.send("a")
-        await prompt.appears()
+        try await prompt.appears()
         #expect(queue.updates.value.locks.unresolved == ["a"])
         for overridden: Set<Protection> in [[], .all] {
             await #expect(throws: DecisionRefusal.locked([.unresolvedAttempt])) {
@@ -286,7 +286,7 @@ import Testing
         let list = try await queue.review("video")
         bench.exporter.onWrite { $0.stops = true }
         Task { _ = try? await maker.make(.video1080, of: "video") }
-        while queue.updates.value.locks.copying == nil { await Task.yield() }
+        try #require(await eventually { queue.updates.value.locks.copying != nil })
 
         #expect(queue["video"]?.stale == .becameLocked)
         #expect(await queue.confirm(list.id).refusal == .noOpenReview)

@@ -147,13 +147,6 @@ import Testing
     private func favorites(_ engine: ReviewEngine) -> [ItemID] {
         engine.index.state.value.rows.values.filter(\.state.isFavorite).map(\.id).sorted()
     }
-
-    /// Whether this comes to hold within ten seconds. Where something waits that should not, the test fails and does
-    /// not hang.
-    private func eventually(_ holds: () -> Bool) async -> Bool {
-        for _ in 0..<1000 where !holds() { try? await Task.sleep(for: .milliseconds(10)) }
-        return holds()
-    }
 }
 
 /// Holds back whoever comes to it while it is closed.

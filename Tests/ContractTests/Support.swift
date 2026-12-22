@@ -220,9 +220,10 @@ extension DeleteQueue {
         library.onPrompt { _ in .noAnswer(removing: removing) }
         let list = try #require(openReview(of: items).list)
         Task { await confirm(list.id) }
-        while library.requests.last != items || (removing && library.entries.keys.contains(where: items.contains)) {
-            await Task.yield()
-        }
+        try #require(
+            await eventually {
+                library.requests.last == items && !(removing && library.entries.keys.contains(where: items.contains))
+            })
         library.onPrompt { _ in .delete }
     }
 
@@ -255,17 +256,17 @@ extension Confirmation {
 
 /// The iOS prompt, up until a test answers it.
 struct HeldPrompt {
-    private let up = AsyncStream.makeStream(of: Void.self)
+    private let isUp = Broadcast(false)
     private let choices = AsyncStream.makeStream(of: PromptChoice.self)
 
     init(_ library: FakeLibrary) {
-        library.onPrompt { [up, choices] _ in
-            up.continuation.yield()
+        library.onPrompt { [isUp, choices] _ in
+            isUp.send(true)
             return await choices.stream.first { _ in true } ?? .dontAllow
         }
     }
 
-    func appears() async { _ = await up.stream.first { _ in true } }
+    func appears() async throws { try #require(await eventually { isUp.value }) }
     func answer(_ choice: PromptChoice) { choices.continuation.yield(choice) }
 }
 

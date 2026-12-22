@@ -126,16 +126,20 @@ private struct HeldExporter: CopyExporter {
     typealias Report = @Sendable (CopyProgress.Step) -> Void
 
     let exporter: FakeExporter
-    private let reports = AsyncStream.makeStream(of: Report.self)
+    private let report = Broadcast<Report?>(nil)
     private let turns = AsyncStream.makeStream(of: Void.self)
 
     init(exporter: FakeExporter) { self.exporter = exporter }
 
-    func begins() async -> Report? { await reports.stream.first { _ in true } }
+    /// - Returns: nil when no export begins.
+    func begins() async -> Report? {
+        _ = await eventually { report.value != nil }
+        return report.value
+    }
     func goOn() { turns.continuation.yield() }
 
     func write(_ kind: CopyKind, of original: ItemID, to file: URL, progress: @escaping Report) async throws {
-        reports.continuation.yield(progress)
+        report.send(progress)
         _ = await turns.stream.first { true }
         try await exporter.write(kind, of: original, to: file, progress: progress)
     }

@@ -89,10 +89,10 @@ import Testing
         let isOpen = Mutex(false)
         bench.analyzer.onRequest { number in
             guard number == 5 else { return }
-            while !isOpen.withLock({ $0 }) { await Task.yield() }
+            _ = await eventually { isOpen.withLock { $0 } }
         }
         async let old: Void = bench.pass()
-        while bench.analyzer.requests < 5 { await Task.yield() }
+        try #require(await eventually { bench.analyzer.requests >= 5 })
         // The photo is edited while its old content is being compared.
         await bench.put(.photo(.p(3), at: 3), look: 50)
         async let new: Void = bench.pass()
