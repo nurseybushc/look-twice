@@ -85,18 +85,28 @@ private struct SidebarLayout: View {
     }
 }
 
-/// What every screen gets from the layout: messages at its foot, and its keys while it is the one in front.
+/// What every screen gets from the layout: messages at its foot, its keys while it is the one in front, and a moment to
+/// be seen before it takes a tap.
 private struct OnTop: ViewModifier {
     /// nil for the first screen of a place.
     let step: Step?
     var tab: Place?
     @Environment(Navigator.self) private var navigator
     @Environment(Session.self) private var session
+    @State private var hasJustComeUp = false
 
     func body(content: Content) -> some View {
         content
             .environment(\.takesKeys, navigator.isInFront(step, onTab: tab) && !session.isAsking)
             .messages()
+            // The second half of a double tap was meant for what stood there before, and could reach a Delete here. A
+            // layer takes it, because a screen that is switched off loses the focus of a keyboard.
+            .overlay { if hasJustComeUp { Color.clear.contentShape(.rect) } }
+            .task {
+                hasJustComeUp = true
+                try? await Task.sleep(for: Taps.pause)
+                hasJustComeUp = false
+            }
     }
 }
 
