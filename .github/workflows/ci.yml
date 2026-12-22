@@ -42,6 +42,9 @@ jobs:
       - name: Test Core on the fake library
         working-directory: Tests
         run: swift test -Xswiftc -warnings-as-errors
+      - name: Judge every open grouping level again
+        working-directory: Tests
+        run: swift run -Xswiftc -warnings-as-errors evaluate check
 
   app:
     runs-on: xcode-27
