@@ -69,7 +69,7 @@ struct Questions: ViewModifier {
                 Button("Delete", role: .destructive) { session.samplePrompt?.answer(.delete) }
                 Button("Don’t allow", role: .cancel) { session.samplePrompt?.answer(.dontAllow) }
             } message: {
-                Text("With your own library, iOS asks here in its own words, and you can still say no.")
+                Text(session.aboutOwnDeletes)
             }
     }
 }

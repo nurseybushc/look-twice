@@ -261,6 +261,14 @@ final class Session {
         return [name, override.protections.overrideQuestion].compactMap(\.self).joined(separator: "\n")
     }
 
+    /// What the tour says beside its own question: what Confirm does with the user's own library in this version. The
+    /// tour has the gates of the app.
+    var aboutOwnDeletes: LocalizedStringResource {
+        engine.gates.realDeletes
+            ? "With your own library, iOS asks here in its own words, and you can still say no."
+            : "Deleting from your own library is switched off. Only sample photos can be deleted."
+    }
+
     /// Queues what the user has just confirmed all the same. That covers what the question named and no more.
     func carryOut(_ override: Override) async {
         if let copy = override.copy {

@@ -4,7 +4,7 @@ import Testing
 
 @testable import LookTwice
 
-/// What is asked before a protected item is queued.
+/// What is asked before a protected item is queued, and in the tour before the samples are deleted.
 @Suite(.timeLimit(.minutes(5))) struct QuestionTests {
     @Test func itNamesTheItemItIsAbout() async throws {
         let session = try await OwnPhotos().session()
@@ -41,5 +41,13 @@ import Testing
         let decision = try #require(session.engine.queue.updates.value.decisions["ferry-1"])
         #expect(decision.replacedBy?.item == copy)
         #expect(decision.overridden == [.favorite])
+    }
+
+    /// The tour goes by the gates of the app, and shows its question before the user has seen the one of iOS.
+    @Test func theTourPromisesTheQuestionOfIOSOnlyInAVersionThatDeletes() async throws {
+        var photos = try await OwnPhotos()
+        #expect(try await !photos.session().aboutOwnDeletes.key.contains("iOS asks"))
+        photos.gates.realDeletes = true
+        #expect(try await photos.session().aboutOwnDeletes.key.contains("iOS asks"))
     }
 }
