@@ -92,6 +92,20 @@ import Testing
         #expect(outside.interrupted != nil)
         #expect(try engine.copyList(bench).map(\.status) == [.pair(.replacement)])
     }
+
+    /// The copy is the only version now, and its name still says of what. A job that could be run again would be a
+    /// promise, and nothing is left to run it on.
+    @Test func aCopyWhoseOriginalLeavesDuringItsCheckIsNoInterruptedJob() async throws {
+        let bench = EngineBench(), outside = Outside(bench)
+        bench.library.add(.video("video"), content: .file)
+        bench.library.holdNotices()
+        let engine = try await outside.launch()
+        outside.before(.named("digest")) { bench.library.remove(["video"]) }
+        _ = try await engine.copies.make(.video1080, of: "video")
+        #expect(outside.interrupted != nil)
+        #expect(engine.copies.records.isEmpty)
+        #expect(Set(bench.library.entries.keys) == ["copy-1"])
+    }
 }
 
 /// Saves every copy, and answers that it did not.
