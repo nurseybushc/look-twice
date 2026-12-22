@@ -70,8 +70,11 @@ final class PaintedPictures: ItemMedia {
     let original = Paint.cyan
     /// Previews that take their time.
     var late: Set<ItemID> = []
+    /// How large the last one had to be.
+    private(set) var lastLongEdge = 0
 
     func thumbnail(of item: ItemID, longEdge: Int) async -> CGImage? {
+        lastLongEdge = longEdge
         while late.contains(item), !Task.isCancelled { try? await Task.sleep(for: .milliseconds(10)) }
         return paints[item]?.image
     }

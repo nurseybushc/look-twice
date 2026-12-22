@@ -75,11 +75,19 @@ struct ItemPicture: View {
             // Clipping hides what sticks out and leaves it in reach of a finger and of VoiceOver.
             .contentShape([.interaction, .accessibility], .rect)
             .onGeometryChange(for: Double.self) { max($0.size.width, $0.size.height) } action: { side = $0 }
-            .task(id: Request(item: item, state: row?.state, side: side)) {
-                guard let row, side > 0 else { return }
-                let image = await session.pictures.thumbnail(of: row, longEdge: Int(side * scale))
-                // A request for an earlier size or item can be answered after the one that replaced it.
-                if !Task.isCancelled { self.found = (row.id, image) }
+            // Each request has a view of its own. SwiftUI leaves out what `task(id:)` and `onChange` would do from the
+            // third change within one frame on, as when a layout settles, and the picture would stay the first one.
+            .background {
+                Color.clear
+                    .task {
+                        guard let row, side > 0 else { return }
+                        let image = await session.pictures.thumbnail(of: row, longEdge: Int(side * scale))
+                        // A request for an earlier size or item can be answered after the one that replaced it.
+                        if !Task.isCancelled { self.found = (row.id, image) }
+                    }
+                    .id(Request(item: item, state: row?.state, side: side))
+                    // The last one leaves at once, whatever is animated.
+                    .transition(.identity)
             }
             // The row or card around it says what it is.
             .accessibilityHidden(true)
@@ -88,7 +96,7 @@ struct ItemPicture: View {
     private var row: AssetRow? { session.index.rows[item] }
     private var known: CGImage? { row.flatMap { session.pictures.known(of: $0, longEdge: Int(side * scale)) } }
 
-    private struct Request: Equatable {
+    private struct Request: Hashable {
         let item: ItemID
         let state: ItemState?
         let side: Double
