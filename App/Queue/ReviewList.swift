@@ -17,6 +17,10 @@ struct ReviewList: View {
     @AccessibilityFocusState private var heard: ReviewPart?
     /// Whose heading it has been at. From there it reads on by itself and scrolls along.
     @State private var led: Set<ReviewPart> = []
+    /// The height of the screen, with what the bar takes of it.
+    @State private var space = 0.0
+    /// The least height that leaves room for a bar.
+    @ScaledMetric private var leastHeight = 320.0
     @ScaledMetric private var tileWidth = 104.0
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var isListening
@@ -30,13 +34,18 @@ struct ReviewList: View {
                 if !review.gaps.entries.isEmpty {
                     GapsNotice(gaps: review.gaps, heard: $heard).modifier(Follow(reading: $gaps))
                 }
+                // Past the pictures, which can be hundreds. It stays, or what is on screen would move up as it goes.
+                if isCramped { readOnButton.buttonStyle(.roomy(wide: true)) }
                 let columns = [GridItem(.adaptive(minimum: tileWidth), spacing: 8, alignment: .top)]
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(review.list.entries, id: \.item.id) { ReviewTile(review: review, entry: $0) }
                 }
                 if !review.held.isEmpty { HeldBack(held: review.held) }
                 StatementList(review: review, heard: $heard).modifier(Follow(reading: $statements))
-                if isCramped { actions.buttonStyle(.roomy(wide: true)) }
+                if isCramped {
+                    obstacle
+                    confirmButton.buttonStyle(.roomy(prominent: true, wide: true))
+                }
             }
             .frame(maxWidth: 700)
             .padding()
@@ -56,25 +65,29 @@ struct ReviewList: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .cancellationAction) { LeaveButton(name: "Cancel", review: review) } }
         .modifier(BarUnless(isCramped: isCramped, bar: actions))
+        // Outside the bar. Measured inside, it would change with the bar that it decides about.
+        .onGeometryChange(for: Double.self) { $0.size.height } action: { space = $0 }
     }
 
-    /// Large text on a phone on its side: a bar would leave no room to read above it, so its buttons follow
-    /// the statements instead.
-    private var isCramped: Bool { textSize.isAccessibilitySize && height == .compact }
+    /// With large text and little height a bar would leave no room to read above it, so Confirm follows the statements
+    /// instead.
+    private var isCramped: Bool {
+        textSize.isAccessibilitySize && (height == .compact || (space > 0 && space < leastHeight))
+    }
 
     @ViewBuilder private var actions: some View {
         // Confirm keeps its place when Read on goes, so a second tap on Read on never lands on it.
-        if height == .compact, !isCramped {
+        if height == .compact {
             HStack(spacing: 12) {
                 obstacle
                 Spacer(minLength: 0)
-                readOnButton.buttonStyle(.roomy)
+                if !review.hasRead { readOnButton.buttonStyle(.roomy) }
                 confirmButton.buttonStyle(.roomy(prominent: true))
             }
         } else {
             VStack(spacing: 8) {
                 obstacle
-                readOnButton
+                if !review.hasRead { readOnButton }
                 confirmButton.buttonStyle(.roomy(prominent: true, wide: true))
             }
         }
@@ -84,8 +97,8 @@ struct ReviewList: View {
         if let obstacle = review.obstacle { Text(obstacle).font(.footnote) }
     }
 
-    @ViewBuilder private var readOnButton: some View {
-        if !review.hasRead { Button("Read on", systemImage: "arrow.down", action: readOn).key(.review) }
+    private var readOnButton: some View {
+        Button("Read on", systemImage: "arrow.down", action: readOn).key(.review)
     }
 
     private var confirmButton: some View {

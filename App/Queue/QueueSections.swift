@@ -66,7 +66,11 @@ private struct SectionTitle: View {
     var body: some View {
         let rows = items.compactMap { session.index.rows[$0] }
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.headline).foregroundStyle(Color.primary)
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(Color.primary)
+                // A list offers a header less height than large text needs, and the text would be cut.
+                .fixedSize(horizontal: false, vertical: true)
             FlowLayout(spacing: 6) {
                 Text(ItemNoun(rows.map(\.media)).count(items.count))
                 Text(SizeTotal(rows.map(\.size)).size.text)

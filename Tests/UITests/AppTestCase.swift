@@ -182,11 +182,16 @@ class AppTestCase: XCTestCase {
     /// Reads the statements of the final review down to their last line. On a large screen all of them are in view.
     func readToTheEnd() {
         let button = app.buttons.matching(named("Read on")).firstMatch
-        if button.exists { find("Read the statements to the end first.") }
-        var taps = 0
-        while button.exists, taps < 60 {
-            button.tap()
-            taps += 1
+        let confirm = app.buttons.matching(named("Confirm")).firstMatch
+        if button.exists {
+            find("Read the statements to the end first.")
+            XCTAssertFalse(confirm.isEnabled, "Confirm does not wait.")
+        }
+        var steps = 0
+        // In large text Read on stands above the pictures and stays there, and a finger does the rest.
+        while button.exists, !confirm.isEnabled, steps < 60 {
+            if button.isHittable { button.tap() } else { scroll(1, across: 0.7) }
+            steps += 1
         }
     }
 

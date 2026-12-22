@@ -178,6 +178,8 @@ private struct EmptyQueue: View {
                 Button("Videos") { navigator.go(to: .videos) }
             }
             .buttonStyle(.roomy)
+            // This view makes its buttons smaller by itself.
+            .controlSize(.regular)
         }
         .listRowBackground(Color.clear)
     }
