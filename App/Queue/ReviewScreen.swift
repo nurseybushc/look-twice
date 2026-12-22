@@ -14,14 +14,17 @@ struct ReviewScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            stage.navigationDestination(for: ReviewStep.self) { step in
-                switch step {
-                case .item(let id):
-                    if let entry = review.list.entries.first(where: { $0.item.id == id }) {
-                        ReviewItemScreen(review: review, entry: entry)
+            stage.messages(isOnCover: true).navigationDestination(for: ReviewStep.self) { step in
+                Group {
+                    switch step {
+                    case .item(let id):
+                        if let entry = review.list.entries.first(where: { $0.item.id == id }) {
+                            ReviewItemScreen(review: review, entry: entry)
+                        }
+                    case .gaps: GapsScreen(review: review)
                     }
-                case .gaps: GapsScreen(review: review)
                 }
+                .messages(isOnCover: true)
             }
         }
         // A list that is no longer open must not hide behind one of its photos.
@@ -78,8 +81,8 @@ struct ReviewScreen: View {
             Outcome(title: "Nothing was sent", symbol: "hand.raised", lines: [refusal.line]) {
                 LeaveButton(name: "Back to the queue", review: review)
             }
-        case .answered(let summary, let error):
-            ResultScreen(review: review, summary: summary, error: error)
+        case .answered(let summary):
+            ResultScreen(review: review, summary: summary)
         case .settledEarlier:
             Outcome(
                 title: "This could not be checked", symbol: "questionmark.circle",

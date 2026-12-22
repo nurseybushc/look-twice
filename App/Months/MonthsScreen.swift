@@ -6,9 +6,7 @@ struct MonthsScreen: View {
     @Environment(Session.self) private var session
 
     var body: some View {
-        content
-            .navigationTitle(Text(Place.months.name))
-            .navigationBarTitleDisplayMode(.inline)
+        content.title(of: .months)
     }
 
     @ViewBuilder private var content: some View {
@@ -29,7 +27,7 @@ struct MonthsScreen: View {
                     }
                 }
             }
-            .readableWidth()
+            .readableRows()
         } else if session.isGathering {
             ProgressView()
         } else {

@@ -83,10 +83,7 @@ private struct MemberButton<Picture: View>: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .member(row, of: group, from: .groups, lines)
-        .accessibilityAddTraits(.isButton)
-        // One element for all of it no longer passes a press on to the button inside.
-        .accessibilityAction { open() }
+        .member(row, of: group, from: .groups, lines, open: open)
     }
 
     private func open() { navigator.open(.group(group.id, at: row.id)) }

@@ -32,6 +32,11 @@ nonisolated extension PhotoGroup.Reason {
     }
 }
 
+nonisolated extension OnlyHere {
+    /// A person may be in this photo only.
+    var note: LocalizedStringResource { "\(faces) faces here, \(keeperFaces) in the keeper" }
+}
+
 nonisolated extension GroupingLevel {
     var name: LocalizedStringResource {
         switch self {

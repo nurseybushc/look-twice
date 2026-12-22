@@ -1,14 +1,6 @@
 import LookTwiceCore
 import SwiftUI
 
-extension Session {
-    /// The library is being read from the start, so numbers and lists still grow. The token is stored once the
-    /// whole index is, so without one a library with no items is not an empty one yet.
-    var isReading: Bool {
-        !status.isReady || index.reading != nil || (index.rows.isEmpty && status.app.historyToken == nil)
-    }
-}
-
 /// How far the first read has come.
 struct ReadingRow: View {
     @Environment(Session.self) private var session

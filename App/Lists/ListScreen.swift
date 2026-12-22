@@ -57,7 +57,7 @@ struct ListScreen: View {
                         .onDisappear { visible.note(item, isVisible: false) }
                 }
             }
-            .readableWidth()
+            .readableRows()
             .onChange(of: items) { before, _ in
                 if let first = visible.first(in: before) { scroller.scrollTo(first, anchor: .top) }
             }

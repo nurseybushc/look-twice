@@ -47,10 +47,13 @@ nonisolated extension Notice {
 
     var line: LocalizedStringResource {
         switch self {
-        case .attemptSettled(let attempt):
-            attempt.notCheckable > 0
-                ? "\(attempt.notCheckable) photos could not be checked. They may be deleted, hidden or out of this app’s reach. Look in Photos, under Recently Deleted and Hidden."
-                : "Nothing was deleted. All of its photos are still in your library."
+        // The app could not read what it had written down about the request.
+        case .attemptSettled(let attempt) where attempt.count == 0:
+            "What this app noted about it can’t be read any more. To see whether anything was deleted, look in Photos, under Recently Deleted."
+        case .attemptSettled(let attempt) where attempt.notCheckable > 0:
+            "\(attempt.notCheckable) photos could not be checked. They may be deleted, hidden or out of this app’s reach. Look in Photos, under Recently Deleted and Hidden."
+        case .attemptSettled:
+            "Nothing was deleted. All of its photos are still in your library."
         case .keptItemMissing(_, let sentAt, let count, let missing):
             LocalizedStringResource(
                 "notice.keptItemMissing \(missing) \(count) \(sentAt.formatted(date: .long, time: .shortened))",

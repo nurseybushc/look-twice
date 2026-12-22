@@ -40,10 +40,6 @@ private struct GroupView: View {
         let current = photos.contains(item) ? item : photos.contains(group.keeper) ? group.keeper : photos[0]
         if let row = session.index.rows[current] {
             let viewer = ItemViewer(row: row, original: original, zoom: $zoom)
-                // The strip and the lines below say the rest.
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(row.spokenName)
-                .accessibilityAddTraits(.isImage)
             let details = VStack(alignment: .leading, spacing: 12) {
                 MemberStrip(group: group, photos: photos, current: Binding { current } set: { item = $0 })
                 MemberDetails(row: row, group: group)
@@ -53,8 +49,8 @@ private struct GroupView: View {
                         Button("Compare") { navigator.open(step) }.keyboardShortcut(.compare)
                     }
                 }
-                    .labelStyle(.titleOnly)
-                    .buttonStyle(.roomy)
+                .labelStyle(.titleOnly)
+                .buttonStyle(.roomy)
                 // A locked burst has one reason for the photo and the group. It is said once.
                 if let line = session.others(of: group).line, line != session.locks(on: row).line {
                     Text(line).font(.footnote)
@@ -158,10 +154,6 @@ struct MemberButtons: View {
 
     var body: some View {
         DecisionButton(row: row, source: source, hasKeys: hasKeys)
-        // A photo that needs another look can be queued again, or leave the queue.
-        if session.queue.decisions[row.id]?.stale != nil {
-            Button("Keep") { Task { await session.keep(row.id) } }.keyboardShortcut(hasKeys ? .keep : nil)
-        }
         Button("Make keeper") { Task { await session.changeKeeper(to: row.id, in: group) } }
             .disabled(row.id == group.keeper)
             .keyboardShortcut(hasKeys ? .makeKeeper : nil)

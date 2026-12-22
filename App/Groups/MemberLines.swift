@@ -14,8 +14,7 @@ struct MemberLine: Identifiable {
         let reason = group.reason(for: row.id)?.otherLine ?? group.reason.keeperLine
         var lines = [MemberLine(id: .reason, text: reason)]
         if let more = OnlyHere(row.id, in: group, rows: session.index.rows, gates: session.engine.gates) {
-            lines.append(
-                MemberLine(id: .onlyHere, text: "\(more.faces) faces here, \(more.keeperFaces) in the keeper"))
+            lines.append(MemberLine(id: .onlyHere, text: more.note))
         }
         if let stale = session.queue.decisions[row.id]?.stale {
             lines.append(MemberLine(id: .needsLook, text: stale.line))
@@ -49,10 +48,12 @@ struct MemberLines: View {
 
 extension View {
     /// A photo of a group: what it is, where it stands and every action on it, for VoiceOver and Voice Control.
+    /// - Parameter open: what a tap does.
     func member(
-        _ row: AssetRow, of group: PhotoGroup, from source: DecisionSource, _ lines: [MemberLine]
+        _ row: AssetRow, of group: PhotoGroup, from source: DecisionSource, _ lines: [MemberLine],
+        open: (() -> Void)? = nil
     ) -> some View {
-        modifier(MemberAccess(row: row, group: group, source: source, lines: lines))
+        modifier(MemberAccess(row: row, group: group, source: source, lines: lines, open: open))
     }
 }
 
@@ -61,6 +62,7 @@ private struct MemberAccess: ViewModifier {
     let group: PhotoGroup
     let source: DecisionSource
     let lines: [MemberLine]
+    let open: (() -> Void)?
 
     @Environment(Session.self) private var session
     @Environment(Navigator.self) private var navigator
@@ -71,7 +73,7 @@ private struct MemberAccess: ViewModifier {
         // Its place comes first: the photos of a group often share their type and date.
         let words = ["\(place) of \(group.members.count)"] + (isKeeper ? [Mark.keeper.name] : []) + lines.map(\.text)
         content
-            .item(row, from: source, saying: words.map { String(localized: $0) }.joined(separator: ", "))
+            .item(row, from: source, saying: words.map { String(localized: $0) }.joined(separator: ", "), open: open)
             .accessibilityActions {
                 if !isKeeper {
                     Button("Make keeper") { Task { await session.changeKeeper(to: row.id, in: group) } }

@@ -17,8 +17,26 @@ struct Zoom: Equatable {
         if !canShrink { center = .center }
     }
 
+    /// Zooms in with a point of the space in the middle, or out again.
+    mutating func toggle(at point: CGPoint, picture: CGSize, in space: CGSize) {
+        guard !canShrink else { return scale(to: 1) }
+        scale = 2.5
+        // Before, the whole picture lay in the middle of its space.
+        center = UnitPoint(
+            x: 0.5 + (point.x - space.width / 2) / picture.width,
+            y: 0.5 + (point.y - space.height / 2) / picture.height)
+        center = shown(picture: picture, in: space)
+    }
+
+    /// Brings a point of the space to its middle.
+    mutating func show(_ point: CGPoint, picture: CGSize, in space: CGSize) {
+        let distance = CGSize(width: space.width / 2 - point.x, height: space.height / 2 - point.y)
+        move(by: distance, picture: picture, in: space)
+    }
+
     /// Moves the picture under a finger.
     mutating func move(by distance: CGSize, picture: CGSize, in space: CGSize) {
+        center = shown(picture: picture, in: space)
         center.x -= distance.width / (picture.width * scale)
         center.y -= distance.height / (picture.height * scale)
         center = shown(picture: picture, in: space)
@@ -41,8 +59,10 @@ struct Zoom: Equatable {
     }
 }
 
-/// Fits a picture into its space and zooms it. Everything a gesture does here a button does too.
+/// Fits a picture into its space and zooms it. Everything a gesture does here a button or a tap does too.
 struct Zoomable<Picture: View>: View {
+    /// What VoiceOver calls the picture.
+    let name: String
     let ratio: Double
     @Binding var zoom: Zoom
     @ViewBuilder let picture: Picture
@@ -61,11 +81,16 @@ struct Zoomable<Picture: View>: View {
                     .offset(zoom.offset(picture: fitted, in: space))
             }
             .clipped()
+            // An offset is mirrored where people read from right to left, and a finger is not.
+            .environment(\.layoutDirection, .leftToRight)
             .contentShape(.rect)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { space = $0 }
             .gesture(drag, isEnabled: zoom.canShrink)
             .simultaneousGesture(pinch)
-            .onTapGesture(count: 2) { change { $0.scale(to: zoom.canShrink ? 1 : 2.5) } }
+            .gesture(taps)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(name)
+            .accessibilityAddTraits(.isImage)
             .accessibilityZoomAction { action in
                 change { $0.scale(to: action.direction == .zoomIn ? zoom.scale * 1.5 : zoom.scale / 1.5) }
             }
@@ -86,6 +111,16 @@ struct Zoomable<Picture: View>: View {
                 zoom = moved
             }
             .onEnded { _ in start = nil }
+    }
+
+    /// A second tap zooms. A single one moves a zoomed picture, for whoever can't drag it.
+    private var taps: some Gesture {
+        SpatialTapGesture(count: 2)
+            .onEnded { tap in change { $0.toggle(at: tap.location, picture: fitted, in: space) } }
+            .exclusively(
+                before: SpatialTapGesture().onEnded { tap in
+                    if zoom.canShrink { change { $0.show(tap.location, picture: fitted, in: space) } }
+                })
     }
 
     private var pinch: some Gesture {

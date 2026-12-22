@@ -89,7 +89,6 @@ private struct CompareView: View {
         ItemViewer(row: row, original: original, zoom: $zoom)
             .frame(minHeight: min(160, space.height * 0.75))
             .member(row, of: group, from: .compare, MemberLine.all(for: row, in: group, session))
-            .accessibilityAddTraits(.isImage)
     }
 
     /// Whichever way shows the two pictures larger.

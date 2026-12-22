@@ -37,8 +37,8 @@ struct LaunchView: View {
     }
 }
 
-/// What can come up on any screen: the line about what a tap did, the question about a protected item,
-/// and in the sample library the stand-in for the question iOS asks.
+/// What can be asked on any screen: whether to queue a protected item, and in the sample library the
+/// stand-in for the question iOS asks.
 struct Questions: ViewModifier {
     @Bindable var session: Session
     /// This copy is inside a cover. A screen under a cover can't show anything, so only one of them asks.
@@ -48,14 +48,6 @@ struct Questions: ViewModifier {
     func body(content: Content) -> some View {
         let isInCharge = navigator.isCovered == isOnCover
         content
-            .overlay(alignment: .bottom) {
-                if isInCharge, let message = session.message {
-                    MessageLine(message: message) { session.message = nil }
-                        .id(message.id)
-                        .transition(.opacity)
-                }
-            }
-            .animation(.default, value: session.message)
             .alert(
                 "Protected",
                 isPresented: Binding { isInCharge && session.override != nil } set: { if !$0 { session.override = nil } },

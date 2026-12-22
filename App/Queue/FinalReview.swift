@@ -16,7 +16,7 @@ final class FinalReview: Identifiable {
         /// The list still stands, but these statements hold now and were not on screen when it opened.
         case restated([ReviewStatement])
         case notSent(SendRefusal)
-        case answered(AttemptSummary, error: String?)
+        case answered(AttemptSummary)
         /// The request was closed before Photos answered, because access was cut or the library replaced.
         case settledEarlier
     }
@@ -96,8 +96,8 @@ final class FinalReview: Identifiable {
                 check()
             case .notSent(let refusal):
                 stage = .notSent(refusal)
-            case .answered(let summary, let error):
-                stage = .answered(summary, error: error)
+            case .answered(let summary, _):
+                stage = .answered(summary)
                 // The user may have closed the wait. What came of a delete is shown all the same.
                 session.review = self
             case .settledEarlier:
@@ -106,10 +106,9 @@ final class FinalReview: Identifiable {
         }
     }
 
-    /// Takes the review off the screen. A list that was not confirmed is given up first, so that closing it
-    /// can never reach a list that is opened after it.
+    /// Takes the review off the screen. A list that was not confirmed is given up.
     func leave() async {
-        if case .sending = stage {} else { await session.engine.queue.closeReview() }
+        await session.engine.queue.closeReview(list.id)
         if session.review === self { session.review = nil }
     }
 

@@ -11,7 +11,8 @@ nonisolated extension StaleReason {
         case .edited: "It changed in Photos after you queued it."
         case .favorited: "You marked it as a favorite after you queued it."
         case .becameProtected: "It became protected after you queued it."
-        case .becameLocked: "It can’t be deleted right now."
+        // The lock may be gone again. While it is there it has a line of its own.
+        case .becameLocked: "It was locked after you queued it."
         case .keeperUnavailable: "Its keeper can’t be found any more."
         case .keeperEdited: "Its keeper changed in Photos after you queued this."
         case .keeperQueued: "Its keeper is marked for deletion too."
@@ -62,14 +63,18 @@ nonisolated extension Protection {
 }
 
 nonisolated extension Set<Protection> {
-    /// The question before a protected item is queued all the same.
-    var overrideQuestion: LocalizedStringResource {
-        switch self.min() {
-        case .favorite: "This is one of your favorites. Queue it anyway?"
-        case .edited: "You edited this. Its original goes with it. Queue it anyway?"
-        case .raw: "This is a RAW photo. Every file in it goes. Queue it anyway?"
-        case .burstPick, nil: "You picked this photo in its burst. Queue it anyway?"
+    /// The question before a protected item is queued all the same. It names every reason to keep the item,
+    /// because the answer covers all of them.
+    var overrideQuestion: String {
+        let reasons = sorted().map { protection -> LocalizedStringResource in
+            switch protection {
+            case .favorite: "This is one of your favorites."
+            case .edited: "You edited this. Its original goes with it."
+            case .raw: "This is a RAW photo. Every file in it goes."
+            case .burstPick: "You picked this photo in its burst."
+            }
         }
+        return (reasons + ["Queue it anyway?"]).map { String(localized: $0) }.joined(separator: " ")
     }
 }
 
@@ -78,7 +83,7 @@ nonisolated extension DecisionRefusal {
         switch self {
         case .unavailable: "This can’t be found in your library any more."
         case .locked(let locks): locks.line ?? "It can’t be deleted right now."
-        case .needsOverride(let protections): protections.overrideQuestion
+        case .needsOverride: "This is protected, so it is only queued when you ask for it by itself."
         case .keeperQueued: "The keeper of this group is marked for deletion. Keep it or choose another first."
         case .regrouped: "This group has changed. Look at it again."
         case .notAReplacement(let standing): standing.line
@@ -96,6 +101,11 @@ nonisolated extension DecisionEffect {
         if !skippedProtected.isEmpty { lines.append("\(skippedProtected.count) protected photos were left out.") }
         if !skippedLocked.isEmpty {
             lines.append("\(skippedLocked.count) photos that can’t be deleted right now were left out.")
+        }
+        let orphaned = stale.values.count { $0 == .keeperQueued }
+        if orphaned > 0 { lines.append("\(orphaned) photos were queued against this one and need another look now.") }
+        if stale.values.contains(.lastOfGroup) {
+            lines.append("Every photo of this group is queued now, so its keeper is held back.")
         }
         return lines
     }

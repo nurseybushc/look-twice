@@ -8,9 +8,6 @@ struct SimilarScreen: View {
     @State private var showsReviewed = false
     @State private var width = 0.0
 
-    /// What a person reads stays this narrow in a wide window.
-    private static let readable = 700.0
-
     var body: some View {
         let groups = showsReviewed ? session.overview.groupsReviewed : session.overview.groupsToReview
         List {
@@ -34,11 +31,9 @@ struct SimilarScreen: View {
                 .listRowBackground(Color.clear)
         }
         .listSectionSpacing(16)
-        .safeAreaPadding(.horizontal, max(0, (width - Self.readable) / 2 - 20))
+        .readableRows()
         .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
-        .navigationTitle("Similar photos")
-        // The largest text would cut the large title short.
-        .navigationBarTitleDisplayMode(textSize.isAccessibilitySize ? .inline : .automatic)
+        .title(of: .similar)
     }
 }
 

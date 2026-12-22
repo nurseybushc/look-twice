@@ -38,27 +38,35 @@ struct LeaveTourButton: View {
 /// What the user can do about the access there is.
 struct AccessButtons: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openURL) private var openURL
     @State private var isExplaining = false
 
     var body: some View {
         switch model.access {
         case .notAsked:
             Button("Continue") { isExplaining = true }
-                .fullScreenCover(isPresented: $isExplaining) { WelcomeScreen(startsWithAccess: true) }
+                // Handed over by name: in the wide layout a cover gets nothing from the screen it belongs to.
+                .fullScreenCover(isPresented: $isExplaining) {
+                    WelcomeScreen(startsWithAccess: true).environment(model)
+                }
         case .limited:
             Button("Choose more photos") { model.chooseMore() }
-            settings
+            SystemSettingsButton()
         case .declined, .full:
-            settings
+            SystemSettingsButton()
         case .restricted:
             EmptyView()
         }
     }
+}
 
-    /// Named in full, because this app has a screen called Settings too.
-    private var settings: some View {
-        Button("Open the Settings app") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
+/// Named in full, because this app has a screen called Settings too.
+struct SystemSettingsButton: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button("Open the Settings app") {
+            if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
+        }
     }
 }
 

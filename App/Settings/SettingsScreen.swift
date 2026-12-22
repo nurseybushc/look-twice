@@ -44,7 +44,7 @@ struct SettingsScreen: View {
             }
         }
         .readableRows()
-        .navigationTitle(Text(Place.settings.name))
+        .title(of: .settings)
     }
 
     private func fact(_ key: String) -> String { Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "–" }

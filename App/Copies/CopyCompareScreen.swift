@@ -223,10 +223,9 @@ private struct CopyDecisionNote: View {
             Banner(title: "The original is locked", line: lock, symbol: "lock.fill")
         } else if let decision = session.queue.decisions[original.id] {
             if let reason = decision.stale {
-                // The lock is gone by now: making the copy was most likely what locked it.
-                let line = reason == .becameLocked ? "It was locked for a while after you queued it." : reason.line
                 Banner(
-                    title: "The original needs another look", line: line, symbol: Mark.needsLook.symbol, tint: .orange)
+                    title: "The original needs another look", line: reason.line, symbol: Mark.needsLook.symbol,
+                    tint: .orange)
             } else if decision.replacedBy?.item == copy.id {
                 Banner(
                     title: "The original is in the delete queue",

@@ -69,6 +69,7 @@ nonisolated extension CopyExclusion {
         case .cinematic: "Cinematic videos are left out."
         case .spatial: "Spatial videos are left out."
         case .liveEffect: "Live Photos with an effect are left out."
+        case .logOrRAW: "Log and RAW videos are left out, because a smaller copy would lose what they are for."
         case .editedLivePhoto: "Edited Live Photos are left out, because no single file holds the edit and the rest."
         case .locked: "It is in use right now."
         case .noSaving: "A copy would save little or nothing."
@@ -128,7 +129,8 @@ nonisolated extension CopyRecord.End {
 
     var line: LocalizedStringResource {
         switch self {
-        case .interrupted: "The app closed before it was done. Nothing was saved."
+        // The app closed, or it lost access to the whole library.
+        case .interrupted: "It was cut off before it was done. Nothing was saved."
         case .cancelled: "You stopped it. Nothing was saved."
         case .failed(let faults): faults.first?.line ?? "Nothing was saved."
         }

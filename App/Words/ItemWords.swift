@@ -39,6 +39,9 @@ nonisolated extension ItemSize {
         isEstimate ? "About \(Self.format(rounded(bytes)))" : "\(Self.format(bytes))"
     }
 
+    /// The number and where it comes from, for VoiceOver.
+    var spoken: String { "\(String(localized: text)), \(String(localized: mark))" }
+
     /// Where the number comes from.
     var mark: LocalizedStringResource {
         switch source {

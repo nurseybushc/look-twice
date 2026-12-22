@@ -1,8 +1,8 @@
 import LookTwiceCore
 import SwiftUI
 
-/// Delete, or Keep once the item is in the queue. Every screen uses this one, so the two words mean the same
-/// everywhere. A locked item has a mark that says why there is no button.
+/// Delete, or Keep once the item is in the queue, or both when it needs another look. Every screen uses this one,
+/// so the two words mean the same everywhere. A locked item has a mark that says why there is no button.
 struct DecisionButton: View {
     let row: AssetRow
     let source: DecisionSource
@@ -13,15 +13,16 @@ struct DecisionButton: View {
 
     var body: some View {
         let locks = session.locks(on: row)
-        // An item in an open request may be gone already, so it can't be kept.
-        if session.isQueued(row.id), !locks.contains(.unresolvedAttempt) {
-            Button("Keep", systemImage: "arrow.uturn.backward") { Task { await session.keep(row.id) } }
-                .keyboardShortcut(hasKeys ? .keep : nil)
-        } else if locks.isEmpty {
+        if locks.isEmpty, !session.isQueued(row.id) {
             Button("Delete", systemImage: "trash", role: .destructive) {
                 Task { await session.delete(row.id, from: source) }
             }
             .keyboardShortcut(hasKeys ? .delete : nil)
+        }
+        // An item in an open request may be gone already, so it can't be kept.
+        if session.queue.decisions[row.id] != nil, !locks.contains(.unresolvedAttempt) {
+            Button("Keep", systemImage: "arrow.uturn.backward") { Task { await session.keep(row.id) } }
+                .keyboardShortcut(hasKeys ? .keep : nil)
         }
     }
 }
@@ -29,8 +30,11 @@ struct DecisionButton: View {
 extension View {
     /// Makes a picture or a row one thing for VoiceOver and Voice Control: what it is, where it stands, and
     /// Delete and Keep as named actions.
-    func item(_ row: AssetRow, from source: DecisionSource, saying more: String? = nil) -> some View {
-        modifier(ItemAccess(row: row, source: source, more: more))
+    /// - Parameter open: what a tap does. One element for all of it passes no press on to a button inside.
+    func item(
+        _ row: AssetRow, from source: DecisionSource, saying more: String? = nil, open: (() -> Void)? = nil
+    ) -> some View {
+        modifier(ItemAccess(row: row, source: source, more: more, open: open))
     }
 }
 
@@ -38,10 +42,19 @@ private struct ItemAccess: ViewModifier {
     let row: AssetRow
     let source: DecisionSource
     let more: String?
+    let open: (() -> Void)?
 
     @Environment(Session.self) private var session
 
     func body(content: Content) -> some View {
+        if let open {
+            element(content).accessibilityAddTraits(.isButton).accessibilityAction { open() }
+        } else {
+            element(content).accessibilityAddTraits(.isImage)
+        }
+    }
+
+    private func element(_ content: Content) -> some View {
         content
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(row.spokenName)

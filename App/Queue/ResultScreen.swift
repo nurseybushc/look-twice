@@ -5,7 +5,6 @@ import SwiftUI
 struct ResultScreen: View {
     let review: FinalReview
     let summary: AttemptSummary
-    let error: String?
 
     @Environment(Session.self) private var session
     @Environment(Navigator.self) private var navigator
@@ -14,7 +13,6 @@ struct ResultScreen: View {
         Outcome(title: title, symbol: symbol, lines: lines) {
             Button("Done", action: leave).keyboardShortcut(.cancelAction)
         } details: {
-            if let error { Text("Photos gave this reason: \(error)").font(.subheadline) }
             if summary.missingSupports > 0 {
                 Label { Text(SafetyWords.missingSupports(summary.missingSupports)) } icon: {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)

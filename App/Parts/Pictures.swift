@@ -15,6 +15,8 @@ protocol ItemMedia: ItemImages {
 final class Pictures {
     let media: any ItemMedia
     private let cache = NSCache<NSString, CGImage>()
+    /// More than any preview on the device has to give. Beyond it there is the original, for whoever asks.
+    private static let longestEdge = 2048
 
     init(_ media: any ItemMedia) {
         self.media = media
@@ -24,7 +26,7 @@ final class Pictures {
     /// A picture whose long edge is about this many pixels. nil when this device holds none.
     func thumbnail(of row: AssetRow, longEdge: Int) async -> CGImage? {
         // Rounded up in steps, so rows of nearly the same height share one picture.
-        let size = max(128, (longEdge + 127) / 128 * 128)
+        let size = min(max(128, (longEdge + 127) / 128 * 128), Self.longestEdge)
         let key = "\(row.id) \(row.state.modifiedAt?.timeIntervalSinceReferenceDate ?? 0) \(size)" as NSString
         if let known = cache.object(forKey: key) { return known }
         guard let image = await media.thumbnail(of: row.id, longEdge: size) else { return nil }

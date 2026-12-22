@@ -20,8 +20,8 @@ private struct TabLayout: View {
             ForEach(Place.tabs, id: \.self) { place in
                 Tab(value: place) {
                     NavigationStack(path: $navigator[pathOf: place]) {
-                        PlaceScreen(place: place)
-                            .navigationDestination(for: Step.self) { StepScreen(step: $0) }
+                        PlaceScreen(place: place).messages()
+                            .navigationDestination(for: Step.self) { StepScreen(step: $0).messages() }
                     }
                 } label: {
                     Label { Text(place.shortName) } icon: { Image(systemName: place.symbol) }
@@ -58,8 +58,8 @@ private struct SidebarLayout: View {
             .navigationTitle("Look Twice")
         } detail: {
             NavigationStack(path: $navigator.path) {
-                PlaceScreen(place: navigator.place)
-                    .navigationDestination(for: Step.self) { StepScreen(step: $0) }
+                PlaceScreen(place: navigator.place).messages()
+                    .navigationDestination(for: Step.self) { StepScreen(step: $0).messages() }
             }
             // Each place is a screen of its own, so nothing of one is left in the next.
             .id(navigator.place)

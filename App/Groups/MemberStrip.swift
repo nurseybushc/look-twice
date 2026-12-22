@@ -75,9 +75,8 @@ private struct StripTile: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .member(row, of: group, from: .groups, MemberLine.all(for: row, in: group, session))
-            .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
-            .accessibilityAction { show() }
+            .member(row, of: group, from: .groups, MemberLine.all(for: row, in: group, session), open: show)
+            .accessibilityAddTraits(isCurrent ? .isSelected : [])
         }
     }
 

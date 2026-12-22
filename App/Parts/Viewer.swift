@@ -68,21 +68,28 @@ struct ItemViewer: View {
         Group {
             switch original.state {
             case .film(let player):
+                // It brings controls of its own.
                 VideoPlayer(player: player)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(row.spokenName)
             case .livePhoto(let photo):
-                LivePhotoPlayer(photo: photo, plays: original.plays).aspectRatio(photo.size, contentMode: .fit)
+                LivePhotoPlayer(photo: photo, plays: original.plays)
+                    .aspectRatio(photo.size, contentMode: .fit)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(row.spokenName)
+                    .accessibilityAddTraits(.isImage)
             case .picture(let image):
-                Zoomable(ratio: row.ratio, zoom: $zoom) { Image(decorative: image, scale: 1).resizable() }
+                Zoomable(name: row.spokenName, ratio: row.ratio, zoom: $zoom) {
+                    Image(decorative: image, scale: 1).resizable()
+                }
             case .notAsked, .loading, .failed:
-                Zoomable(ratio: row.ratio, zoom: $zoom) { ItemPicture(item: row.id) }
+                Zoomable(name: row.spokenName, ratio: row.ratio, zoom: $zoom) { ItemPicture(item: row.id) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay {
             if case .loading = original.state { ProgressView().padding().background(.background, in: .circle) }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(row.spokenName)
     }
 }
 

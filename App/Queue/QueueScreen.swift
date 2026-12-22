@@ -7,7 +7,6 @@ struct QueueScreen: View {
     @Environment(Session.self) private var session
     @Environment(\.scenePhase) private var phase
     @State private var isOpening = false
-    @State private var width = 0.0
 
     var body: some View {
         let batch = Batch(session)
@@ -26,10 +25,8 @@ struct QueueScreen: View {
                 if !session.queue.stale.isEmpty { StaleSection(decisions: session.queue.stale) }
             }
         }
-        // On a wide window a row's picture and its button stay in sight of each other.
-        .safeAreaPadding(.horizontal, max(0, (width - 740) / 2))
-        .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
-        .navigationTitle("Delete queue")
+        .readableRows()
+        .title(of: .queue)
         .modifier(ReviewBar(batch: batch, isOpening: isOpening) { open(batch) })
         .task { await session.engine.queue.validate() }
         .onChange(of: phase) {

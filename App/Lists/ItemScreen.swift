@@ -92,14 +92,9 @@ private struct ItemPage: View {
     }
 
     @ViewBuilder private var buttons: some View {
-        let isStale = session.queue.decisions[row.id]?.stale != nil
         DecisionButton(row: row, source: source, hasKeys: true)
-        // The way to let go of a decision that no longer stands.
-        if isStale {
-            Button("Keep", systemImage: "arrow.uturn.backward") { Task { await session.keep(row.id) } }
-                .keyboardShortcut(.keep)
-        }
-        if !isStale, !session.isQueued(row.id), !session.locks(on: row).isEmpty {
+        // Without any button the bar would be an empty line.
+        if session.queue.decisions[row.id] == nil, !session.locks(on: row).isEmpty {
             Label("Locked", systemImage: "lock.fill").foregroundStyle(.secondary).frame(minHeight: 44)
         }
     }

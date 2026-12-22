@@ -21,7 +21,10 @@ struct MakeCopyButton: View {
             } else {
                 Button("Make a smaller copy", systemImage: symbol) { isAsking = true }
                     .keyboardShortcut(.makeCopy)
-                    .sheet(isPresented: $isAsking) { MakeCopySheet(items: [row.id]) }
+                    // Handed over by name: in the wide layout a sheet gets nothing from the screen it belongs to.
+                    .sheet(isPresented: $isAsking) {
+                        MakeCopySheet(items: [row.id]).environment(session).environment(navigator)
+                    }
             }
         }
     }

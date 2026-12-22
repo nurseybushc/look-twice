@@ -75,7 +75,7 @@ struct FlowLayout: Layout {
         let lines = lines(in: proposal.width ?? .infinity, subviews)
         return CGSize(
             width: lines.map(\.width).max() ?? 0,
-            height: lines.map(\.height).reduce(0, +) + spacing * Double(max(0, lines.count - 1)))
+            height: lines.map(\.height).reduce(0, +) + lines.dropLast().map(gap).reduce(0, +))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
@@ -87,7 +87,7 @@ struct FlowLayout: Layout {
                 subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
-            y += line.height + spacing
+            y += line.height + gap(below: line)
         }
     }
 
@@ -96,6 +96,9 @@ struct FlowLayout: Layout {
         var width = 0.0
         var height = 0.0
     }
+
+    /// Large text needs more room between its lines.
+    private func gap(below line: Line) -> Double { max(spacing, line.height / 6) }
 
     private func lines(in width: Double, _ subviews: Subviews) -> [Line] {
         var lines: [Line] = []

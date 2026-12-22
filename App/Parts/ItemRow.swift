@@ -1,45 +1,38 @@
 import LookTwiceCore
 import SwiftUI
 
-/// One item in a list, by its size. A tap opens it, and the button queues it.
+/// One item in a list, by its size. A tap opens it, and the buttons decide about it.
 struct ItemRow: View {
     let row: AssetRow
     let source: DecisionSource
-    /// Why it is listed here, when that is not plain.
-    var note: LocalizedStringResource?
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
         Reflow(spacing: 12) {
             NavigationLink(value: Step.item(row.id, source)) {
-                HStack(spacing: 12) {
+                Reflow(spacing: 12) {
                     ItemPicture(item: row.id)
                         .frame(width: 72, height: 72)
                         .clipShape(.rect(cornerRadius: 10))
                     VStack(alignment: .leading, spacing: 3) {
                         SizeText(size: row.size)
-                        Text(facts).font(.subheadline).foregroundStyle(.secondary)
+                        Text(row.media == .video ? "\(row.dayText) · \(row.durationText)" : row.dayText)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                         ItemMarks(row: row)
-                        if let note { Text(note).font(.footnote) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .contentShape(.rect)
             }
             // The arrow would stand between the item and its button.
             .navigationLinkIndicatorVisibility(.hidden)
-            .item(row, from: source, saying: spoken)
-            DecisionButton(row: row, source: source)
+            .item(row, from: source, saying: row.size.spoken) { navigator.open(.item(row.id, source)) }
+            VStack(alignment: .leading, spacing: 8) { DecisionButton(row: row, source: source) }
                 .labelStyle(.titleOnly)
                 .buttonStyle(.roomy)
         }
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-    }
-
-    private var facts: String {
-        row.media == .video ? "\(row.dayText) · \(row.durationText)" : row.dayText
-    }
-
-    private var spoken: String {
-        [row.size.text, row.size.mark, note].compactMap { $0.map { String(localized: $0) } }.joined(separator: ", ")
     }
 }
 

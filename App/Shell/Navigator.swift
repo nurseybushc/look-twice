@@ -37,8 +37,6 @@ final class Navigator {
     private var steps: [Place: [Step]] = [:]
     /// The place on top of Home in the narrow layout. It stays there while another tab is on screen.
     private var onHome: Place?
-    /// The height of each action bar on screen.
-    var bars: [UUID: Double] = [:]
     /// The final review covers everything else, and what comes up then belongs to it.
     var isCovered = false
 
@@ -53,8 +51,10 @@ final class Navigator {
         if case .place(let place) = step { go(to: place) } else { steps[place, default: []].append(step) }
     }
 
-    /// Leaves the screen on top, when what it showed is gone.
-    func back() { _ = steps[place]?.popLast() }
+    /// Leaves the screen on top. A place that has no tab was opened from Home.
+    func back() {
+        if steps[place]?.popLast() == nil, !Place.tabs.contains(place) { go(to: .home) }
+    }
 
     // MARK: The wide layout
 

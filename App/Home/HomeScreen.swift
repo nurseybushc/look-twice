@@ -26,11 +26,11 @@ struct HomeScreen: View {
             }
         }
         .readableRows()
-        .navigationTitle(Text(Place.home.name))
+        .title(of: .home)
         .toolbar {
             // The wide layout has it in the sidebar.
             if width == .compact {
-                NavigationLink(value: Step.place(.settings)) {
+                Button { navigator.open(.place(.settings)) } label: {
                     Label { Text(Place.settings.name) } icon: { Image(systemName: Place.settings.symbol) }
                 }
             }
@@ -39,8 +39,9 @@ struct HomeScreen: View {
         .onChange(of: session.overview.report.coverage.waiting > 0) { _, isWaiting in
             if !isWaiting { announce("Photos compared") }
         }
-        .onChange(of: model.library?.status.app.notices) { old, new in
-            if let notice = new?.first(where: { old?.contains($0) != true }) { announce(notice.title) }
+        .onChange(of: model.library?.status.app.notices.map(\.id)) { old, new in
+            guard let known = new?.first(where: { old?.contains($0) != true }) else { return }
+            if let notice = model.library?.status.app.notices.first(where: { $0.id == known }) { announce(notice.title) }
         }
         .sheet(isPresented: Binding { needsSharedLibraryAnswer } set: { _ in }) {
             // Handed over by name: in the wide layout a sheet gets no environment from the screen it belongs to.
@@ -66,7 +67,7 @@ private struct NoticeSection: View {
 
     var body: some View {
         if let library = model.library {
-            ForEach(library.status.app.notices.sorted { $0.rank < $1.rank }, id: \.self) { notice in
+            ForEach(library.status.app.notices.sorted { $0.rank < $1.rank }) { notice in
                 Section {
                     Banner(title: notice.title, line: notice.line, symbol: notice.symbol, tint: .orange) {
                         Button("OK") { Task { await library.engine.dismiss(notice) } }

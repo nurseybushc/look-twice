@@ -10,24 +10,30 @@ extension View {
 
 private struct ActionBar<Buttons: View>: View {
     let buttons: Buttons
-    @Environment(Navigator.self) private var navigator
-    @State private var id = UUID()
+    @State private var height = 0.0
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) { buttons }
-            VStack(spacing: 8) { buttons }
+        VStack(spacing: 0) {
+            Divider()
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { buttons }
+                VStack(spacing: 8) { buttons }
+            }
+            .buttonStyle(.roomy(wide: true))
+            .frame(maxWidth: 560)
+            .padding(.horizontal)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.roomy(wide: true))
-        .frame(maxWidth: 560)
-        .padding(.horizontal)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity)
         // Solid, because pictures scroll under it.
         .background(Color(.systemBackground))
-        .overlay(alignment: .top) { Divider() }
-        // The line about what a tap did stays clear of the bar.
-        .onGeometryChange(for: Double.self) { $0.size.height } action: { navigator.bars[id] = $0 }
-        .onDisappear { navigator.bars[id] = nil }
+        .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
+        .preference(key: ActionBarHeight.self, value: height)
     }
+}
+
+/// How high the bar of a screen is, for what has to stay clear of it.
+struct ActionBarHeight: PreferenceKey {
+    static let defaultValue = 0.0
+    static func reduce(value: inout Double, nextValue: () -> Double) { value = max(value, nextValue()) }
 }

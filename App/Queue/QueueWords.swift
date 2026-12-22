@@ -63,10 +63,6 @@ nonisolated extension MemoryGaps.Entry {
     }
 }
 
-nonisolated extension OnlyHere {
-    var note: LocalizedStringResource { "\(faces) faces here, \(keeperFaces) in the keeper" }
-}
-
 nonisolated extension ReviewStatement {
     var symbol: String {
         switch self {

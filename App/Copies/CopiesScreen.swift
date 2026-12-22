@@ -4,14 +4,16 @@ import SwiftUI
 /// Every smaller copy: the one being made, those ready to stand beside their original, and the rest.
 struct CopiesScreen: View {
     @Environment(Session.self) private var session
+    @Environment(Navigator.self) private var navigator
     @State private var asking: Asking?
 
     var body: some View {
         Group {
             if session.status.access == .full { list } else { NeedsFullAccess() }
         }
-        .navigationTitle(Place.copies.name)
-        .sheet(item: $asking) { MakeCopySheet(items: $0.items) }
+        .title(of: .copies)
+        // Handed over by name: in the wide layout a sheet gets nothing from the screen it belongs to.
+        .sheet(item: $asking) { MakeCopySheet(items: $0.items).environment(session).environment(navigator) }
     }
 
     private var list: some View {
@@ -82,19 +84,15 @@ struct CopiesScreen: View {
 
 /// Copies take part in the original's albums, and iOS shows those only at full access.
 struct NeedsFullAccess: View {
-    @Environment(\.openURL) private var openURL
-
     var body: some View {
         Explanation(
             title: "Your whole library is needed", symbol: "lock",
-            lines: [CopyRefusal.needsFullAccess.line, "In Settings, choose Photos and then Full Access."]
+            lines: [
+                CopyRefusal.needsFullAccess.line,
+                "To change that, open the Settings app, tap Photos and choose Full Access.",
+            ]
         )
-        .actionBar {
-            Button("Open Settings") {
-                if let settings = URL(string: UIApplication.openSettingsURLString) { openURL(settings) }
-            }
-            .buttonStyle(.roomy(prominent: true, wide: true))
-        }
+        .actionBar { SystemSettingsButton().buttonStyle(.roomy(prominent: true, wide: true)) }
     }
 }
 

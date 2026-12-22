@@ -47,10 +47,12 @@ struct StaleRow: View {
                 if let lock = session.locks(on: row).line, lock.key != reason.line.key { Text(lock) }
                 if isLast { Text("Delete the others first. Then this one can be queued again.") }
                 FlowLayout(spacing: 8) {
-                    // An item in an open request may be gone already, so it can't be kept.
-                    if !session.locks(on: row).contains(.unresolvedAttempt) { KeepButton(item: row.id) }
-                    if !isLast { DecisionButton(row: row, source: decision.source).labelStyle(.titleOnly) }
-                    if let group { Button("Open its group") { navigator.open(.group(group.id)) } }
+                    if isLast {
+                        KeepButton(item: row.id)
+                    } else {
+                        DecisionButton(row: row, source: decision.source).labelStyle(.titleOnly)
+                    }
+                    if let group { Button("Open its group") { navigator.open(.group(group.id, at: row.id)) } }
                 }
                 .buttonStyle(.roomy)
             }
@@ -112,16 +114,9 @@ private struct ItemLink: View {
             .contentShape(.rect)
         }
         .navigationLinkIndicatorVisibility(.hidden)
-        .item(row, from: decision.source, saying: spoken)
-        // `item` makes the link one element, which takes away what a double tap did.
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { navigator.open(.item(row.id, decision.source)) }
+        .item(row, from: decision.source, saying: row.size.spoken) { navigator.open(.item(row.id, decision.source)) }
         .task(id: row.id) { await session.readFiles(inRAW: row) }
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-    }
-
-    private var spoken: String {
-        "\(String(localized: row.size.text)), \(String(localized: row.size.mark))"
     }
 
     private var files: String? { row.state.isRAW ? session.filesInRAW[row.id]?.formatted() : nil }

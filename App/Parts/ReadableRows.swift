@@ -1,13 +1,14 @@
 import SwiftUI
 
 extension View {
-    /// Keeps the rows of a list to a width that reads well in a wide window. The list still fills the window,
-    /// so it scrolls from anywhere.
+    /// Keeps the rows of a list to a width that reads well, with a row's picture and its button in sight of
+    /// each other. The list still fills a wide window, so it scrolls from anywhere.
     func readableRows() -> some View { modifier(ReadableRows()) }
 }
 
 private struct ReadableRows: ViewModifier {
-    private static let limit = 700.0
+    /// With the margins a list has by itself.
+    private static let limit = 740.0
     @State private var width = 0.0
 
     func body(content: Content) -> some View {

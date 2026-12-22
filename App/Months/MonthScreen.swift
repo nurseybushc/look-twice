@@ -98,7 +98,7 @@ private struct MonthPage: View {
         case .keep:
             await session.keep(item)
             guard decision(on: item) == nil else { return }
-            await session.engine.setReviewed(true, item, in: month.month)
+            await session.engine.setReviewed(true, [item], in: month.month)
         }
     }
 
@@ -106,7 +106,7 @@ private struct MonthPage: View {
     private func settle(_ item: ItemID) {
         if session.isQueued(item) {
             answers.append((item, .delete))
-            Task { await session.engine.setReviewed(true, item, in: month.month) }
+            Task { await session.engine.setReviewed(true, [item], in: month.month) }
         } else if passed.contains(item) {
             answers.append((item, .keep))
         }
@@ -133,7 +133,7 @@ private struct MonthPage: View {
         }
         answers.removeLast()
         place = order?.firstIndex(of: item) ?? 0
-        await session.engine.setReviewed(false, item, in: month.month)
+        await session.engine.setReviewed(false, [item], in: month.month)
     }
 
     /// Goes through the kept items once more. The queued ones have their answer in the queue.
@@ -146,8 +146,7 @@ private struct MonthPage: View {
         order = again
         place = 0
         answers = []
-        // In this order, so the first one is there at once.
-        for item in again { await session.engine.setReviewed(false, item, in: month.month) }
+        await session.engine.setReviewed(false, Set(again), in: month.month)
     }
 }
 

@@ -83,8 +83,11 @@ final class Session {
         refreshing = Task { [weak self] in
             while let self, isOutOfDate, !Task.isCancelled {
                 isOutOfDate = false
-                overview = await Overview.of(index, queue, status, engine.copies.records, gates: engine.gates)
-                try? await Task.sleep(for: .milliseconds(200))
+                let time = await ContinuousClock().measure {
+                    overview = await Overview.of(index, queue, status, engine.copies.records, gates: engine.gates)
+                }
+                // A large library takes longer, and a scan changes it all the time.
+                try? await Task.sleep(for: max(.milliseconds(200), time * 3))
             }
             self?.refreshing = nil
         }
@@ -94,6 +97,16 @@ final class Session {
         guard row.state.isRAW, filesInRAW[row.id] == nil else { return }
         filesInRAW[row.id] = await engine.item(row.id)?.files.compactMap(\.name)
     }
+
+    // MARK: How much is known
+
+    /// The library is being read from the start, so numbers and lists still grow. The token is stored once the
+    /// whole index is, so without one a library with no items is not an empty one yet.
+    var isReading: Bool {
+        !status.isReady || index.reading != nil || (index.rows.isEmpty && status.app.historyToken == nil)
+    }
+    /// Nothing can be said about the library yet: it is being read, or what was read is being worked out.
+    var isGathering: Bool { isReading || overview.lists.isEmpty }
 
     // MARK: What this build offers
 
@@ -114,9 +127,9 @@ final class Session {
     func locks(on row: AssetRow) -> Set<Lock> { queue.locks.on(row) }
 
     /// Queues one item. A protected one is asked about first.
-    func delete(_ item: ItemID, from source: DecisionSource, overriding: Bool = false) async {
-        do {
-            say(try await engine.queue.delete(item, from: source, overriding: overriding).lines)
+    func delete(_ item: ItemID, from source: DecisionSource, overriding shown: Set<Protection> = []) async {
+        do throws(DecisionRefusal) {
+            say(try await engine.queue.delete(item, from: source, overriding: shown).lines)
         } catch .needsOverride(let protections) {
             override = Override(item: item, source: source, protections: protections)
         } catch {
@@ -145,9 +158,9 @@ final class Session {
     }
 
     /// Queues an original as replaced by its copy.
-    func queueOriginal(of copy: ItemID, overriding: Bool = false) async {
-        do {
-            say(try await engine.queue.deleteOriginal(replacedBy: copy, overriding: overriding).lines)
+    func queueOriginal(of copy: ItemID, overriding shown: Set<Protection> = []) async {
+        do throws(DecisionRefusal) {
+            say(try await engine.queue.deleteOriginal(replacedBy: copy, overriding: shown).lines)
         } catch .needsOverride(let protections) {
             override = Override(item: copy, source: .copies, protections: protections, isOriginalOfCopy: true)
         } catch {
@@ -161,12 +174,12 @@ final class Session {
         refresh()
     }
 
-    /// Queues what the user has just confirmed all the same.
+    /// Queues what the user has just confirmed all the same. That covers what the question named and no more.
     func carryOut(_ override: Override) async {
         if override.isOriginalOfCopy {
-            await queueOriginal(of: override.item, overriding: true)
+            await queueOriginal(of: override.item, overriding: override.protections)
         } else {
-            await delete(override.item, from: override.source, overriding: true)
+            await delete(override.item, from: override.source, overriding: override.protections)
         }
     }
 
