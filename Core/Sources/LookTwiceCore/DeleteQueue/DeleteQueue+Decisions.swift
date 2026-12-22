@@ -1,0 +1,202 @@
+import Foundation
+
+/// What the user does to photos, on any screen.
+///
+/// | Earlier | Later | Result |
+/// | --- | --- | --- |
+/// | none | Delete | a photo decision |
+/// | none | Queue the others | a group decision |
+/// | photo decision | Queue the others | unchanged |
+/// | group decision | Delete | a photo decision |
+/// | photo decision | Delete | unchanged |
+/// | either | Keep, or made the keeper | none |
+/// | either | its copy or its original is queued | none |
+///
+/// A stale decision counts as made again when the user acts on that photo again.
+extension DeleteQueue {
+    /// Queues one item for deletion.
+    /// - Parameter overriding: the user has just confirmed the override on this item.
+    @discardableResult
+    public func delete(_ id: ItemID, from source: DecisionSource, overriding: Bool = false) throws(DecisionRefusal)
+        -> DecisionEffect
+    {
+        try decide(id, from: source, overriding: overriding, replacedBy: nil)
+    }
+
+    /// Queues an original as replaced by its copy, so it is sent only while that copy is intact.
+    @discardableResult
+    public func deleteOriginal(replacedBy copy: ItemID, overriding: Bool = false) throws(DecisionRefusal)
+        -> DecisionEffect
+    {
+        let seen = look(at: [copy])
+        guard let item = seen.items[copy] else { throw .unavailable }
+        guard let original = copies.record(ofCopy: copy)?.original ?? seen.pairs.originals(of: copy).min() else {
+            throw .unavailable
+        }
+        guard let originalItem = read([original])[original] else { throw .unavailable }
+        let standing = standing(of: item, toward: originalItem)
+        guard standing == .replacement else { throw .notAReplacement(standing) }
+        return try decide(
+            original, from: .copies, overriding: overriding, replacedBy: Support(item: copy, state: ItemState(item)))
+    }
+
+    /// How a copy stands toward an original it names, as the library shows both now. (Copy rule 4)
+    func standing(of copy: LibraryItem, toward original: LibraryItem) -> CopyStanding {
+        guard rules.hold(.replacementPassedBothChecks) else { return .replacement }
+        guard let record = copies.record(ofCopy: copy.id), record.original == original.id else { return .notChecked }
+        return record.standing(original: ItemState(original), copy: ItemState(copy))
+    }
+
+    private func decide(_ id: ItemID, from source: DecisionSource, overriding: Bool, replacedBy: Support?)
+        throws(DecisionRefusal) -> DecisionEffect
+    {
+        let seen = look(at: Set([id] + (group(of: id)?.members ?? [])))
+        defer { settle() }
+        voidReview(of: [id])
+        guard let item = seen.items[id] else {
+            forget(id)
+            throw .unavailable
+        }
+        let state = ItemState(item)
+        if rules.hold(.locksAndProtections) {
+            let locks = locks.on(item)
+            guard locks.isEmpty else { throw .locked(locks) }
+        }
+        if let earlier = decisions[id], earlier.stale == nil, !earlier.isGroupDecision {
+            return DecisionEffect()
+        }
+        if rules.hold(.locksAndProtections), !overriding, !state.protections.isEmpty {
+            throw .needsOverride(state.protections)
+        }
+        var effect = DecisionEffect()
+        record(
+            Decision(
+                item: id, replacedBy: replacedBy, state: state, source: source,
+                overridden: overriding ? state.protections : [], decidedAt: now()),
+            seen.pairs, &effect)
+        return effect
+    }
+
+    /// Queues every photo of a group except its keeper, against that keeper.
+    @discardableResult
+    public func queueOthers(in id: PhotoGroup.ID, from source: DecisionSource = .groups) throws(DecisionRefusal)
+        -> DecisionEffect
+    {
+        guard let group = groups[id] else { throw .regrouped }
+        let seen = look(at: Set(group.members))
+        defer { settle() }
+        voidReview(of: group.members)
+        guard let keeper = seen.items[group.keeper] else { throw .unavailable }
+        guard decisions[keeper.id] == nil || !rules.hold(.keeperStays) else { throw .keeperQueued }
+        let support = Support(item: keeper.id, state: ItemState(keeper))
+        let locks = locks
+        var effect = DecisionEffect()
+        for member in group.members where member != keeper.id {
+            guard let item = seen.items[member] else {
+                forget(member)
+                continue
+            }
+            // A decision made on the photo by itself is not replaced by one made on its group.
+            if let earlier = decisions[member], !earlier.isGroupDecision { continue }
+            let state = ItemState(item)
+            if rules.hold(.locksAndProtections) {
+                guard locks.on(item).isEmpty else {
+                    effect.skippedLocked.insert(member)
+                    continue
+                }
+                guard state.protections.isEmpty else {
+                    effect.skippedProtected.insert(member)
+                    continue
+                }
+            }
+            if rules.hold(.keeperStays), seen.pairs.isCopy(keeper.id, of: member) { continue }
+            record(
+                Decision(item: member, scope: .group(keeper: support), state: state, source: source, decidedAt: now()),
+                seen.pairs, &effect)
+        }
+        return effect
+    }
+
+    /// Takes an item out of the queue. A Keep is not stored: it removes a decision and nothing more.
+    public func keep(_ id: ItemID) throws(DecisionRefusal) {
+        try refuseIfUnresolved([id])
+        voidReview(of: [id])
+        decisions[id] = nil
+        settle()
+    }
+
+    /// Makes a photo its group's keeper. The group's group decisions were made against another one, so
+    /// they go.
+    public func makeKeeper(_ id: ItemID, in groupID: PhotoGroup.ID) throws(DecisionRefusal) {
+        guard var group = groups[groupID], group.members.contains(id) else { throw .regrouped }
+        try refuseIfUnresolved([id])
+        defer { settle() }
+        voidReview(of: group.members)
+        guard read([id])[id] != nil else {
+            forget(id)
+            throw .unavailable
+        }
+        decisions[id] = nil
+        guard group.keeper != id else { return }
+        for member in group.members where decisions[member]?.isGroupDecision == true { decisions[member] = nil }
+        group.keeper = id
+        group.keeperWasChosen = true
+        groups[groupID] = group
+    }
+
+    /// Keeps every photo of a group and lists it as reviewed.
+    public func keepAll(in groupID: PhotoGroup.ID) throws(DecisionRefusal) {
+        guard let group = groups[groupID] else { throw .regrouped }
+        try refuseIfUnresolved(group.members)
+        voidReview(of: group.members)
+        for member in group.members { decisions[member] = nil }
+        groups[groupID]?.isReviewed = true
+        settle()
+    }
+
+    /// The mark decides where a group is listed. It protects no photo and blocks no action.
+    public func setReviewed(_ isReviewed: Bool, _ groupID: PhotoGroup.ID) throws(DecisionRefusal) {
+        guard groups[groupID] != nil else { throw .regrouped }
+        groups[groupID]?.isReviewed = isReviewed
+        settle()
+    }
+
+    /// The user has seen how many decisions were removed because their photos are gone.
+    public func acknowledgeVanished() {
+        vanished = 0
+        settle()
+    }
+
+    // MARK: Steps
+
+    /// Stores a decision and takes away the one its other half held. (Copy rule 5)
+    private func record(_ decision: Decision, _ pairs: CopyPairs, _ effect: inout DecisionEffect) {
+        if rules.hold(.pairNeverBothQueued) {
+            for partner in pairs.partners(of: decision.item) where decisions[partner] != nil {
+                decisions[partner] = nil
+                effect.released.insert(partner)
+                effect.queued.remove(partner)
+            }
+        }
+        decisions[decision.item] = decision
+        effect.queued.insert(decision.item)
+    }
+
+    /// A photo in a request that has not been answered may be gone already, so it cannot be kept.
+    private func refuseIfUnresolved(_ ids: [ItemID]) throws(DecisionRefusal) {
+        guard rules.hold(.locksAndProtections), let attempt = attempts.open else { return }
+        if !Set(attempt.items).isDisjoint(with: ids) { throw .locked([.unresolvedAttempt]) }
+    }
+
+    /// A new decision on a photo of the open list, or on something it rests on, voids that list.
+    private func voidReview(of ids: some Sequence<ItemID>) {
+        if let list = snapshot, !list.isUsed, !list.concerned.isDisjoint(with: ids) { snapshot = nil }
+    }
+
+    /// Removes the decision of a photo that can no longer be fetched, and counts it for the queue to say.
+    /// A photo in an open request is counted when the request is closed.
+    func forget(_ id: ItemID) {
+        guard decisions.removeValue(forKey: id) != nil else { return }
+        if attempts.open?.items.contains(id) != true { vanished += 1 }
+    }
+}

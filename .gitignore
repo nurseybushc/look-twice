@@ -1,0 +1,21 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xcresult
+__pycache__/
+
+# Signing stays out of the repository.
+Signing.local.xcconfig
+*.mobileprovision
+*.p8
+*.p12
+*.cer
+
+# Agent worktrees and local settings.
+.claude/worktrees/
+.claude/settings.local.json
+graphify-out/
