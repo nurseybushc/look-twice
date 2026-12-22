@@ -38,6 +38,26 @@
                ReferencedContainer = "container:LookTwice.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "4C5400000000000000000206"
+               BuildableName = "LookTwicePhotosTests.xctest"
+               BlueprintName = "LookTwicePhotosTests"
+               ReferencedContainer = "container:LookTwice.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "4C5400000000000000000207"
+               BuildableName = "LookTwicePhotosUITests.xctest"
+               BlueprintName = "LookTwicePhotosUITests"
+               ReferencedContainer = "container:LookTwice.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

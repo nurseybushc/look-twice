@@ -1,3 +1,6 @@
 PRODUCT_BUNDLE_IDENTIFIER = $(LOOKTWICE_ID).UITests
 GENERATE_INFOPLIST_FILE = YES
 TEST_TARGET_NAME = LookTwice
+
+// No Mac runs the app for a test, because a Mac's photo library is a real one.
+SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO

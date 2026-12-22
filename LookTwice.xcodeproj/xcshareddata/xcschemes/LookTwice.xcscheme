@@ -32,6 +32,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "4C5400000000000000000205"
+               BuildableName = "LookTwiceTests.xctest"
+               BlueprintName = "LookTwiceTests"
+               ReferencedContainer = "container:LookTwice.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "4C5400000000000000000203"
                BuildableName = "LookTwiceUITests.xctest"
                BlueprintName = "LookTwiceUITests"

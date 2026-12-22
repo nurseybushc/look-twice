@@ -37,6 +37,27 @@
 			remoteGlobalIDString = 4C5400000000000000000201;
 			remoteInfo = LookTwice;
 		};
+		4C5400000000000000000704 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4C5400000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4C5400000000000000000201;
+			remoteInfo = LookTwice;
+		};
+		4C5400000000000000000705 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4C5400000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4C5400000000000000000201;
+			remoteInfo = LookTwice;
+		};
+		4C5400000000000000000706 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4C5400000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4C5400000000000000000201;
+			remoteInfo = LookTwice;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -58,6 +79,9 @@
 		4C5400000000000000000112 /* LookTwiceWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LookTwiceWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		4C5400000000000000000113 /* LookTwiceUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LookTwiceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4C5400000000000000000114 /* LookTwiceDeviceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LookTwiceDeviceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C5400000000000000000115 /* LookTwiceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LookTwiceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C5400000000000000000116 /* LookTwicePhotosTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LookTwicePhotosTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C5400000000000000000117 /* LookTwicePhotosUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LookTwicePhotosUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -111,6 +135,24 @@
 			path = Config;
 			sourceTree = "<group>";
 		};
+		4C5400000000000000000108 /* AppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = AppTests;
+			path = Tests/AppTests;
+			sourceTree = "<group>";
+		};
+		4C5400000000000000000109 /* PhotosTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = PhotosTests;
+			path = Tests/PhotosTests;
+			sourceTree = "<group>";
+		};
+		4C540000000000000000010A /* PhotosUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = PhotosUITests;
+			path = Tests/PhotosUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -147,6 +189,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4C5400000000000000000315 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C5400000000000000000316 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C5400000000000000000317 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -159,6 +222,9 @@
 				4C5400000000000000000104 /* Widget */,
 				4C5400000000000000000105 /* UITests */,
 				4C5400000000000000000106 /* DeviceTests */,
+				4C5400000000000000000108 /* AppTests */,
+				4C5400000000000000000109 /* PhotosTests */,
+				4C540000000000000000010A /* PhotosUITests */,
 				4C5400000000000000000107 /* Config */,
 				4C5400000000000000000003 /* Products */,
 			);
@@ -171,6 +237,9 @@
 				4C5400000000000000000112 /* LookTwiceWidget.appex */,
 				4C5400000000000000000113 /* LookTwiceUITests.xctest */,
 				4C5400000000000000000114 /* LookTwiceDeviceTests.xctest */,
+				4C5400000000000000000115 /* LookTwiceTests.xctest */,
+				4C5400000000000000000116 /* LookTwicePhotosTests.xctest */,
+				4C5400000000000000000117 /* LookTwicePhotosUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -278,6 +347,75 @@
 			productReference = 4C5400000000000000000114 /* LookTwiceDeviceTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		4C5400000000000000000205 /* LookTwiceTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4C5400000000000000000615 /* Build configuration list for PBXNativeTarget "LookTwiceTests" */;
+			buildPhases = (
+				4C5400000000000000000345 /* Sources */,
+				4C5400000000000000000315 /* Frameworks */,
+				4C5400000000000000000335 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4C5400000000000000000714 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4C5400000000000000000108 /* AppTests */,
+			);
+			name = LookTwiceTests;
+			packageProductDependencies = (
+			);
+			productName = LookTwiceTests;
+			productReference = 4C5400000000000000000115 /* LookTwiceTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		4C5400000000000000000206 /* LookTwicePhotosTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4C5400000000000000000616 /* Build configuration list for PBXNativeTarget "LookTwicePhotosTests" */;
+			buildPhases = (
+				4C5400000000000000000346 /* Sources */,
+				4C5400000000000000000316 /* Frameworks */,
+				4C5400000000000000000336 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4C5400000000000000000715 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4C5400000000000000000109 /* PhotosTests */,
+			);
+			name = LookTwicePhotosTests;
+			packageProductDependencies = (
+			);
+			productName = LookTwicePhotosTests;
+			productReference = 4C5400000000000000000116 /* LookTwicePhotosTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		4C5400000000000000000207 /* LookTwicePhotosUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4C5400000000000000000617 /* Build configuration list for PBXNativeTarget "LookTwicePhotosUITests" */;
+			buildPhases = (
+				4C5400000000000000000347 /* Sources */,
+				4C5400000000000000000317 /* Frameworks */,
+				4C5400000000000000000337 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4C5400000000000000000716 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4C540000000000000000010A /* PhotosUITests */,
+			);
+			name = LookTwicePhotosUITests;
+			packageProductDependencies = (
+			);
+			productName = LookTwicePhotosUITests;
+			productReference = 4C5400000000000000000117 /* LookTwicePhotosUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -299,6 +437,18 @@
 						TestTargetID = 4C5400000000000000000201;
 					};
 					4C5400000000000000000204 = {
+						CreatedOnToolsVersion = 27.3;
+						TestTargetID = 4C5400000000000000000201;
+					};
+					4C5400000000000000000205 = {
+						CreatedOnToolsVersion = 27.3;
+						TestTargetID = 4C5400000000000000000201;
+					};
+					4C5400000000000000000206 = {
+						CreatedOnToolsVersion = 27.3;
+						TestTargetID = 4C5400000000000000000201;
+					};
+					4C5400000000000000000207 = {
 						CreatedOnToolsVersion = 27.3;
 						TestTargetID = 4C5400000000000000000201;
 					};
@@ -325,6 +475,9 @@
 				4C5400000000000000000202 /* LookTwiceWidget */,
 				4C5400000000000000000203 /* LookTwiceUITests */,
 				4C5400000000000000000204 /* LookTwiceDeviceTests */,
+				4C5400000000000000000205 /* LookTwiceTests */,
+				4C5400000000000000000206 /* LookTwicePhotosTests */,
+				4C5400000000000000000207 /* LookTwicePhotosUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -352,6 +505,27 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		4C5400000000000000000334 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C5400000000000000000335 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C5400000000000000000336 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C5400000000000000000337 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -420,6 +594,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4C5400000000000000000345 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C5400000000000000000346 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C5400000000000000000347 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -437,6 +632,21 @@
 			isa = PBXTargetDependency;
 			target = 4C5400000000000000000201 /* LookTwice */;
 			targetProxy = 4C5400000000000000000703 /* PBXContainerItemProxy */;
+		};
+		4C5400000000000000000714 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4C5400000000000000000201 /* LookTwice */;
+			targetProxy = 4C5400000000000000000704 /* PBXContainerItemProxy */;
+		};
+		4C5400000000000000000715 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4C5400000000000000000201 /* LookTwice */;
+			targetProxy = 4C5400000000000000000705 /* PBXContainerItemProxy */;
+		};
+		4C5400000000000000000716 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4C5400000000000000000201 /* LookTwice */;
+			targetProxy = 4C5400000000000000000706 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -521,6 +731,54 @@
 			};
 			name = Release;
 		};
+		4C5400000000000000000671 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 4C5400000000000000000107 /* Config */;
+			baseConfigurationReferenceRelativePath = AppTests.xcconfig;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		4C5400000000000000000672 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 4C5400000000000000000107 /* Config */;
+			baseConfigurationReferenceRelativePath = AppTests.xcconfig;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		4C5400000000000000000681 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 4C5400000000000000000107 /* Config */;
+			baseConfigurationReferenceRelativePath = PhotosTests.xcconfig;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		4C5400000000000000000682 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 4C5400000000000000000107 /* Config */;
+			baseConfigurationReferenceRelativePath = PhotosTests.xcconfig;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		4C5400000000000000000691 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 4C5400000000000000000107 /* Config */;
+			baseConfigurationReferenceRelativePath = PhotosUITests.xcconfig;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		4C5400000000000000000692 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReferenceAnchor = 4C5400000000000000000107 /* Config */;
+			baseConfigurationReferenceRelativePath = PhotosUITests.xcconfig;
+			buildSettings = {
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -565,6 +823,33 @@
 			buildConfigurations = (
 				4C5400000000000000000661 /* Debug */,
 				4C5400000000000000000662 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4C5400000000000000000615 /* Build configuration list for PBXNativeTarget "LookTwiceTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4C5400000000000000000671 /* Debug */,
+				4C5400000000000000000672 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4C5400000000000000000616 /* Build configuration list for PBXNativeTarget "LookTwicePhotosTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4C5400000000000000000681 /* Debug */,
+				4C5400000000000000000682 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4C5400000000000000000617 /* Build configuration list for PBXNativeTarget "LookTwicePhotosUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4C5400000000000000000691 /* Debug */,
+				4C5400000000000000000692 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
