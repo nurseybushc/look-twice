@@ -83,7 +83,7 @@ extension PHAsset {
                 answer(picture.map(Result.success) ?? .failure(ItemFileError(info)))
             }
         }
-        guard let upright = picture.upright else { throw ItemFileError.unavailable }
+        guard let upright = picture.upright else { throw ItemFileError.failed("This picture cannot be read.") }
         return upright
     }
 }

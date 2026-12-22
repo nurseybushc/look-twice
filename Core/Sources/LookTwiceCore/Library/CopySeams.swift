@@ -153,3 +153,11 @@ public enum ItemFileError: Error, Hashable, Sendable {
     case notOneFile
     case failed(String)
 }
+
+extension AnalysisSkip {
+    /// Why there is no picture to compare. A photo that left the library meanwhile, or whose request was cancelled, is
+    /// not called unreadable.
+    public init(_ error: any Error) {
+        if case .failed = error as? ItemFileError { self = .failed } else { self = .noLocalPreview }
+    }
+}

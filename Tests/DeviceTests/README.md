@@ -107,6 +107,7 @@ scheme, and leave that change out of your commit.
 - [ ] Beside its copy, a Live Photo plays with its motion and its sound, also one that is only in iCloud.
 - [ ] Turn on airplane mode. A Live Photo and a video that are only in iCloud say that they cannot be loaded, and you
       can still queue the original.
+- [ ] After a scan, no photo that is only in iCloud is counted as one that could not be read.
 - [ ] No photo is marked as edited that you never edited. Try Portrait, Night mode and a photographic style.
 - [ ] A hidden photo and one in a shared album never appear.
 - [ ] With limited access, add a photo to the selection and take one out, with the app open and with it closed. The app

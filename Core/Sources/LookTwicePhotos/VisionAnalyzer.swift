@@ -35,11 +35,13 @@ public struct VisionAnalyzer: ImageAnalyzer {
 
     /// A blurred stand-in would get a different print, so only a sharp picture will do.
     private func picture(of item: ItemID) async throws(AnalysisSkip) -> CGImage {
+        guard let asset = PHAsset.inView(item) else { throw .noLocalPreview }
         let size = CGSize(width: StartingValues.thumbnailLongEdge, height: StartingValues.thumbnailLongEdge)
-        guard let picture = try? await PHAsset.inView(item)?.picture(size, .highQualityFormat, exactly: true) else {
-            throw .noLocalPreview
+        do {
+            return try await asset.picture(size, .highQualityFormat, exactly: true)
+        } catch {
+            throw AnalysisSkip(error)
         }
-        return picture
     }
 }
 
