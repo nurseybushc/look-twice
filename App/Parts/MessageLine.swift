@@ -8,7 +8,7 @@ struct MessageLine: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(message.line)
+            Text(message.text)
                 .font(.callout)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button("Dismiss", systemImage: "xmark", action: dismiss)

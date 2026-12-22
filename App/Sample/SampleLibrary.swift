@@ -5,9 +5,11 @@ import SwiftUI
 /// The library the tour runs on. Its photos are bundled with the app, and nothing done to them reaches
 /// Photos.
 enum SampleLibrary {
-    static func open() async throws -> Session {
+    static func open() async throws -> Session { try await fill(FakeLibrary(), asking: SamplePrompt()) }
+
+    /// - Parameter prompt: nil when the library stands in for the user's own in a test.
+    fileprivate static func fill(_ library: FakeLibrary, asking prompt: SamplePrompt?) async throws -> Session {
         let manifest = try SampleManifest.load()
-        let library = FakeLibrary()
         let analyzer = FakeAnalyzer()
         for item in manifest.items {
             let entry = try await item.entry()
@@ -26,13 +28,11 @@ enum SampleLibrary {
             }
         }
 
-        let prompt = SamplePrompt()
-        library.onPrompt { await prompt.ask($0.count) }
-        var parts = ReviewEngine.Parts(
+        if let prompt { library.onPrompt { await prompt.ask($0.count) } }
+        let parts = ReviewEngine.Parts(
             library: library, deleter: library, saver: library, exporter: exporter, files: library, analyzer: analyzer,
             store: MemoryStore(), attemptJournal: MemoryJournal(), copyJournal: MemoryJournal(), gates: gates,
-            workspace: FileManager.default.temporaryDirectory.appending(component: "sample-copies"))
-        parts.freeSpace = { nil }
+            workspace: FileManager.default.temporaryDirectory.appending(component: UUID().uuidString))
         return Session(
             engine: try await ReviewEngine(parts), media: SampleMedia(library: library, manifest: manifest),
             samplePrompt: prompt)
@@ -71,6 +71,17 @@ final class SamplePrompt {
 }
 
 #if DEBUG
+extension OwnLibrary {
+    /// The sample photos in the place of the user's own, so that a test can stand at any access level.
+    static func inMemory(_ access: PhotosAccess, afterAsking answer: PhotosAccess = .full) -> OwnLibrary {
+        let library = FakeLibrary(access: access)
+        return OwnLibrary(
+            open: { try await SampleLibrary.fill(library, asking: nil) },
+            askForAccess: { library.setAccess(answer) },
+            chooseMore: { for id in library.entries.keys { library.setSelected(true, id) } })
+    }
+}
+
 extension Gates {
     /// `strict:1 standard:2 relaxed:4 faces:0.1 onlyHere utility raw burst copies`. The numbers come from
     /// the test that sets them, because no threshold is ever in the app’s code.

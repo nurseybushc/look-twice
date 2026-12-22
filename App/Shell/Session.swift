@@ -13,10 +13,11 @@ final class Session {
     let samplePrompt: SamplePrompt?
     var isSample: Bool { samplePrompt != nil }
 
-    private(set) var index = IndexState()
-    private(set) var queue = QueueState()
-    private(set) var status = EngineStatus()
+    private(set) var index = IndexState() { didSet { refresh() } }
+    private(set) var queue = QueueState() { didSet { refresh() } }
+    private(set) var status = EngineStatus() { didSet { refresh() } }
     private(set) var copying: CopyProgress?
+    private(set) var overview = Overview()
 
     /// What the last tap did besides the obvious, or why it did nothing.
     var message: Message?
@@ -24,6 +25,8 @@ final class Session {
     var override: Override?
 
     private var reading: [Task<Void, Never>] = []
+    private var refreshing: Task<Void, Never>?
+    private var isOutOfDate = false
 
     init(engine: ReviewEngine, media: any ItemMedia, samplePrompt: SamplePrompt? = nil) {
         self.engine = engine
@@ -45,6 +48,7 @@ final class Session {
 
     func stop() async {
         for task in reading { task.cancel() }
+        refreshing?.cancel()
         samplePrompt?.answer(.dontAllow)
         await engine.stop()
     }
@@ -58,6 +62,20 @@ final class Session {
                 take(self, value)
                 if pause > .zero { try? await Task.sleep(for: pause) }
             }
+        }
+    }
+
+    /// Works the overview out again, one round at a time. Changes that come in meanwhile share the next round.
+    private func refresh() {
+        isOutOfDate = true
+        guard refreshing == nil else { return }
+        refreshing = Task { [weak self] in
+            while let self, isOutOfDate, !Task.isCancelled {
+                isOutOfDate = false
+                overview = await Overview.of(index, queue, status, gates: engine.gates)
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            self?.refreshing = nil
         }
     }
 
@@ -77,11 +95,12 @@ final class Session {
     // MARK: Decisions
 
     func isQueued(_ item: ItemID) -> Bool { queue.decisions[item].map { $0.stale == nil } ?? false }
+    func locks(on row: AssetRow) -> Set<Lock> { queue.locks.on(row) }
 
     /// Queues one item. A protected one is asked about first.
     func delete(_ item: ItemID, from source: DecisionSource, overriding: Bool = false) async {
         do {
-            say(try await engine.queue.delete(item, from: source, overriding: overriding).line)
+            say(try await engine.queue.delete(item, from: source, overriding: overriding).lines)
         } catch .needsOverride(let protections) {
             override = Override(item: item, source: source, protections: protections)
         } catch {
@@ -94,7 +113,7 @@ final class Session {
     }
 
     func queueOthers(in group: PhotoGroup.ID) async {
-        do { say(try await engine.queue.queueOthers(in: group).line) } catch { say(error.line) }
+        do { say(try await engine.queue.queueOthers(in: group).lines) } catch { say(error.line) }
     }
 
     func makeKeeper(_ item: ItemID, in group: PhotoGroup.ID) async {
@@ -112,7 +131,7 @@ final class Session {
     /// Queues an original as replaced by its copy.
     func queueOriginal(of copy: ItemID, overriding: Bool = false) async {
         do {
-            say(try await engine.queue.deleteOriginal(replacedBy: copy, overriding: overriding).line)
+            say(try await engine.queue.deleteOriginal(replacedBy: copy, overriding: overriding).lines)
         } catch .needsOverride(let protections) {
             override = Override(item: copy, source: .copies, protections: protections, isOriginalOfCopy: true)
         } catch {
@@ -133,17 +152,20 @@ final class Session {
         do { try await work(engine.queue) } catch { say(error.line) }
     }
 
-    /// Shows one line at the foot of the screen, and reads it out for VoiceOver.
-    func say(_ line: LocalizedStringResource?) {
-        guard let line else { return }
-        message = Message(line: line)
-        AccessibilityNotification.Announcement(String(localized: line)).post()
+    func say(_ line: LocalizedStringResource) { say([line]) }
+
+    /// Shows this at the foot of the screen, and reads it out for VoiceOver.
+    func say(_ lines: [LocalizedStringResource]) {
+        guard !lines.isEmpty else { return }
+        let text = lines.map { String(localized: $0) }.joined(separator: " ")
+        message = Message(text: text)
+        AccessibilityNotification.Announcement(text).post()
     }
 }
 
 struct Message: Identifiable, Equatable {
     let id = UUID()
-    let line: LocalizedStringResource
+    let text: String
 }
 
 struct Override: Identifiable {

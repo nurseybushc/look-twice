@@ -1,0 +1,64 @@
+import LookTwiceCore
+import SwiftUI
+
+// The words that say what a delete does. Their English is in Safety.xcstrings and nowhere else: a person
+// approves each sentence, and a fluent reader checks it in every other language.
+
+nonisolated extension ReviewStatement {
+    /// The statement itself. `details` names the items it is about.
+    var line: LocalizedStringResource {
+        switch self {
+        case .everyDevice: LocalizedStringResource("statement.everyDevice", table: "Safety")
+        case .recentlyDeleted: LocalizedStringResource("statement.recentlyDeleted", table: "Safety")
+        case .sharedLibrary: LocalizedStringResource("statement.sharedLibrary", table: "Safety")
+        case .livePhotos: LocalizedStringResource("statement.livePhoto", table: "Safety")
+        case .rawPhotos: LocalizedStringResource("statement.raw", table: "Safety")
+        case .originalsWithCopy: LocalizedStringResource("statement.originalWithCopy", table: "Safety")
+        case .onlyVersions: LocalizedStringResource("statement.onlyVersion", table: "Safety")
+        case .supportMayBeGone: LocalizedStringResource("statement.supportMayBeGone", table: "Safety")
+        }
+    }
+
+    var needsTick: Bool { if case .sharedLibrary(true) = self { true } else { false } }
+}
+
+nonisolated enum SafetyWords {
+    /// Follows the statement about an original with a copy, once for each copy that is no tested replacement.
+    static func untested(_ item: String) -> LocalizedStringResource {
+        LocalizedStringResource("statement.untestedCopy \(item)", table: "Safety")
+    }
+    /// Follows the same statement for a user who shares a library.
+    static let personalLibraryOnly = LocalizedStringResource("statement.personalLibraryOnly", table: "Safety")
+    /// On the result screen, when something the batch rested on was already gone.
+    static func missingSupports(_ count: Int) -> LocalizedStringResource {
+        LocalizedStringResource("result.missingSupports \(count)", table: "Safety")
+    }
+}
+
+nonisolated extension Notice {
+    var title: LocalizedStringResource {
+        switch self {
+        case .attemptSettled: "A request ended without an answer"
+        case .keptItemMissing: LocalizedStringResource("notice.keptItemMissing.title", table: "Safety")
+        case .copyMayBeSaved: "A copy may have been saved"
+        case .libraryReplaced: "This is a different photo library"
+        }
+    }
+
+    var line: LocalizedStringResource {
+        switch self {
+        case .attemptSettled(let attempt):
+            attempt.notCheckable > 0
+                ? "\(attempt.notCheckable) photos could not be checked. They may be deleted, hidden or out of this app’s reach. Look in Photos, under Recently Deleted and Hidden."
+                : "Nothing was deleted. All of its photos are still in your library."
+        case .keptItemMissing(_, let sentAt, let count, let missing):
+            LocalizedStringResource(
+                "notice.keptItemMissing \(missing) \(count) \(sentAt.formatted(date: .long, time: .shortened))",
+                table: "Safety")
+        case .copyMayBeSaved:
+            "Photos access changed while a smaller copy was being made. If it was saved, you will find it in Photos."
+        case .libraryReplaced:
+            "Everything this app had noted about the old one is erased, and your photos are being read again."
+        }
+    }
+}

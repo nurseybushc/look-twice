@@ -1,0 +1,216 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "notice.keptItemMissing %lld %lld %@" : {
+      "comment" : "Notice on Home. First number: kept photos or copies that are gone. Second number: photos deleted in that batch. Last: the date and time of the batch. It must not promise that anything can be brought back.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@missing@ %#@deleted@"
+          },
+          "substitutions" : {
+            "missing" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "An item you kept can’t be found any more. It may have been deleted, hidden or dropped from a limited selection, here or on another device."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg items you kept can’t be found any more. They may have been deleted, hidden or dropped from a limited selection, here or on another device."
+                    }
+                  }
+                }
+              }
+            },
+            "deleted" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "The batch of %3$@, which deleted one photo, rested on this. Recently Deleted in Photos may still show that photo."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "The batch of %3$@, which deleted %arg photos, rested on this. Recently Deleted in Photos may still show those photos."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "notice.keptItemMissing.title" : {
+      "comment" : "Title of the notice about a kept photo that is gone.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something you kept can’t be found"
+          }
+        }
+      }
+    },
+    "result.missingSupports %lld" : {
+      "comment" : "Result screen. The number counts photos or copies the user kept, which could not be found after the delete. It must not promise that anything can be brought back.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "An item you kept could not be found afterwards. It may have been deleted, hidden or dropped from a limited selection, here or on another device. Recently Deleted in Photos may still show what this batch removed."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items you kept could not be found afterwards. They may have been deleted, hidden or dropped from a limited selection, here or on another device. Recently Deleted in Photos may still show what this batch removed."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "statement.everyDevice" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Always shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With iCloud Photos on, these photos are deleted from every device on the account."
+          }
+        }
+      }
+    },
+    "statement.livePhoto" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Shown when the list holds a Live Photo.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Live Photo is deleted together with its video."
+          }
+        }
+      }
+    },
+    "statement.onlyVersion" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Shown when the list holds a copy whose original is gone.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A smaller copy made by this app is the only version left once its original is gone."
+          }
+        }
+      }
+    },
+    "statement.originalWithCopy" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Shown when the list holds an original that has a smaller copy.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An original with a smaller copy is deleted at its full quality, and the copy cannot bring that back."
+          }
+        }
+      }
+    },
+    "statement.personalLibraryOnly" : {
+      "comment" : "Follows the statement about an original with a smaller copy, for a user who shares a library.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copy is in the Personal Library only."
+          }
+        }
+      }
+    },
+    "statement.raw" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Shown when the list holds a RAW photo.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A RAW photo is deleted together with any JPEG paired with it."
+          }
+        }
+      }
+    },
+    "statement.recentlyDeleted" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Always shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted photos usually stay in Recently Deleted for 30 days. If iCloud storage is over its limit, they are deleted at once and cannot be recovered."
+          }
+        }
+      }
+    },
+    "statement.sharedLibrary" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Always shown. A user who shares a library has to tick it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In a Shared Library, a deleted photo disappears for everyone, and only the person who added it can recover it."
+          }
+        }
+      }
+    },
+    "statement.supportMayBeGone" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Shown when a delete rests on a photo the user keeps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photo you are keeping may already be deleted on another device, or by someone who shares your library. This device learns of that only when iCloud syncs."
+          }
+        }
+      }
+    },
+    "statement.untestedCopy %@" : {
+      "comment" : "Follows the statement about an original with a smaller copy. The placeholder is the item’s kind and date.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copy of this item is not a tested replacement for it as it is now: %@"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -18,6 +18,11 @@ nonisolated extension AssetRow {
         capturedAt?.formatted(date: .abbreviated, time: .shortened) ?? String(localized: "No date")
     }
 
+    /// For a row or a tile, where the time would only crowd out the size.
+    var dayText: String {
+        capturedAt?.formatted(date: .abbreviated, time: .omitted) ?? String(localized: "No date")
+    }
+
     /// What VoiceOver says for the item wherever it appears: its type and its date.
     var spokenName: String { "\(String(localized: typeName)), \(dateText)" }
 

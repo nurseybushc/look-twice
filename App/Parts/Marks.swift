@@ -9,14 +9,17 @@ struct Mark: View {
     var tint = Color.primary
 
     var body: some View {
-        Label { Text(name) } icon: { Image(systemName: symbol).foregroundStyle(tint) }
-            .labelStyle(.titleAndIcon)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.primary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(Color(.systemBackground), in: .capsule)
-            .overlay { Capsule().strokeBorder(Color(.separator)) }
+        // Not a Label: a list would give its symbol a column of its own.
+        HStack(spacing: 4) {
+            Image(systemName: symbol).foregroundStyle(tint)
+            Text(name)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.primary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(Color(.systemBackground), in: .capsule)
+        .overlay { Capsule().strokeBorder(Color(.separator)) }
     }
 }
 
@@ -28,18 +31,24 @@ extension Mark {
     static func protected(_ protection: Protection) -> Mark { Mark(name: protection.name, symbol: protection.symbol) }
 }
 
-/// What one item is and where it stands, as marks: queued, stale or locked first, then what protects it.
+extension Mark {
+    /// Where one item stands: queued, waiting for another look or locked first, then what protects it.
+    static func all(for row: AssetRow, in session: Session) -> [Mark] {
+        var marks: [Mark] = []
+        if let decision = session.queue.decisions[row.id] { marks.append(decision.stale == nil ? .queued : .needsLook) }
+        if !session.locks(on: row).isEmpty { marks.append(.locked) }
+        return marks + row.state.protections.sorted().map(Mark.protected)
+    }
+}
+
 struct ItemMarks: View {
     let row: AssetRow
     @Environment(Session.self) private var session
 
     var body: some View {
-        FlowLayout(spacing: 4) {
-            if let decision = session.queue.decisions[row.id] {
-                if decision.stale == nil { Mark.queued } else { Mark.needsLook }
-            }
-            if !session.queue.locks.on(row).isEmpty { Mark.locked }
-            ForEach(row.state.protections.sorted(), id: \.self) { Mark.protected($0) }
+        let marks = Mark.all(for: row, in: session)
+        if !marks.isEmpty {
+            FlowLayout(spacing: 4) { ForEach(marks, id: \.symbol) { $0 } }
         }
     }
 }

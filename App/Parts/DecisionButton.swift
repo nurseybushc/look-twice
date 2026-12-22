@@ -1,0 +1,61 @@
+import LookTwiceCore
+import SwiftUI
+
+/// Delete, or Keep once the item is in the queue. Every screen uses this one, so the two words mean the same
+/// everywhere. A locked item has a mark that says why there is no button.
+struct DecisionButton: View {
+    let row: AssetRow
+    let source: DecisionSource
+    /// Only where one item is on screen. In a list the keys would not say which row they mean.
+    var hasKeys = false
+
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        if session.isQueued(row.id) {
+            Button("Keep", systemImage: "arrow.uturn.backward") { Task { await session.keep(row.id) } }
+                .keyboardShortcut(hasKeys ? .keep : nil)
+        } else if session.locks(on: row).isEmpty {
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                Task { await session.delete(row.id, from: source) }
+            }
+            .keyboardShortcut(hasKeys ? .delete : nil)
+        }
+    }
+}
+
+extension View {
+    /// Makes a picture or a row one thing for VoiceOver and Voice Control: what it is, where it stands, and
+    /// Delete and Keep as named actions.
+    func item(_ row: AssetRow, from source: DecisionSource, saying more: String? = nil) -> some View {
+        modifier(ItemAccess(row: row, source: source, more: more))
+    }
+}
+
+private struct ItemAccess: ViewModifier {
+    let row: AssetRow
+    let source: DecisionSource
+    let more: String?
+
+    @Environment(Session.self) private var session
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(row.spokenName)
+            .accessibilityValue(value)
+            .accessibilityInputLabels([Text(row.spokenName), Text(row.typeName)])
+            .accessibilityActions {
+                if session.queue.decisions[row.id] != nil {
+                    Button("Keep") { Task { await session.keep(row.id) } }
+                }
+                if !session.isQueued(row.id), session.locks(on: row).isEmpty {
+                    Button("Delete") { Task { await session.delete(row.id, from: source) } }
+                }
+            }
+    }
+
+    private var value: String {
+        (Mark.all(for: row, in: session).map { String(localized: $0.name) } + [more].compactMap { $0 }).formatted(.list(type: .and, width: .narrow))
+    }
+}

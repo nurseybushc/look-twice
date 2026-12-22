@@ -87,15 +87,17 @@ nonisolated extension DecisionRefusal {
 }
 
 nonisolated extension DecisionEffect {
-    /// What a tap did besides the obvious. nil when there is nothing to add.
-    var line: LocalizedStringResource? {
-        if !released.isEmpty { return "Its other version left the queue. A copy and its original are never deleted together." }
-        switch (skippedProtected.count, skippedLocked.count) {
-        case (0, 0): return nil
-        case (let protected, 0): return "\(protected) protected photos were left out."
-        case (0, let locked): return "\(locked) photos that can’t be deleted right now were left out."
-        case (let protected, let locked): return "\(protected + locked) protected or locked photos were left out."
+    /// What a tap did besides the obvious.
+    var lines: [LocalizedStringResource] {
+        var lines: [LocalizedStringResource] = []
+        if !released.isEmpty {
+            lines.append("Its other version left the queue. A copy and its original are never deleted together.")
         }
+        if !skippedProtected.isEmpty { lines.append("\(skippedProtected.count) protected photos were left out.") }
+        if !skippedLocked.isEmpty {
+            lines.append("\(skippedLocked.count) photos that can’t be deleted right now were left out.")
+        }
+        return lines
     }
 }
 
