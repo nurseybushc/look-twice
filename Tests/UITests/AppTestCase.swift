@@ -179,16 +179,19 @@ class AppTestCase: UITestCase {
     func readToTheEnd() {
         let button = app.buttons.matching(named("Read on")).firstMatch
         let confirm = app.buttons.matching(named("Confirm")).firstMatch
+        let request = "Read the statements to the end first."
         if button.exists {
-            find("Read the statements to the end first.")
+            find(request)
             XCTAssertFalse(confirm.isEnabled, "Confirm does not wait.")
         }
         var steps = 0
         // In large text Read on stands above the pictures and stays there, and a finger does the rest.
         while button.exists, !confirm.isEnabled, steps < 60 {
-            if button.isHittable { button.tap() } else { scroll(1, across: 0.7) }
+            if button.isHittable, isClearOfBars(button) { button.tap() } else { scroll(1, across: 0.7) }
             steps += 1
         }
+        let isWaiting = app.staticTexts.matching(named(request)).firstMatch.exists
+        XCTAssertFalse(isWaiting, "The statements have no end.")
     }
 
     /// Everything of this name: a button, a text, or a row whose name goes on with what else is on it.
@@ -420,5 +423,10 @@ extension XCUIElement {
 
 extension XCUIElementSnapshot {
     /// This element and everything in it.
-    var all: [any XCUIElementSnapshot] { [self] + children.flatMap(\.all) }
+    var all: [any XCUIElementSnapshot] { all(but: []) }
+
+    /// The same without elements of these kinds and what is in them.
+    func all(but kinds: [XCUIElement.ElementType]) -> [any XCUIElementSnapshot] {
+        kinds.contains(elementType) ? [] : [self] + children.flatMap { $0.all(but: kinds) }
+    }
 }

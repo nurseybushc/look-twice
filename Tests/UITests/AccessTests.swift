@@ -37,12 +37,11 @@ final class AccessTests: AppTestCase {
             find(words)
             keep(place.title)
         }
-        if gatesAreOpen {
-            go(to: .home)
-            tap("Photos compared")
-            find("What this means")
-            keep("Compared photos")
-        }
+        // The numbers are there in every build, because photos are compared whichever levels are offered.
+        go(to: .home)
+        tap(gatesAreOpen ? "Photos compared" : "Look-alike groups are switched off")
+        find("What this means")
+        keep("Compared photos")
         if gatesAreOpen, access == .full { makeACopy() }
 
         go(to: .similar)
@@ -68,11 +67,13 @@ final class AccessTests: AppTestCase {
         if isOwn { app.switches.matching(NSPredicate(format: "value == 'Not ticked'")).firstMatch.tap() }
         tap("Confirm")
         if !isOwn { answer("Delete") }
-        find("Removed 1 photo")
-        find(
-            isOwn
-                ? "What you removed may still take up space"
-                : "This was a sample photo. Nothing in your own library was touched.")
+        if isOwn {
+            find("Removed 1 photo from your library")
+            find("What you removed may still take up space")
+        } else {
+            find("Removed 1 photo")
+            find("This was a sample photo. Nothing in your own library was touched.")
+        }
         tap("Done")
         find("Home")
     }

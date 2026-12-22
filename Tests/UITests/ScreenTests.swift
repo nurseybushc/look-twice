@@ -162,11 +162,19 @@ final class LargestTextTests: ScreenTests {
     override func visit(_ screen: String) {
         keep(screen)
         audit(layout, of: screen)
+        measureTheWords(on: screen)
     }
 
-    override func test1WelcomeAndTheLists() {
-        super.test1WelcomeAndTheLists()
-        XCTAssertGreaterThan(find("Photos access").frame.height, 40, "The text is not large.")
+    /// Notes the words that have not grown all the way. In ordinary body text a letter takes up some 190 square points.
+    /// Here it is about 1,000 or more in every style of iOS, and 700 in body text that stops three sizes earlier.
+    private func measureTheWords(on screen: String) {
+        // iOS keeps the words small in its own bars and questions.
+        let things = (try? app.snapshot())?.all(but: [.navigationBar, .tabBar, .alert]) ?? []
+        let words = things.filter { $0.elementType == .staticText && !$0.label.isEmpty }
+        if words.isEmpty { note("There are no words to measure.", on: screen) }
+        for text in words where text.frame.width * text.frame.height < 800 * Double(text.label.count) {
+            note("“\(text.label)” is small, at \(text.frame.integral).", on: screen)
+        }
     }
 }
 
