@@ -57,12 +57,13 @@ struct Questions: ViewModifier {
                 presenting: session.override
             ) { override in
                 Button("Queue it", role: .destructive) { Task { await session.carryOut(override) } }
-                Button("Keep it", role: .cancel) {}
+                // Not “Keep”, which is a decision of its own and takes an item out of the queue.
+                Button("Cancel", role: .cancel) {}
             } message: { override in
-                Text(override.protections.overrideQuestion)
+                Text(session.question(override))
             }
             .alert(
-                "Delete \(session.samplePrompt?.count ?? 0) sample photos?",
+                "Delete \(session.samplePrompt?.count ?? 0) sample items?",
                 isPresented: Binding { isInCharge && session.samplePrompt?.count != nil } set: { _ in }
             ) {
                 Button("Delete", role: .destructive) { session.samplePrompt?.answer(.delete) }

@@ -73,7 +73,7 @@ final class TaskTests: AppTestCase {
         tap("Keep")
         find(card: "3 of 6")
         tap("Delete")
-        answer("Keep it")
+        answer("Cancel")
         find(card: "3 of 6")
         tap("Delete")
         answer("Queue it")

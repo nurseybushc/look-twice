@@ -236,7 +236,8 @@ final class Session {
         do throws(DecisionRefusal) {
             say(try await engine.queue.deleteOriginal(replacedBy: copy, overriding: shown).lines)
         } catch .needsOverride(let protections) {
-            override = Override(item: copy, source: .copies, protections: protections, isOriginalOfCopy: true)
+            let original = engine.copies.records.first { $0.pairedCopy == copy }?.original
+            override = Override(item: original ?? copy, source: .copies, protections: protections, copy: copy)
         } catch {
             say(error.line)
         }
@@ -248,10 +249,17 @@ final class Session {
         refresh()
     }
 
+    /// What is asked before a protected item is queued. It names the item, because the row or card it was on can have
+    /// moved under the user's finger.
+    func question(_ override: Override) -> String {
+        let name = index.rows[override.item]?.spokenName
+        return [name, override.protections.overrideQuestion].compactMap(\.self).joined(separator: "\n")
+    }
+
     /// Queues what the user has just confirmed all the same. That covers what the question named and no more.
     func carryOut(_ override: Override) async {
-        if override.isOriginalOfCopy {
-            await queueOriginal(of: override.item, overriding: override.protections)
+        if let copy = override.copy {
+            await queueOriginal(of: copy, overriding: override.protections)
         } else {
             await delete(override.item, from: override.source, overriding: override.protections)
         }
@@ -278,11 +286,12 @@ struct Message: Identifiable, Equatable {
 }
 
 struct Override: Identifiable {
-    /// The protected item, or the copy whose original is protected.
+    /// The protected item.
     let item: ItemID
     let source: DecisionSource
     let protections: Set<Protection>
-    var isOriginalOfCopy = false
+    /// The copy it is to be replaced by.
+    var copy: ItemID?
 
     var id: ItemID { item }
 }
