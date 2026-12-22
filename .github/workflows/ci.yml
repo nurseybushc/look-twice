@@ -60,10 +60,37 @@ jobs:
         env:
           IPHONE: ${{ steps.simulators.outputs.iphone }}
           IPAD: ${{ steps.simulators.outputs.ipad }}
-        run: >
-          xcodebuild test -project LookTwice.xcodeproj -scheme LookTwice
-          -destination "$IPHONE" -destination "$IPAD" -disable-concurrent-destination-testing
-          -derivedDataPath .build/dd -xcconfig Config/CI.xcconfig CODE_SIGNING_ALLOWED=NO
+        run: |
+          # The pictures are needed most when a test fails, so the step goes on and fails at its end.
+          status=0
+          xcodebuild test -project LookTwice.xcodeproj -scheme LookTwice \
+            -destination "$IPHONE" -destination "$IPAD" -disable-concurrent-destination-testing \
+            -derivedDataPath .build/dd -xcconfig Config/CI.xcconfig CODE_SIGNING_ALLOWED=NO \
+            -resultBundlePath "$RUNNER_TEMP/tests.xcresult" -test-timeouts-enabled YES || status=$?
+          cd "$RUNNER_TEMP"
+          xcrun xcresulttool export attachments --path tests.xcresult --output-path exported > /dev/null
+          # One folder for each device and class of tests, where the pictures sort in the order of use.
+          python3 - <<'EOF'
+          import json, os, re
+          for test in json.load(open("exported/manifest.json")):
+              tests, _, name = test["testIdentifier"].removesuffix("()").rpartition("/")
+              for file in test["attachments"]:
+                  # The name it got in the test. A number and an identifier follow it.
+                  title = file["suggestedHumanReadableName"].rsplit("_", 2)[0]
+                  kind = os.path.splitext(file["exportedFileName"])[1]
+                  # An artifact with one of these signs in a name is refused as a whole.
+                  picture = re.sub(r'[\\/:*?"<>|\r\n]', "", f"{name} {title}{kind}")
+                  os.renames(f"exported/{file['exportedFileName']}", f"screens/{file['deviceName']}/{tests}/{picture}")
+          EOF
+          exit $status
+      - name: Keep the pictures of every screen
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screens
+          path: ${{ runner.temp }}/screens
+          # A job that is run again replaces its pictures.
+          overwrite: true
       - name: Look inside the app
         run: python3 .github/rules/product.py .build/dd/Build/Products/Debug-iphonesimulator/LookTwice.app
 
