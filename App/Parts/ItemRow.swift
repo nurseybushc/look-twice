@@ -32,9 +32,12 @@ struct ItemLink<Marks: View>: View {
                     .clipShape(.rect(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 3) {
                     SizeText(size: row.size)
-                    Text(row.media == .video ? "\(row.dayText) · \(row.durationText)" : row.dayText)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    FlowLayout(spacing: 6) {
+                        Text(row.dayText)
+                        if row.media == .video { Text(row.durationText) }
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                     marks
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
