@@ -28,7 +28,8 @@ import Testing
                 "removed": \(removed), "present": \(present), "notCheckable": \(notCheckable), "missingSupports": 0}
                 """
             let summary = try JSONDecoder().decode(AttemptSummary.self, from: Data(stored.utf8))
-            return BatchResult(summary: summary, failure: failure, noun: .photos, queued: queued)
+            return BatchResult(
+                summary: summary, failure: failure, noun: .photos, isSample: false, queued: queued)
         }
     }
 
@@ -39,9 +40,9 @@ import Testing
 
     /// A sentence is known by its key, which is the same whatever number is in it.
     @Test(arguments: [
-        Case(removed: 3, title: "Removed %lld photos", lines: []),
+        Case(removed: 3, title: "Removed %lld photos from your library", lines: []),
         Case(
-            removed: 1, present: 2, queued: 2, title: "Removed %lld photos",
+            removed: 1, present: 2, queued: 2, title: "Removed %lld photos from your library",
             lines: ["%lld others on the list are still in the library, and in the queue."]),
         Case(
             outcome: .refused, present: 3, queued: 3, title: "Nothing was deleted",
@@ -51,7 +52,7 @@ import Testing
             outcome: .refused, present: 3, queued: 2, title: "Nothing was deleted",
             lines: ["Everything on the list is still in the library."]),
         Case(
-            removed: 1, present: 2, queued: 1, title: "Removed %lld photos",
+            removed: 1, present: 2, queued: 1, title: "Removed %lld photos from your library",
             lines: ["%lld others on the list are still in the library."]),
         // One was hidden or deleted elsewhere meanwhile. Then the app cannot say that nothing was deleted.
         Case(
@@ -98,6 +99,11 @@ import Testing
             let example = Case(outcome: .failed, present: 2, failure: failure, title: "", lines: [])
             #expect(try example.result().named == ["a"])
         }
+    }
+
+    @Test(arguments: [ItemNoun.photos, .videos, .items]) func theTourSaysNothingWasRemovedFromTheUsersLibrary(noun: ItemNoun) {
+        #expect(words(noun.removed(3, inTheTour: false)).hasSuffix(" from your library"))
+        #expect(!words(noun.removed(3, inTheTour: true)).contains("your library"))
     }
 
     @Test func theTourSaysWhatKindOfSamplesItRemoved() {

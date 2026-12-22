@@ -29,12 +29,15 @@ nonisolated enum ItemNoun {
         }
     }
 
-    /// Only for what Photos has confirmed.
-    func removed(_ count: Int) -> LocalizedStringResource {
+    /// Only for what Photos has confirmed. In the tour, the line below says whose items they were.
+    func removed(_ count: Int, inTheTour isSample: Bool) -> LocalizedStringResource {
         switch self {
-        case .photos: "Removed \(count) photos"
-        case .videos: "Removed \(count) videos"
-        case .items: "Removed \(count) items"
+        case .photos where isSample: "Removed \(count) photos"
+        case .videos where isSample: "Removed \(count) videos"
+        case .items where isSample: "Removed \(count) items"
+        case .photos: "Removed \(count) photos from your library"
+        case .videos: "Removed \(count) videos from your library"
+        case .items: "Removed \(count) items from your library"
         }
     }
 

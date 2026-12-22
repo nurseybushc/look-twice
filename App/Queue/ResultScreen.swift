@@ -12,7 +12,7 @@ struct ResultScreen: View {
 
     var body: some View {
         let result = BatchResult(
-            summary: summary, failure: failure, noun: review.noun,
+            summary: summary, failure: failure, noun: review.noun, isSample: session.isSample,
             queued: review.list.items.count { session.queue.decisions[$0] != nil })
         Outcome(title: result.title, symbol: result.symbol, lines: result.lines) {
             Button("Done") { session.taps.take(leave) }.key(.cancelAction)
@@ -44,13 +44,14 @@ nonisolated struct BatchResult {
     let summary: AttemptSummary
     let failure: DeleteFailure?
     let noun: ItemNoun
+    let isSample: Bool
     /// How many items of the list have a decision now. Another keeper or another level can take one away while the
     /// request is open, and the item is not in the queue any more then.
     let queued: Int
 
     var title: LocalizedStringResource {
         switch (summary.outcome, failure) {
-        case (.removed, _) where summary.removed > 0: noun.removed(summary.removed)
+        case (.removed, _) where summary.removed > 0: noun.removed(summary.removed, inTheTour: isSample)
         case (.failed, .noAccess), (.failed, .notDeletable): "This list could not be sent"
         case (.failed, _): "Photos could not do this"
         // With an item out of sight, that nothing was deleted is more than the app can say.

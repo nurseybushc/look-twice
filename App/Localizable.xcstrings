@@ -2016,6 +2016,28 @@
         }
       }
     },
+    "Removed %lld items from your library" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed %lld item from your library"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed %lld items from your library"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Removed %lld photos" : {
       "localizations" : {
         "en" : {
@@ -2038,6 +2060,28 @@
         }
       }
     },
+    "Removed %lld photos from your library" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed %lld photo from your library"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed %lld photos from your library"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Removed %lld videos" : {
       "localizations" : {
         "en" : {
@@ -2053,6 +2097,28 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Removed %lld videos"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Removed %lld videos from your library" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed %lld video from your library"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Removed %lld videos from your library"
                 }
               }
             }
