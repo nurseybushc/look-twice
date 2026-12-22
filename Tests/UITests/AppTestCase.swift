@@ -1,0 +1,348 @@
+import XCTest
+
+/// Drives the app in either of its layouts. Its photos are the sample ones in every test, so no library is touched.
+///
+/// Things are found by their words on screen or, where those are no help, by their identifier. Nothing waits for a
+/// fixed time. The first failure stops the test and brings a picture and the tree of everything that was on screen.
+@MainActor
+class AppTestCase: XCTestCase {
+    private(set) lazy var app = XCUIApplication()
+    /// How the words are set. A class that runs the tests of another one in another look overrides it.
+    var look: Look { .standard }
+    private var pictured: [String] = []
+    /// What the audits found. A walk goes on after a finding, so that one run names them all.
+    private var findings: [String] = []
+    /// What they said of things that stay as they are.
+    private var leftOut: [String] = []
+
+    /// An iPad starts on its side, where the sidebar is in view.
+    let isPad = UIDevice.current.userInterfaceIdiom == .pad
+    var isDark = false {
+        didSet { XCUIDevice.shared.appearance = isDark ? .dark : .light }
+    }
+
+    override func setUp() async throws {
+        XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
+        isDark = false
+        continueAfterFailure = false
+    }
+
+    override func tearDown() async throws {
+        // There is nothing left to stop, and code that can suspend can’t be stopped that way.
+        continueAfterFailure = true
+        if let run = testRun, run.failureCount > 0 {
+            // The failure stopped the test, so the screen is still the one it is about.
+            keep(XCTAttachment(data: picture, uniformTypeIdentifier: "public.jpeg"), as: "What was on screen")
+            keep(XCTAttachment(string: app.debugDescription), as: "Elements")
+        }
+        if isDark { isDark = false }
+        if !leftOut.isEmpty {
+            keep(XCTAttachment(string: leftOut.joined(separator: "\n")), as: "Left out of the audits")
+        }
+        if !findings.isEmpty { XCTFail("\(findings.count) findings\n" + findings.joined(separator: "\n")) }
+    }
+
+    /// The screen as a JPEG. Everything opens one, and it says which way up the device was held.
+    private var picture: Data { XCUIScreen.main.screenshot().image.jpegData(compressionQuality: 0.8) ?? Data() }
+
+    // MARK: The app
+
+    /// Starts the app anew. The library is in memory, so nothing is left of the start before.
+    func open(_ access: Access = .notAsked, gatesAreOpen: Bool = true, showsWelcome: Bool = false) {
+        app.launchEnvironment = ["OWN_LIBRARY": access.rawValue]
+        if gatesAreOpen {
+            // The numbers fit the sample photos. The real ones come from the gate files.
+            app.launchEnvironment["SAMPLE_GATES"] =
+                "strict:0.4 standard:1 relaxed:2 faces:0.1 onlyHere utility raw burst copies"
+        }
+        app.launchArguments =
+            ["-hasSeenWelcome", showsWelcome ? "NO" : "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+            + look.arguments
+        app.launch()
+    }
+
+    /// Goes to the first screen of a place: by its tab or from Home in the narrow layout, by the sidebar in the wide
+    /// one.
+    func go(to place: Place, file: StaticString = #filePath, line: UInt = #line) {
+        let tabs = app.tabBars.firstMatch
+        if tabs.exists {
+            tabs.descendants(matching: .any).matching(named(place.tab ?? "Home")).firstMatch.tap()
+            if place.tab == nil {
+                backToStart(of: .home, file, line)
+                tap(place.rawValue, file: file, line: line)
+            }
+        } else {
+            let show = app.buttons.matching(named("Show Sidebar")).firstMatch
+            if show.exists { show.tap() }
+            tap(place.rawValue, across: 0.1, file: file, line: line)
+        }
+        backToStart(of: place, file, line)
+    }
+
+    private func backToStart(of place: Place, _ file: StaticString, _ line: UInt) {
+        let bar = app.navigationBars.matching(named(place.title)).firstMatch
+        let button = app.navigationBars.buttons.matching(named("BackButton")).firstMatch
+        while !bar.exists, button.exists { button.tap() }
+        XCTAssertTrue(bar.comesUp(), missing(place.title), file: file, line: line)
+    }
+
+    func back(file: StaticString = #filePath, line: UInt = #line) { tap("BackButton", file: file, line: line) }
+
+    /// Turns the device and waits until the app has turned with it.
+    func turn(_ orientation: UIDeviceOrientation, file: StaticString = #filePath, line: UInt = #line) {
+        XCUIDevice.shared.orientation = orientation
+        XCTAssertTrue(
+            app.wait(for: \.isOnItsSide, toEqual: orientation.isLandscape, timeout: 10), "The app did not turn.",
+            file: file, line: line)
+    }
+
+    // MARK: What is on screen
+
+    /// Finds something by its name, also further down the page.
+    /// - Parameter seconds: how long it may take to come up, before the page is searched for it.
+    @discardableResult
+    func find(
+        _ name: String, within seconds: TimeInterval = 3, file: StaticString = #filePath, line: UInt = #line
+    ) -> XCUIElement {
+        guard let found = search(named(name), seconds, across: 0.7, for: { _ in true }) else {
+            XCTFail(missing(name), file: file, line: line)
+            return app
+        }
+        return found
+    }
+
+    /// Presses the first thing of this name that is in reach and not disabled.
+    /// - Parameter x: where a finger moves the page, from the leading edge.
+    func tap(
+        _ name: String, within seconds: TimeInterval = 3, across x: Double = 0.7, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let isEnabled = NSPredicate(format: "isEnabled == true")
+        let wanted = NSCompoundPredicate(andPredicateWithSubpredicates: [named(name), isEnabled])
+        guard let found = search(wanted, seconds, across: x, for: \.isHittable) else {
+            return XCTFail(missing(name), file: file, line: line)
+        }
+        found.tap()
+    }
+
+    func waitUntilGone(
+        _ name: String, within seconds: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let left = app.descendants(matching: .any).matching(named(name)).firstMatch
+        XCTAssertTrue(
+            !left.exists || left.waitForNonExistence(timeout: seconds), "“\(name)” is still on screen.", file: file,
+            line: line)
+    }
+
+    /// Presses a button of the question that is on screen.
+    func answer(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.alerts.buttons.matching(named(name)).firstMatch
+        XCTAssertTrue(button.comesUp(), missing(name), file: file, line: line)
+        button.tap()
+    }
+
+    /// Reads the statements of the final review down to their last line.
+    func readToTheEnd() {
+        let button = app.buttons.matching(named("Read on")).firstMatch
+        var taps = 0
+        while button.exists, taps < 60 {
+            button.tap()
+            taps += 1
+        }
+    }
+
+    /// Everything of this name: a button, a text, or a row whose name goes on with what else is on it.
+    func named(_ name: String) -> NSPredicate {
+        let names = look.isDoubled ? [name, "\(name) \(name)"] : [name]
+        return NSCompoundPredicate(
+            orPredicateWithSubpredicates: names.map {
+                NSPredicate(format: "identifier == %@ OR label == %@ OR label BEGINSWITH %@", $0, $0, $0 + ",")
+            })
+    }
+
+    private func search(
+        _ name: NSPredicate, _ seconds: TimeInterval, across x: Double, for isRight: (XCUIElement) -> Bool
+    ) -> XCUIElement? {
+        let all = app.descendants(matching: .any).matching(name)
+        let first = all.firstMatch
+        func found() -> XCUIElement? {
+            isRight(first) ? first : all.allElementsBoundByIndex.dropFirst().first(where: isRight)
+        }
+        // Something that is there but out of reach does not come nearer by waiting.
+        if first.comesUp(within: seconds), let found = found() { return found }
+        // Down to the end of the page, and then up to its start.
+        for way in [1.0, -1.0] {
+            var before = content
+            for _ in 0..<40 {
+                scroll(way, across: x)
+                if first.exists, let found = found() { return found }
+                let now = content
+                if now == before { break }
+                before = now
+            }
+        }
+        return nil
+    }
+
+    /// Moves the page by less than a screen. The finger rests before it leaves, so the page stops with it.
+    private func scroll(_ way: Double, across x: Double) {
+        // From about the middle, because in large text the actions at the foot take up much of the screen.
+        let ends = [0.55, 0.15].map {
+            app.coordinate(withNormalizedOffset: CGVector(dx: look.isMirrored ? 1 - x : x, dy: $0))
+        }
+        (way > 0 ? ends[0] : ends[1]).press(
+            forDuration: 0.05, thenDragTo: way > 0 ? ends[1] : ends[0], withVelocity: .default,
+            thenHoldForDuration: 0.1)
+    }
+
+    private var content: NSDictionary? { try? app.snapshot().dictionaryRepresentation as NSDictionary }
+
+    /// The names of everything on screen, so that a failure says in the log what there was instead.
+    private func missing(_ name: String) -> String {
+        let names = (try? app.snapshot())?.all.map(\.label).filter { !$0.isEmpty } ?? []
+        return "“\(name)” can’t be found or pressed. There is: \(names.formatted(.list(type: .and, width: .narrow)))"
+    }
+
+    // MARK: What is kept and noted
+
+    /// Keeps a picture of the screen for a person to look at. The names sort in the order of use.
+    func keep(_ screen: String) {
+        if pictured.last != screen { pictured.append(screen) }
+        let name = String(format: "%02d %@", pictured.count, screen) + (isDark ? ", dark" : "")
+        keep(XCTAttachment(data: picture, uniformTypeIdentifier: "public.jpeg"), as: name)
+    }
+
+    private func keep(_ attachment: XCTAttachment, as name: String) {
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// Turns the colors around and waits until the screen stands still in the new ones.
+    func changeColors() {
+        let before = picture
+        isDark.toggle()
+        var last = before
+        for _ in 0..<10 {
+            let now = picture
+            if now != before, now == last { return }
+            last = now
+        }
+    }
+
+    /// Notes what an accessibility audit has to say about this screen.
+    func audit(_ types: XCUIAccessibilityAuditType, of screen: String) {
+        // The line about the last tap goes by itself, and an audit takes longer than it stays.
+        waitUntilGone("message", within: 30)
+        lazy var bars = (try? app.snapshot())?.all.filter { [.navigationBar, .tabBar].contains($0.elementType) } ?? []
+        do {
+            try app.performAccessibilityAudit(for: types) { issue in
+                if self.isLeftOut(issue, bars: { bars.map(\.frame) }) {
+                    self.leftOut.append(self.line(issue.detailedDescription, on: screen))
+                } else {
+                    let element = issue.element.map { "“\($0.label)” at \($0.frame.integral)" } ?? "the screen"
+                    self.note("\(issue.compactDescription) for \(element). \(issue.detailedDescription)", on: screen)
+                }
+                return true
+            }
+        } catch {
+            note("The audit did not run: \(error)", on: screen)
+        }
+    }
+
+    /// What an audit may say without failing the test. It stays in the result, for a person to read.
+    private func isLeftOut(_ issue: XCUIAccessibilityAuditIssue, bars: () -> [CGRect]) -> Bool {
+        func isInBar() -> Bool {
+            guard let frame = issue.element?.frame else { return false }
+            return bars().contains { $0.contains(frame) }
+        }
+        switch issue.auditType {
+        case .contrast:
+            // The colors of iOS itself. In light it draws small gray words at about 3.4 to 1 and the words on its
+            // bordered buttons at about 2.9 to 1, and an audit asks for 4.5 to 1. "Nearly passed" is above 3 to 1.
+            return issue.compactDescription == "Contrast nearly passed" || issue.element?.elementType == .button
+        case .elementDetection:
+            // The words in a photo, and those beside the card of a month, which the card says itself.
+            return true
+        case .dynamicType:
+            // iOS keeps the words in its bars small, and shows them large while a finger rests on them.
+            return isInBar()
+        case .textClipped:
+            // iOS gives a title one line, and some titles are too long for it with every word twice.
+            return look.isDoubled && isInBar()
+        default:
+            return false
+        }
+    }
+
+    func note(_ finding: String, on screen: String) { findings.append(line(finding, on: screen)) }
+
+    private func line(_ said: String, on screen: String) -> String { "\(screen)\(isDark ? ", dark" : ""): \(said)" }
+}
+
+/// How the words are set in a run.
+struct Look {
+    var arguments: [String] = []
+    /// iOS shows every word that comes from the string catalog twice.
+    var isDoubled = false
+    /// From right to left.
+    var isMirrored = false
+
+    static let standard = Look()
+    static let largestText = Look(
+        arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    static let doubledAndMirrored = Look(
+        arguments: [
+            "-NSDoubleLocalizedStrings", "YES", "-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection",
+            "YES",
+        ],
+        isDoubled: true, isMirrored: true)
+}
+
+/// What the app may see of the user’s own library, as its environment names it. Without any, it shows the sample tour.
+enum Access: String {
+    case notAsked, declined, limited, full
+}
+
+/// A place in the app. The raw value is the identifier of the ways into it.
+enum Place: String {
+    case home, similar, months, videos, screenRecordings, screenshots, livePhotos, utility, copies, queue, settings
+
+    var title: String {
+        switch self {
+        case .home: "Home"
+        case .similar: "Similar photos"
+        case .months: "Months"
+        case .videos: "Videos"
+        case .screenRecordings: "Screen recordings"
+        case .screenshots: "Screenshots"
+        case .livePhotos: "Live Photos"
+        case .utility: "Utility images"
+        case .copies: "Smaller copies"
+        case .queue: "Delete queue"
+        case .settings: "Settings"
+        }
+    }
+
+    /// The name on its tab. The narrow layout has four.
+    var tab: String? {
+        switch self {
+        case .home, .months: title
+        case .similar: "Similar"
+        case .queue: "Queue"
+        default: nil
+        }
+    }
+}
+
+extension XCUIElement {
+    var isOnItsSide: Bool { frame.width > frame.height }
+
+    /// Whether it is there or comes up in time. A wait lets a second pass before its first look, so it comes second.
+    func comesUp(within seconds: TimeInterval = 10) -> Bool { exists || waitForExistence(timeout: seconds) }
+}
+
+extension XCUIElementSnapshot {
+    /// This element and everything in it.
+    var all: [any XCUIElementSnapshot] { [self] + children.flatMap(\.all) }
+}
