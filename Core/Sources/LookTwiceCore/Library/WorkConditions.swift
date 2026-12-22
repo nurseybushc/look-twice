@@ -2,7 +2,7 @@
 /// when the app leaves the foreground.
 public protocol WorkConditions: Sendable {
     var allowsWork: Bool { get }
-    /// The current value, then every change.
+    /// The current value, then every change. It never ends by itself.
     func updates() -> AsyncStream<Bool>
 }
 
@@ -15,11 +15,11 @@ extension WorkConditions {
     }
 }
 
-/// Work may always run. For tests.
+/// Work may always run, as in the sample tour.
 public struct AlwaysAllowed: WorkConditions {
     public init() {}
     public var allowsWork: Bool { true }
     public func updates() -> AsyncStream<Bool> {
-        AsyncStream { $0.yield(true); $0.finish() }
+        AsyncStream { $0.yield(true) }
     }
 }

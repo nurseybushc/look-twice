@@ -214,9 +214,7 @@ public actor CopyMaker {
                 }
                 group.addTask { [conditions] in
                     for await allowed in conditions.updates() where !allowed { return false }
-                    // Nothing more to wait for, so leave the outcome to the export.
-                    try await Task.sleep(for: .seconds(100_000_000))
-                    return false
+                    throw CancellationError()
                 }
                 defer { group.cancelAll() }
                 return try await group.next() ?? false
