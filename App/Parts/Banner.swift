@@ -10,7 +10,7 @@ struct Banner<Buttons: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Reflow(alignment: .firstTextBaseline, spacing: 10) {
                 Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(.headline)

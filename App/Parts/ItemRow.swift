@@ -1,38 +1,49 @@
 import LookTwiceCore
 import SwiftUI
 
-/// One item in a list, by its size. A tap opens it, and the buttons decide about it.
+/// One item in a list, by its size, with the buttons that decide about it.
 struct ItemRow: View {
     let row: AssetRow
     let source: DecisionSource
-    @Environment(Navigator.self) private var navigator
 
     var body: some View {
         Reflow(spacing: 12) {
-            NavigationLink(value: Step.item(row.id, source)) {
-                Reflow(spacing: 12) {
-                    ItemPicture(item: row.id)
-                        .frame(width: 72, height: 72)
-                        .clipShape(.rect(cornerRadius: 10))
-                    VStack(alignment: .leading, spacing: 3) {
-                        SizeText(size: row.size)
-                        Text(row.media == .video ? "\(row.dayText) · \(row.durationText)" : row.dayText)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        ItemMarks(row: row)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .contentShape(.rect)
-            }
-            // The arrow would stand between the item and its button.
-            .navigationLinkIndicatorVisibility(.hidden)
-            .item(row, from: source, saying: row.size.spoken) { navigator.open(.item(row.id, source)) }
+            ItemLink(row: row, source: source) { ItemMarks(row: row) }
             VStack(alignment: .leading, spacing: 8) { DecisionButton(row: row, source: source) }
                 .labelStyle(.titleOnly)
                 .buttonStyle(.roomy)
         }
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+    }
+}
+
+/// The part of a row that says what an item is. A tap opens it.
+struct ItemLink<Marks: View>: View {
+    let row: AssetRow
+    let source: DecisionSource
+    @ViewBuilder let marks: Marks
+    @Environment(Navigator.self) private var navigator
+
+    var body: some View {
+        NavigationLink(value: Step.item(row.id, source)) {
+            Reflow(spacing: 12) {
+                ItemPicture(item: row.id)
+                    .frame(width: 72, height: 72)
+                    .clipShape(.rect(cornerRadius: 10))
+                VStack(alignment: .leading, spacing: 3) {
+                    SizeText(size: row.size)
+                    Text(row.media == .video ? "\(row.dayText) · \(row.durationText)" : row.dayText)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    marks
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .contentShape(.rect)
+        }
+        // The arrow would stand between the item and its button.
+        .navigationLinkIndicatorVisibility(.hidden)
+        .item(row, from: source, saying: row.size.spoken) { navigator.open(.item(row.id, source)) }
     }
 }
 
@@ -50,6 +61,7 @@ struct SizeText: View {
 
 /// Side by side, or one above the other when the text is large.
 struct Reflow<Content: View>: View {
+    var alignment = VerticalAlignment.center
     var spacing = 8.0
     @ViewBuilder let content: Content
     @Environment(\.dynamicTypeSize) private var textSize
@@ -58,7 +70,7 @@ struct Reflow<Content: View>: View {
         if textSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: spacing) { content }
         } else {
-            HStack(spacing: spacing) { content }
+            HStack(alignment: alignment, spacing: spacing) { content }
         }
     }
 }

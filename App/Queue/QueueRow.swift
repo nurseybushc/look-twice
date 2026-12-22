@@ -13,7 +13,7 @@ struct QueueRow: View {
             VStack(alignment: .leading, spacing: 8) {
                 Reflow(spacing: 8) {
                     if isOffered { InBatch(decision: decision, name: row.spokenName) }
-                    ItemLink(row: row, decision: decision)
+                    QueuedItem(row: row, decision: decision)
                     if session.locks(on: row).isEmpty { KeepButton(item: row.id) }
                 }
                 // Below the picture, and not below the tick.
@@ -38,7 +38,7 @@ struct StaleRow: View {
             let isLast = reason == .lastOfGroup
                 && group?.members.allSatisfy { session.queue.decisions[$0] != nil } == true
             VStack(alignment: .leading, spacing: 10) {
-                ItemLink(row: row, decision: decision)
+                QueuedItem(row: row, decision: decision)
                 if reason == .lastOfGroup, !isLast {
                     Text("It was held back as the last one of its group. You can decide again now.")
                 } else {
@@ -87,43 +87,20 @@ private struct InBatch: View {
     }
 }
 
-/// The item itself. A tap opens it.
-private struct ItemLink: View {
+/// The item itself, with the files a delete of a RAW photo takes along.
+private struct QueuedItem: View {
     let row: AssetRow
     let decision: Decision
     @Environment(Session.self) private var session
-    @Environment(Navigator.self) private var navigator
 
     var body: some View {
-        NavigationLink(value: Step.item(row.id, decision.source)) {
-            HStack(spacing: 12) {
-                ItemPicture(item: row.id).frame(width: 72, height: 72).clipShape(.rect(cornerRadius: 10))
-                VStack(alignment: .leading, spacing: 3) {
-                    SizeText(size: row.size)
-                    FlowLayout(spacing: 6) {
-                        Text(row.dayText)
-                        if row.media == .video { Text(row.durationText) }
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    marks
-                    if let files { Text(files).font(.footnote) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .contentShape(.rect)
+        let marks = Mark.besidesQueued(for: row, in: session)
+        ItemLink(row: row, source: decision.source) {
+            if !marks.isEmpty { FlowLayout(spacing: 4) { ForEach(marks, id: \.symbol) { $0 } } }
+            if row.state.isRAW, let files = session.filesInRAW[row.id] { Text(files.formatted()).font(.footnote) }
         }
-        .navigationLinkIndicatorVisibility(.hidden)
-        .item(row, from: decision.source, saying: row.size.spoken) { navigator.open(.item(row.id, decision.source)) }
         .task(id: row.id) { await session.readFiles(inRAW: row) }
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-    }
-
-    private var files: String? { row.state.isRAW ? session.filesInRAW[row.id]?.formatted() : nil }
-
-    @ViewBuilder private var marks: some View {
-        let marks = Mark.besidesQueued(for: row, in: session)
-        if !marks.isEmpty { FlowLayout(spacing: 4) { ForEach(marks, id: \.symbol) { $0 } } }
     }
 }
 
