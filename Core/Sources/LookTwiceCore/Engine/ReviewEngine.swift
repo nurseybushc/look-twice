@@ -176,6 +176,9 @@ public actor ReviewEngine {
         }
     }
 
+    /// What Photos reports about an item right now, for a screen that names the files in it.
+    public func item(_ id: ItemID) -> LibraryItem? { library.items([id])[id] }
+
     /// Reads a file's length on the user's request. Never downloads.
     public func measure(_ item: ItemID) async throws(ItemFileError) {
         let rows = index.state.value.rows

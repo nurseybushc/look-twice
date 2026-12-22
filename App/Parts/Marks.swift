@@ -20,6 +20,8 @@ struct Mark: View {
         .padding(.vertical, 4)
         .background(Color(.systemBackground), in: .capsule)
         .overlay { Capsule().strokeBorder(Color(.separator)) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(name))
     }
 }
 
@@ -28,16 +30,27 @@ extension Mark {
     static var queued: Mark { Mark(name: "In queue", symbol: "trash.fill", tint: .red) }
     static var needsLook: Mark { Mark(name: "Needs another look", symbol: "exclamationmark.triangle.fill", tint: .orange) }
     static var locked: Mark { Mark(name: "Locked", symbol: "lock.fill") }
+    /// The still and its video are one item, so they go together.
+    static var live: Mark { Mark(name: "With its video", symbol: "livephoto") }
     static func protected(_ protection: Protection) -> Mark { Mark(name: protection.name, symbol: protection.symbol) }
+    /// Deleting a RAW photo removes every file in it, so its mark names them.
+    static func raw(_ files: [String]) -> Mark {
+        files.isEmpty ? protected(.raw) : Mark(name: "RAW: \(files.formatted())", symbol: Protection.raw.symbol)
+    }
 }
 
 extension Mark {
-    /// Where one item stands: queued, waiting for another look or locked first, then what protects it.
+    /// Where one item stands: queued, waiting for another look or locked first, then what protects it and
+    /// what a delete takes along.
     static func all(for row: AssetRow, in session: Session) -> [Mark] {
         var marks: [Mark] = []
         if let decision = session.queue.decisions[row.id] { marks.append(decision.stale == nil ? .queued : .needsLook) }
         if !session.locks(on: row).isEmpty { marks.append(.locked) }
-        return marks + row.state.protections.sorted().map(Mark.protected)
+        for protection in row.state.protections.sorted() {
+            marks.append(protection == .raw ? .raw(session.filesInRAW[row.id] ?? []) : .protected(protection))
+        }
+        if row.traits.contains(.live) { marks.append(.live) }
+        return marks
     }
 }
 
@@ -49,6 +62,7 @@ struct ItemMarks: View {
         let marks = Mark.all(for: row, in: session)
         if !marks.isEmpty {
             FlowLayout(spacing: 4) { ForEach(marks, id: \.symbol) { $0 } }
+                .task(id: row.id) { await session.readFiles(inRAW: row) }
         }
     }
 }

@@ -56,6 +56,8 @@ private struct ItemAccess: ViewModifier {
     }
 
     private var value: String {
-        (Mark.all(for: row, in: session).map { String(localized: $0.name) } + [more].compactMap { $0 }).formatted(.list(type: .and, width: .narrow))
+        let marks = Mark.all(for: row, in: session).map { String(localized: $0.name) }
+        let length = row.media == .video ? row.spokenDuration : nil
+        return (marks + [length, more].compactMap(\.self)).formatted(.list(type: .and, width: .narrow))
     }
 }

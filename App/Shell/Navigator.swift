@@ -35,6 +35,8 @@ final class Navigator {
     private var steps: [Place: [Step]] = [:]
     /// The place on top of Home in the narrow layout. It stays there while another tab is on screen.
     private var onHome: Place?
+    /// The height of each action bar on screen.
+    var bars: [UUID: Double] = [:]
 
     func go(to place: Place, _ steps: [Step] = []) {
         self.place = place

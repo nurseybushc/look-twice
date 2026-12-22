@@ -5,6 +5,7 @@ import SwiftUI
 struct MessageLine: View {
     let message: Message
     let dismiss: () -> Void
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -20,8 +21,8 @@ struct MessageLine: View {
         .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color(.separator)) }
         .frame(maxWidth: 560)
         .padding(.horizontal)
-        // Clear of the tab bar.
-        .padding(.bottom, 64)
+        // Clear of the tab bar and of the screen's own actions.
+        .padding(.bottom, 64 + (navigator.bars.values.max() ?? 0))
         .task {
             try? await Task.sleep(for: .seconds(6))
             if !Task.isCancelled { dismiss() }

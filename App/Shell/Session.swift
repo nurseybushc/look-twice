@@ -18,6 +18,8 @@ final class Session {
     private(set) var status = EngineStatus() { didSet { refresh() } }
     private(set) var copying: CopyProgress?
     private(set) var overview = Overview()
+    /// The names of the files in each RAW photo shown so far. The index keeps no names.
+    private(set) var filesInRAW: [ItemID: [String]] = [:]
 
     /// What the last tap did besides the obvious, or why it did nothing.
     var message: Message?
@@ -77,6 +79,11 @@ final class Session {
             }
             self?.refreshing = nil
         }
+    }
+
+    func readFiles(inRAW row: AssetRow) async {
+        guard row.state.isRAW, filesInRAW[row.id] == nil else { return }
+        filesInRAW[row.id] = await engine.item(row.id)?.files.compactMap(\.name)
     }
 
     // MARK: What this build offers
