@@ -12,10 +12,12 @@ struct DecisionButton: View {
     @Environment(Session.self) private var session
 
     var body: some View {
-        if session.isQueued(row.id) {
+        let locks = session.locks(on: row)
+        // An item in an open request may be gone already, so it can't be kept.
+        if session.isQueued(row.id), !locks.contains(.unresolvedAttempt) {
             Button("Keep", systemImage: "arrow.uturn.backward") { Task { await session.keep(row.id) } }
                 .keyboardShortcut(hasKeys ? .keep : nil)
-        } else if session.locks(on: row).isEmpty {
+        } else if locks.isEmpty {
             Button("Delete", systemImage: "trash", role: .destructive) {
                 Task { await session.delete(row.id, from: source) }
             }
@@ -46,7 +48,7 @@ private struct ItemAccess: ViewModifier {
             .accessibilityValue(value)
             .accessibilityInputLabels([Text(row.spokenName), Text(row.typeName)])
             .accessibilityActions {
-                if session.queue.decisions[row.id] != nil {
+                if session.queue.decisions[row.id] != nil, !session.locks(on: row).contains(.unresolvedAttempt) {
                     Button("Keep") { Task { await session.keep(row.id) } }
                 }
                 if !session.isQueued(row.id), session.locks(on: row).isEmpty {
