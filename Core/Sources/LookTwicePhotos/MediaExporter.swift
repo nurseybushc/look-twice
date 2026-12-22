@@ -57,10 +57,10 @@ public struct MediaExporter: CopyExporter {
         do {
             video = try await asset.video(.current) { progress(.downloading($0)) }
         } catch {
+            if ItemFileError(error) == .noSpace { throw error }
             // The headers name no error for a video that could not be downloaded. But the video is still only in iCloud
             // then, and a request that may not download says so.
-            if ItemFileError(error) != .noSpace { _ = try await asset.video(.current) }
-            throw error
+            video = try await asset.video(.current)
         }
         // Without facts about the original its copy could not be checked, so there is no point in making one.
         guard let facts = try? await MediaFacts(of: video.asset) else { throw ItemFileError.unreadable }

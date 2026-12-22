@@ -12,7 +12,7 @@ final class PhotosRequest<Answer: Sendable>: Sendable {
     private struct State {
         var waiting: CheckedContinuation<Answer, any Error>?
         var number: Int32?
-        var isCancelled = false
+        var hasFailed = false
     }
 
     private let state = Mutex(State())
@@ -31,7 +31,7 @@ final class PhotosRequest<Answer: Sendable>: Sendable {
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { request.start(send, for: $0) }
         } onCancel: {
-            request.stop()
+            request.finish(.failure(CancellationError()))
         }
     }
 
@@ -41,32 +41,26 @@ final class PhotosRequest<Answer: Sendable>: Sendable {
     ) {
         let isCancelled = state.withLock { state in
             state.waiting = waiting
-            return state.isCancelled
+            return state.hasFailed
         }
         if isCancelled { return finish(.failure(CancellationError())) }
         let number = send { self.finish($0) }
-        let wasCancelledMeanwhile = state.withLock { state in
+        let hasFailed = state.withLock { state in
             state.number = number
-            return state.isCancelled
+            return state.hasFailed
         }
-        if wasCancelledMeanwhile { cancel(number) }
+        if hasFailed { cancel(number) }
     }
 
+    /// A failure need not come from Photos. When a piece of a file finds no room here, the rest of it is still being
+    /// read, or even downloaded, so a request that failed is cancelled.
     private func finish(_ answer: Result<Answer, any Error>) {
-        let waiting = state.withLock { state in
-            defer { state.waiting = nil }
-            return state.waiting
-        }
-        waiting?.resume(with: answer)
-    }
-
-    private func stop() {
-        let number = state.withLock { state in
-            state.isCancelled = true
-            return state.number
+        let (waiting, number) = state.withLock { state in
+            if case .failure = answer { state.hasFailed = true }
+            return (state.waiting.take(), state.hasFailed ? state.number.take() : nil)
         }
         if let number { cancel(number) }
-        finish(.failure(CancellationError()))
+        waiting?.resume(with: answer)
     }
 }
 

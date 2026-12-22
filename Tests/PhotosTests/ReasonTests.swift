@@ -1,6 +1,7 @@
 import AVFoundation
 import LookTwiceCore
 import Photos
+import Synchronization
 import Testing
 
 @testable import LookTwice
@@ -31,6 +32,37 @@ import Testing
         #expect(ItemFileError([PHImageResultIsInCloudKey: true, PHImageErrorKey: full]) == .noSpace)
         #expect(ItemFileError([PHImageErrorKey: other]) == .failed(other.localizedDescription))
         #expect(ItemFileError([:]) == .unavailable)
+    }
+
+    /// A piece of a file finds no room here. Photos does not know that, and would go on to download the rest.
+    @Test(arguments: [true, false])
+    func aRequestWhoseAnswerCannotBeTakenIsCancelled(isAnsweredLate: Bool) async {
+        let cancelled = Mutex<[Int32]>([])
+        await #expect(throws: ItemFileError.noSpace) {
+            try await PhotosRequest<Void>.answer { number in
+                cancelled.withLock { $0.append(number) }
+            } to: { answer in
+                let fail = { @Sendable in answer(.failure(ItemFileError.noSpace)) }
+                if isAnsweredLate { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: fail) } else { fail() }
+                return 7
+            }
+        }
+        #expect(cancelled.withLock { $0 } == [7])
+    }
+
+    /// The task can end before Photos has said which number its request has.
+    @Test func aRequestIsCancelledWithItsTask() async {
+        let cancelled = Mutex<[Int32]>([])
+        let request = Task {
+            try await PhotosRequest<Void>.answer { number in
+                cancelled.withLock { $0.append(number) }
+            } to: { _ in
+                withUnsafeCurrentTask { $0?.cancel() }
+                return 7
+            }
+        }
+        await #expect(throws: CancellationError.self) { try await request.value }
+        #expect(cancelled.withLock { $0 } == [7])
     }
 
     /// Photos may have saved the copy just before it went out of view.
