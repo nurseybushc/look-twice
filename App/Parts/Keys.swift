@@ -28,6 +28,12 @@ extension KeyboardShortcut {
     static let queueOriginal = KeyboardShortcut(.delete)
     static let keepBoth = KeyboardShortcut("k")
 
+    static let settings = KeyboardShortcut(",")
+    /// Command-1 for the first place of the app, and so on. The tenth has Command-0.
+    static func place(_ number: Int) -> KeyboardShortcut {
+        KeyboardShortcut(KeyEquivalent(Character("\(number % 10)")))
+    }
+
     static let review = KeyboardShortcut(.return)
     /// Not plain Return: nobody should confirm a delete by leaning on a key.
     static let confirm = KeyboardShortcut(.return, modifiers: [.command, .shift])

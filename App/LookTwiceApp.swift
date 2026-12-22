@@ -27,6 +27,7 @@ struct LookTwiceApp: App {
                     Task { if isActive { await model.enterForeground() } else { await model.leaveForeground() } }
                 }
         }
+        .commands { PlaceCommands(model: model) }
     }
 }
 
