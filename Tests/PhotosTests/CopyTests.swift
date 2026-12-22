@@ -14,6 +14,7 @@ extension OnFixtures {
         /// What a copy is made of. Each has something that not every other one has, and that a copy must keep.
         enum Subject: String, CaseIterable, CustomTestStringConvertible {
             case livePhoto = "Live Photo"
+            case livePhotoWithDepth = "Live Photo with depth"
             case video
             case hdr = "HDR video"
             case fast = "video with more than 30 frames a second"
@@ -24,10 +25,13 @@ extension OnFixtures {
             var testDescription: String { rawValue }
 
             func isOne(_ item: LibraryItem) async -> Bool {
-                guard item.media == .video else { return self == .livePhoto && item.isLive }
+                guard item.media == .video else {
+                    guard item.isLive else { return false }
+                    return self == (item.traits.contains(.depth) ? .livePhotoWithDepth : .livePhoto)
+                }
                 let facts = try? await MediaExporter().facts(of: item.id)
                 return switch self {
-                case .livePhoto: false
+                case .livePhoto, .livePhotoWithDepth: false
                 case .video:
                     facts?.dynamicRange == .standard && (facts?.frameRate ?? 99) < 31 && !item.isEdited
                 case .hdr: facts.map { $0.dynamicRange != .standard } ?? false

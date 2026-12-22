@@ -31,6 +31,7 @@ The rest no program can make. Each round of deletes takes one of a kind away, so
 | --- | --- |
 | Screenshot | Take it with the buttons of the device |
 | Live Photo, portrait photo, HDR photo | Take it with the camera |
+| Live Photo with depth | On an iPhone 15 or later, take one of a person or a pet while the *f* button shows. The report on copies says in the row “HDR photo, depth” whether it has any |
 | Burst | Hold the shutter for ten photos. Make four, two for each round, and pick no favorites in them |
 | Edited photo, edited video | Edit one of the others in Photos: a filter, and a video cut shorter |
 | RAW photo | `fixture-raw.dng`, and ProRAW from an iPhone Pro |
