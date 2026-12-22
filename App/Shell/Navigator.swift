@@ -1,0 +1,137 @@
+import LookTwiceCore
+import SwiftUI
+
+/// An entry of the sidebar. The narrow layout has a tab for four of them and reaches the rest from Home.
+enum Place: String, Hashable, CaseIterable {
+    case home, similar, months
+    case videos, screenRecordings, screenshots, livePhotos, utility
+    case copies, queue, settings
+
+    static let tabs: [Place] = [.home, .similar, .months, .queue]
+    static let lists: [Place] = [.videos, .screenRecordings, .screenshots, .livePhotos, .utility]
+}
+
+/// A screen that opens on top of another. `NavigationLink(value:)` takes one in either layout.
+enum Step: Hashable {
+    /// Opens on top of Home in the narrow layout, and in the sidebar’s place in the wide one.
+    case place(Place)
+    case group(PhotoGroup.ID)
+    /// Two photos of one group, side by side.
+    case compare(PhotoGroup.ID, ItemID, ItemID)
+    /// One item by itself, with the list it was opened from.
+    case item(ItemID, DecisionSource)
+    case month(YearMonth)
+    /// A copy that passed both checks, beside its original.
+    case copyCompare(ItemID)
+    /// How much of the library was compared, and what was left out.
+    case coverage
+}
+
+/// Where the user is. Both layouts read it, so resizing a window keeps the user's place.
+@Observable
+final class Navigator {
+    private(set) var place = Place.home
+    /// How deep the user is in each place.
+    private var steps: [Place: [Step]] = [:]
+    /// The place on top of Home in the narrow layout. It stays there while another tab is on screen.
+    private var onHome: Place?
+
+    func go(to place: Place, _ steps: [Step] = []) {
+        self.place = place
+        self.steps[place] = steps
+        if !Place.tabs.contains(place) { onHome = place }
+        if place == .home { onHome = nil }
+    }
+
+    func open(_ step: Step) {
+        if case .place(let place) = step { go(to: place) } else { steps[place, default: []].append(step) }
+    }
+
+    /// Leaves the screen on top, when what it showed is gone.
+    func back() { _ = steps[place]?.popLast() }
+
+    // MARK: The wide layout
+
+    /// The place chosen in the sidebar. Choosing the present one again goes back to its start.
+    var chosen: Place? {
+        get { place }
+        set { if let newValue { go(to: newValue, newValue == place ? [] : steps[newValue] ?? []) } }
+    }
+
+    var path: [Step] {
+        get { steps[place] ?? [] }
+        set {
+            if case .place(let place) = newValue.last { go(to: place) } else { steps[place] = newValue }
+        }
+    }
+
+    // MARK: The narrow layout
+
+    var tab: Place {
+        get { Place.tabs.contains(place) ? place : .home }
+        set { place = newValue == .home ? onHome ?? .home : newValue }
+    }
+
+    /// The stack of one tab. Home's can start with another place.
+    subscript(pathOf tab: Place) -> [Step] {
+        get {
+            guard tab == .home, let onHome else { return steps[tab] ?? [] }
+            return [.place(onHome)] + (steps[onHome] ?? [])
+        }
+        set {
+            guard tab == .home else { return steps[tab] = newValue }
+            let wasOnScreen = self.tab == .home
+            if case .place(let place) = newValue.first {
+                onHome = place
+                steps[place] = Array(newValue.dropFirst())
+            } else {
+                onHome = nil
+                steps[.home] = newValue
+            }
+            if wasOnScreen { place = onHome ?? .home }
+        }
+    }
+}
+
+extension Place {
+    var name: LocalizedStringResource {
+        switch self {
+        case .home: "Home"
+        case .similar: "Similar photos"
+        case .months: "Months"
+        case .videos: "Videos"
+        case .screenRecordings: "Screen recordings"
+        case .screenshots: "Screenshots"
+        case .livePhotos: "Live Photos"
+        case .utility: "Utility images"
+        case .copies: "Smaller copies"
+        case .queue: "Delete queue"
+        case .settings: "Settings"
+        }
+    }
+
+    /// The name on a tab, where there is less room.
+    var shortName: LocalizedStringResource {
+        switch self {
+        case .similar: "Similar"
+        case .queue: "Queue"
+        default: name
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .home: "house"
+        case .similar: "square.on.square"
+        case .months: "calendar"
+        case .videos: "video"
+        case .screenRecordings: "record.circle"
+        case .screenshots: "camera.viewfinder"
+        case .livePhotos: "livephoto"
+        case .utility: "doc.text.image"
+        case .copies: "arrow.down.right.and.arrow.up.left"
+        case .queue: "tray.full"
+        case .settings: "gearshape"
+        }
+    }
+}
