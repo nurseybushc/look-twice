@@ -28,7 +28,7 @@ struct CopiesUnderWay: View {
                 // Nothing pauses a copy of a sample.
                 if !session.isSample {
                     Text(
-                        "Work pauses when you lock this device or leave the app, in Low Power Mode and when the device gets hot. A copy that was cut short starts again from the beginning."
+                        "The screen stays on while a copy is written. Work pauses when you lock this device or leave the app, in Low Power Mode and when the device gets hot. A copy that was cut short starts again from the beginning."
                     )
                 }
             }
@@ -83,7 +83,7 @@ nonisolated extension CopyProgress.Step {
     }
 
     /// Until the file is on its way to Photos.
-    fileprivate var canStop: Bool {
+    var canStop: Bool {
         switch self {
         case .preparing, .downloading, .exporting, .checking: true
         case .saving, .verifying: false

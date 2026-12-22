@@ -7,6 +7,7 @@ struct LaunchView: View {
     var body: some View {
         // Outside of what it replaces: losing access takes the session on screen away in the same moment.
         screen.onChange(of: model.access) { Task { await model.accessChanged() } }
+            .staysAwake(for: model.library)
     }
 
     @ViewBuilder private var screen: some View {

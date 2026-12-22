@@ -83,6 +83,27 @@ import Testing
         try await desk.until { window.reachesRow }
         #expect(ContinuousClock.now - start >= Taps.pause)
     }
+
+    // MARK: The idle timer
+
+    /// Also while the user looks at the sample photos. On a Mac that is hot the copy would be paused.
+    @Test(.enabled { await !PauseLine.isPaused })
+    func theScreenStaysOnWhileACopyOfTheUsersOwnIsWritten() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        let window = try await CopyWindow(LaunchView(), on: desk)
+        defer { window.close() }
+        func isOn() -> Bool { UIApplication.shared.isIdleTimerDisabled }
+        try await window.untilDrawn()
+        #expect(!isOn())
+        try await desk.startCopy(of: "a")
+        try await desk.until { isOn() }
+        await desk.model.tour(true)
+        for _ in 0..<5 { try await window.untilDrawn() }
+        #expect(isOn())
+
+        desk.runner.cancel()
+        try await desk.until { !isOn() }
+    }
 }
 
 /// A screen in a window of its own.

@@ -4,7 +4,7 @@ import Testing
 @testable import LookTwice
 @testable import LookTwiceCore
 
-/// What is said before a copy is made, and once it is done.
+/// What is said before a copy is made, while it is, and once it is done.
 @Suite(.timeLimit(.minutes(5))) struct CopyJobTests {
     @Test(arguments: [true, false, nil])
     func whoSharesALibraryIsToldWhereTheCopyGoes(answer: Bool?) async throws {
@@ -13,6 +13,29 @@ import Testing
         try await desk.until { desk.session.status.app.sharesLibrary == answer }
         let lines = CopyFact.all(in: desk.session).map { String(localized: $0.line) }
         #expect(lines.contains { $0.contains("Personal Library") } == (answer == true))
+    }
+
+    // MARK: While it is made
+
+    /// The device would lock itself, and that ends the export. A save can wait for Photos for as long as it likes.
+    @Test func theScreenStaysOnOnlyWhileAFileIsWritten() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        #expect(!desk.session.isWritingCopy(isPaused: false))
+        _ = try await desk.copy("a")
+        let record = try #require(desk.session.engine.copies.records.first)
+        let steps: [(CopyProgress.Step, isWriting: Bool)] = [
+            (.preparing, true), (.downloading(0.5), true), (.exporting(0.5), true), (.checking, true),
+            (.saving, false), (.verifying, false),
+        ]
+        for (step, isWriting) in steps {
+            desk.session.engine.copies.progress.send(CopyProgress(record, step))
+            try await desk.until { desk.session.copying?.step == step }
+            #expect(desk.session.isWritingCopy(isPaused: false) == isWriting, "\(step)")
+            #expect(!desk.session.isWritingCopy(isPaused: true), "\(step)")
+        }
+        desk.session.engine.copies.progress.send(nil)
+        try await desk.until { desk.session.copying == nil }
+        #expect(!desk.session.isWritingCopy(isPaused: false))
     }
 
     // MARK: Once it is done
