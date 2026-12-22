@@ -89,7 +89,7 @@ struct NeedsFullAccess: View {
             title: "Your whole library is needed", symbol: "lock",
             lines: [
                 CopyRefusal.needsFullAccess.line,
-                "To change that, open the Settings app, tap Photos and choose Full Access.",
+                "To change that, open the Settings app, go to Apps, Look Twice, Photos, and choose Full Access.",
             ]
         )
         .actionBar { SystemSettingsButton().buttonStyle(.roomy(prominent: true, wide: true)) }

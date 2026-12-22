@@ -96,7 +96,7 @@ nonisolated extension PhotosAccess {
         case .notAsked:
             "Nothing you do here touches your own photos. Continue when you want to review those."
         case .declined:
-            "Your own photos are not shown. To change that, open the Settings app, tap Photos and choose Limited Access or Full Access."
+            "Your own photos are not shown. To change that, open the Settings app, go to Apps, Look Twice, Photos, and choose Limited Access or Full Access."
         case .restricted:
             "Your own photos are not shown. A restriction on this device, such as Screen Time, blocks access to Photos, and this app can’t change that."
         case .limited:

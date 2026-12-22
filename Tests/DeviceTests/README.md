@@ -87,6 +87,8 @@ The next ones ask iOS for deletes. Open the gate for real deletes first, as `Gat
 - [ ] With full, limited, declined and restricted access every screen opens, and none is blank. For restricted access
       delete the app. Then open Screen Time in Settings, go to Content & Privacy Restrictions, and set Photos to Don't
       Allow Changes.
+- [ ] With declined access, Open the Settings app leads to the page of Look Twice. A simulator showed the first page of
+      all. The directions next to the button are right for both.
 
 After the deletes, with the reports beside you:
 

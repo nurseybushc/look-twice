@@ -105,7 +105,8 @@ The app never sends a request a second time by itself.
 
 ## How do I change what the app can see?
 
-In the app, open Settings and tap Open the Settings app. Then tap Photos and choose Limited Access or Full Access.
+In the app, open Settings and tap Open the Settings app. Go to Apps, Look Twice, Photos, and choose Limited Access or
+Full Access. iOS may take you to Look Twice right away, and then only Photos is left to tap.
 
 - With Limited Access the app sees only the photos you choose. To add some, tap Choose more photos in the app.
 - Smaller copies need Full Access.

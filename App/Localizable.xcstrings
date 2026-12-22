@@ -2519,7 +2519,7 @@
     "Ticked" : {
 
     },
-    "To change that, open the Settings app, tap Photos and choose Full Access." : {
+    "To change that, open the Settings app, go to Apps, Look Twice, Photos, and choose Full Access." : {
 
     },
     "To review (%lld)" : {
@@ -2702,7 +2702,7 @@
     "Your own photos are not shown. A restriction on this device, such as Screen Time, blocks access to Photos, and this app can’t change that." : {
 
     },
-    "Your own photos are not shown. To change that, open the Settings app, tap Photos and choose Limited Access or Full Access." : {
+    "Your own photos are not shown. To change that, open the Settings app, go to Apps, Look Twice, Photos, and choose Limited Access or Full Access." : {
 
     },
     "Your photos" : {
