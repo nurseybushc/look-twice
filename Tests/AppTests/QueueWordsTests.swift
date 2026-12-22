@@ -27,4 +27,17 @@ import Testing
         // Another lock came later. It is not why this list left the item out.
         #expect(held.line(now: [.unresolvedAttempt]).key == "It was locked when you opened this list.")
     }
+
+    // MARK: Afterwards
+
+    /// The batch may have ended without an answer. All the app knows then is that its items can't be found.
+    @Test(arguments: [1, 2])
+    func aMissingKeeperIsNoProofThatItsBatchWasDeleted(gone: Int) throws {
+        let line = words(Notice.keptItemMissing(batch: UUID(), sentAt: .now, count: gone, missing: 1).line)
+        let batch = line[try #require(line.range(of: "The batch of")).lowerBound...]
+        #expect(batch.contains(gone == 1 ? "One item of that batch could not" : "2 items of that batch could not"))
+        // The name of the album is all that is left of the word.
+        #expect(!batch.replacing("Recently Deleted", with: "").contains("deleted"))
+        #expect(!batch.contains("removed"))
+    }
 }

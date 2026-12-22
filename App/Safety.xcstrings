@@ -2,13 +2,13 @@
   "sourceLanguage" : "en",
   "strings" : {
     "notice.keptItemMissing %lld %lld %@" : {
-      "comment" : "Notice on Home. First number: kept photos or copies that are gone. Second number: photos deleted in that batch. Last: the date and time of the batch. It must not promise that anything can be brought back.",
+      "comment" : "Notice on Home. First number: kept photos or copies that could no longer be found. Second number: items of the batch that could not be found after it. The app may not know whether they were deleted, so the text must not say that. Last: the date and time of the batch. The notice stays until the user has read it, and by then something may be back, so it tells what happened and not what is so now. It must not promise that anything can be brought back.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%#@missing@ %#@deleted@"
+            "value" : "%#@missing@ %#@batch@"
           },
           "substitutions" : {
             "missing" : {
@@ -19,19 +19,19 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "An item you kept can’t be found any more. It may have been deleted, hidden or dropped from a limited selection, here or on another device."
+                      "value" : "An item you kept could no longer be found. It may have been deleted, hidden or dropped from a limited selection, here or on another device."
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "%arg items you kept can’t be found any more. They may have been deleted, hidden or dropped from a limited selection, here or on another device."
+                      "value" : "%arg items you kept could no longer be found. They may have been deleted, hidden or dropped from a limited selection, here or on another device."
                     }
                   }
                 }
               }
             },
-            "deleted" : {
+            "batch" : {
               "argNum" : 2,
               "formatSpecifier" : "lld",
               "variations" : {
@@ -39,13 +39,13 @@
                   "one" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "The batch of %3$@, which deleted one photo, rested on this. Recently Deleted in Photos may still show that photo."
+                      "value" : "The batch of %3$@ rested on this. One item of that batch could not be found afterwards. Recently Deleted in Photos may still show it."
                     }
                   },
                   "other" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "The batch of %3$@, which deleted %arg photos, rested on this. Recently Deleted in Photos may still show those photos."
+                      "value" : "The batch of %3$@ rested on this. %arg items of that batch could not be found afterwards. Recently Deleted in Photos may still show them."
                     }
                   }
                 }
@@ -62,7 +62,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Something you kept can’t be found"
+            "value" : "Something you kept could not be found"
           }
         }
       }
