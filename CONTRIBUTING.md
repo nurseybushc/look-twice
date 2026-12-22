@@ -82,6 +82,21 @@ When you change code that an open gate covers, the gate counts as closed until a
 A pull request that touches one of the three folders fails the check `protected`. That is on purpose. If something in
 them should change, describe it in an issue.
 
+The checks guard nothing by themselves. These settings on GitHub do, and only the owner can make them:
+
+- A ruleset for `main`: changes come in by pull request only, nobody can force a push or delete the branch, and these
+  checks have to pass: `rules`, `core`, `app (iphone)`, `app (ipad)`, `photos`, `device` and `protected`. `reference`
+  joins them once `Reference/` is there. `protected` is always run as it is on `main`, so it starts to work with the
+  first merge.
+- Pages, from the branch `main` and the folder `/docs`. That is the support page the App Store asks for.
+- Private vulnerability reporting, under Security.
+
+## A release
+
+1. Raise `CURRENT_PROJECT_VERSION` in `Config/Shared.xcconfig`, and `MARKETING_VERSION` with every new version.
+2. When that is merged and every check has passed, tag the commit with both numbers, as in `v1.0-7`.
+3. Check out the tag and archive it. Nothing else goes to the App Store, so anybody can see what a build was made from.
+
 ## Code and photos from elsewhere
 
 - No packages, no frameworks and no copied files. The app uses its own code and what comes with iOS.
