@@ -68,6 +68,38 @@ import Testing
         #expect(bench.library["video"]?.isOnDevice == isOnDevice)
     }
 
+    /// The app never looks into a file that is only in iCloud. So it does not say that a copy of it would save nothing,
+    /// which it can only say of a video it has read.
+    @Test(arguments: [true, false])
+    func aVideoOnlyInICloudIsNotCalledOneThatSavesNothing(isOnDevice: Bool) async throws {
+        var video = LibraryItem.video("video")
+        (video.pixelWidth, video.pixelHeight) = (1280, 720)
+        bench.library.add(video, content: .file)
+        bench.library.setOnDevice(isOnDevice, "video")
+        bench.exporter.set(MediaFacts(duration: 10, pixelWidth: 1280, pixelHeight: 720, isHEVC: true), for: "video")
+        let (_, maker, _) = try await bench.launchWithCopies()
+        let offer = try await maker.offer(for: "video")
+        #expect(offer.exclusion == .noSaving)
+        #expect(offer.isUnread == !isOnDevice)
+    }
+
+    /// A row asks about its video while it is on screen. When it scrolls away, that says nothing about the video.
+    @Test func aQuestionThatIsCancelledBlamesNothingOnTheVideo() async throws {
+        bench.library.add(.video("video"), content: .file)
+        let (_, maker, _) = try await bench.launchWithCopies()
+        let offer = try await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await maker.offer(for: "video")
+        }.value
+        #expect(offer.kinds == [.video1080, .videoOwnSize])
+    }
+
+    /// Its copy could not be compared with it, so there is no point in making one.
+    @Test func aVideoThatCannotBeReadIsLeftOut() async throws {
+        bench.exporter.onWrite { $0.unread = .failed("This is not a video.") }
+        try await expectExclusion(of: .video("item"), .unreadable, asking: [.video1080, .videoOwnSize])
+    }
+
     @Test func aVideoThatIsHEVCAlreadyIsNotEncodedAgainAtItsOwnSize() async throws {
         var video = LibraryItem.video("video")
         (video.pixelWidth, video.pixelHeight) = (1920, 1080)
@@ -95,10 +127,23 @@ import Testing
         try await queue.deleteOriginal(replacedBy: "copy-1", overriding: .all)
     }
 
+    /// There is no copy whose edits could become permanent, and none that could lose anything.
+    @Test func anEditedVideoWithoutAnOfferAsksForNothing() async throws {
+        var video = LibraryItem.video("video")
+        (video.pixelWidth, video.pixelHeight, video.isEdited) = (1280, 720, true)
+        bench.library.add(video, content: .file)
+        bench.library.setOnDevice(false, "video")
+        let (_, maker, _) = try await bench.launchWithCopies()
+        let offer = try await maker.offer(for: "video")
+        #expect(offer.kinds.isEmpty)
+        #expect(!offer.needsOverride)
+        #expect(offer.losses.isEmpty)
+    }
+
     @Test func aLivePhotoSaysWhatItLoses() async throws {
         bench.library.add(.live("live"))
         let (_, maker, _) = try await bench.launchWithCopies()
-        #expect(try await maker.offer(for: "live").losses == [.motionAndSound])
+        #expect(try await maker.offer(for: "live").losses == [.motionAndSound, .captionAndKeywords])
     }
 
     /// A job needs room for a file as large as its original, and leaves 200 MB.

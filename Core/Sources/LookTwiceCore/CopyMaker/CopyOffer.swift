@@ -5,6 +5,8 @@ public struct CopyOffer: Hashable, Sendable {
     /// Empty when the item is left out.
     public var kinds: [CopyKind] = []
     public var exclusion: CopyExclusion?
+    /// The exclusion is `.noSaving` only because the video is not on this device, so the app could not look into it.
+    public var isUnread = false
     /// What will not carry over, to say before the job starts.
     public var losses: [CopyLoss] = []
     /// The video is edited, and the copy makes its edits permanent.
@@ -24,6 +26,8 @@ public enum CopyExclusion: String, Error, Codable, Sendable, CaseIterable {
     case editedLivePhoto
     /// Log or RAW video.
     case logOrRAW
+    /// The video is on this device and cannot be read, so no copy of it could be checked.
+    case unreadable
     case locked
     /// It is no larger than 1080p, and it is HEVC already or the app cannot see that it is not.
     case noSaving
@@ -35,11 +39,15 @@ public enum CopyLoss: Hashable, Sendable {
     case motionAndSound
     /// Albums that do not accept additions.
     case albums([String])
+    /// The app does not read or write what the user added in Photos, so it cannot tell whether there is any.
+    case captionAndKeywords
 }
 
 extension CopyOffer {
-    /// - Parameter facts: what the original's file holds, or nil when it is not on this device.
-    init(_ item: LibraryItem, facts: MediaFacts?, albums: Set<Placement.Album>, locks: Set<Lock>) {
+    /// - Parameter facts: what a video's file holds, or why it could not be read. nil for a photo.
+    init(
+        _ item: LibraryItem, facts: Result<MediaFacts, ItemFileError>?, albums: Set<Placement.Album>, locks: Set<Lock>
+    ) {
         exclusion = Self.exclusion(item, facts: facts, locks: locks)
         guard exclusion == nil else { return }
         if item.media == .video {
@@ -48,25 +56,33 @@ extension CopyOffer {
             {
                 kinds.append(.video1080)
             }
-            if let facts, !facts.isHEVC { kinds.append(.videoOwnSize) }
-            needsOverride = item.isEdited
+            if case .success(let facts)? = facts, !facts.isHEVC { kinds.append(.videoOwnSize) }
         } else {
             kinds = [.still]
             losses.append(.motionAndSound)
         }
-        if kinds.isEmpty { exclusion = .noSaving }
+        guard !kinds.isEmpty else {
+            exclusion = .noSaving
+            isUnread = facts == .failure(.notOnDevice)
+            return
+        }
+        needsOverride = item.isEdited
         let closed = albums.filter { !$0.acceptsAdditions }.map(\.title).sorted()
         if !closed.isEmpty { losses.append(.albums(closed)) }
+        losses.append(.captionAndKeywords)
     }
 
-    private static func exclusion(_ item: LibraryItem, facts: MediaFacts?, locks: Set<Lock>) -> CopyExclusion? {
+    private static func exclusion(
+        _ item: LibraryItem, facts: Result<MediaFacts, ItemFileError>?, locks: Set<Lock>
+    ) -> CopyExclusion? {
         if item.media == .photo && !item.isLive { return .noSmallerKind }
         if item.traits.contains(.slowMotion) { return .slowMotion }
         if item.traits.contains(.cinematic) { return .cinematic }
         if item.traits.contains(.spatial) { return .spatial }
         if item.traits.contains(.liveEffect) { return .liveEffect }
         if item.isLive && item.isEdited { return .editedLivePhoto }
-        if facts?.dynamicRange.canBeCopied == false { return .logOrRAW }
+        if case .success(let facts)? = facts, !facts.dynamicRange.canBeCopied { return .logOrRAW }
+        if case .failure(let error)? = facts, error != .notOnDevice { return .unreadable }
         if !locks.isEmpty { return .locked }
         if CopyName.make(for: item) == nil { return .unnamed }
         return nil

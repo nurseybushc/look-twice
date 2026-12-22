@@ -224,7 +224,8 @@ import Testing
     /// An album that takes no additions cannot hold the copy. That is said before the job starts.
     @Test func anAlbumThatTakesNoAdditionsIsNoLoss() async throws {
         let (queue, maker) = try await launch(.video("original"))
-        #expect(try await maker.offer(for: "original").losses == [.albums(["Shared by a computer"])])
+        let losses = try await maker.offer(for: "original").losses
+        #expect(losses == [.albums(["Shared by a computer"]), .captionAndKeywords])
         #expect(try await maker.make(.video1080, of: "original").check == .passed)
         #expect(bench.library["copy-1"]?.placement.albums.map(\.title).sorted() == ["Family", "Trip"])
         try await queue.deleteOriginal(replacedBy: "copy-1")

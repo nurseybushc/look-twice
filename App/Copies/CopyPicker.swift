@@ -71,7 +71,8 @@ private struct PickRow: View {
     let toggle: () -> Void
 
     @Environment(Session.self) private var session
-    @State private var exclusion: CopyExclusion?
+    /// Why this can't be picked.
+    @State private var exclusion: LocalizedStringResource?
 
     var body: some View {
         Button(action: toggle) {
@@ -81,13 +82,13 @@ private struct PickRow: View {
                     .opacity(exclusion == nil ? 1 : 0)
                 VStack(alignment: .leading, spacing: 4) {
                     CopySubject(row: row)
-                    if let exclusion { Text(exclusion.line).font(.footnote) }
+                    if let exclusion { Text(exclusion).font(.footnote) }
                 }
             }
         }
         .foregroundStyle(.primary)
         .disabled(exclusion != nil && !isPicked)
         .accessibilityAddTraits(isPicked ? .isSelected : [])
-        .task(id: row.state) { exclusion = try? await session.engine.copies.offer(for: row.id).exclusion }
+        .task(id: row.state) { exclusion = try? await session.engine.copies.offer(for: row.id).exclusionLine }
     }
 }

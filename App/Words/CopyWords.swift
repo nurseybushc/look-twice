@@ -61,6 +61,15 @@ nonisolated extension CopyRefusal {
     }
 }
 
+nonisolated extension CopyOffer {
+    /// Why no copy is offered.
+    var exclusionLine: LocalizedStringResource? {
+        isUnread
+            ? "This video is not on this device, so the app can’t see whether a copy would be smaller. Open it in Photos first."
+            : exclusion?.line
+    }
+}
+
 nonisolated extension CopyExclusion {
     var line: LocalizedStringResource {
         switch self {
@@ -71,6 +80,7 @@ nonisolated extension CopyExclusion {
         case .liveEffect: "Live Photos with an effect are left out."
         case .logOrRAW: "Log and RAW videos are left out, because a smaller copy would lose what they are for."
         case .editedLivePhoto: "Edited Live Photos are left out, because no single file holds the edit and the rest."
+        case .unreadable: "The app can’t read everything in this video, so it could not check a copy of it."
         case .locked: "It is in use right now."
         case .noSaving: "A copy would save little or nothing."
         case .unnamed: "Its file name can’t carry the mark that ties a copy to its original."
@@ -84,6 +94,7 @@ nonisolated extension CopyLoss {
         switch self {
         case .motionAndSound: "The motion and the sound do not carry over."
         case .albums(let titles): "The copy can’t join these albums: \(titles.formatted())."
+        case .captionAndKeywords: "A caption or keywords you added in Photos may not carry over."
         }
     }
 }

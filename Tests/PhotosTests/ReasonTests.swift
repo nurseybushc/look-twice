@@ -3,6 +3,7 @@ import LookTwiceCore
 import Photos
 import Testing
 
+@testable import LookTwice
 @testable import LookTwicePhotos
 
 /// Why something could not be read or written, from the error iOS gives to what the user is told. None of this needs a
@@ -30,5 +31,13 @@ import Testing
         #expect(ItemFileError([PHImageResultIsInCloudKey: true, PHImageErrorKey: full]) == .noSpace)
         #expect(ItemFileError([PHImageErrorKey: other]) == .failed(other.localizedDescription))
         #expect(ItemFileError([:]) == .unavailable)
+    }
+
+    @Test func aVideoTheAppCannotLookIntoIsNotSaidToSaveNothing() {
+        var offer = CopyOffer()
+        offer.exclusion = .noSaving
+        #expect(offer.exclusionLine == CopyExclusion.noSaving.line)
+        offer.isUnread = true
+        #expect(offer.exclusionLine != CopyExclusion.noSaving.line)
     }
 }

@@ -4,7 +4,7 @@ import LookTwiceCore
 import LookTwiceFake
 import Testing
 
-/// What the user hears of a job: how far it is, and why it came to nothing.
+/// What the user hears of a job: how far it is, where it stands on the list, and why it came to nothing.
 @Suite struct CopyReports {
     let bench = QueueBench()
 
@@ -71,6 +71,22 @@ import Testing
         #expect(try await job.value.check == .passed)
         report(.downloading(1))
         #expect(copies.progress.value == nil)
+    }
+
+    /// Photos has the new item before it is checked, and its name alone would make it a second entry.
+    @Test func aCopyIsListedOnceWhileItsJobRuns() async throws {
+        let bench = EngineBench(), outside = Outside(bench)
+        bench.library.add(.video("video"), content: .file)
+        bench.library.holdNotices()
+        let engine = try await outside.launch()
+        outside.before(.named("saved")) {} then: {
+            await engine.deliver(bench.library)
+            #expect(engine.index.state.value.rows["copy-1"] != nil)
+            #expect((try? engine.copyList(bench).map(\.status)) == [.running])
+        }
+        #expect(try await engine.copies.make(.video1080, of: "video").check == .passed)
+        #expect(outside.interrupted != nil)
+        #expect(try engine.copyList(bench).map(\.status) == [.pair(.replacement)])
     }
 }
 

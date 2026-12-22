@@ -145,7 +145,8 @@ struct OtherCopyRow: View {
                 ItemRow(row: row, source: .copies)
                 Standing(
                     name: entry.name, symbol: entry.symbol,
-                    lines: [entry.line] + entry.faults.map(\.line) + (refusal.map { [$0.line] } ?? []))
+                    lines: [entry.line] + entry.faults.map(\.line)
+                        + ((entry.checkRefusal ?? refusal).map { [$0.line] } ?? []))
                 if entry.offersCheckAgain {
                     Button("Check again", systemImage: "arrow.clockwise") { check(copy) }
                         .key(hasKey ? .checkAgain : nil)

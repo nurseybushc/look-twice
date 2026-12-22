@@ -49,6 +49,9 @@ import Testing
         case limited, copyHidden, originalHidden, originalMoved, secondOriginal, madeFromEdited, originalEdited
         case copyInCloud, originalInCloud, damaged, journal
 
+        /// The ones that show in the index, without reading a file.
+        static let onTheList: [Obstacle] = [.secondOriginal, .madeFromEdited, .originalEdited]
+
         var refusal: CheckAgainRefusal {
             switch self {
             case .limited: .needsFullAccess
@@ -91,6 +94,25 @@ import Testing
         await #expect(throws: DecisionRefusal.self) { try await queue.deleteOriginal(replacedBy: "copy-1") }
         #expect(bench.library.entries.count == (obstacle == .secondOriginal ? 3 : 2))
         #expect(bench.library.requests.isEmpty)
+    }
+
+    /// Where Check again would be refused, the list says why, and does not offer it.
+    @Test(arguments: Obstacle.onTheList)
+    func theListSaysWhyACopyCannotBeChecked(obstacle: Obstacle) async throws {
+        _ = try await launch(.video1080, ofEdited: obstacle == .madeFromEdited)
+        obstacle.arrange(bench)
+        let entry = try listed()
+        #expect(entry.status == .pair(.notChecked))
+        #expect(entry.checkRefusal == obstacle.refusal)
+        #expect(!entry.offersCheckAgain)
+    }
+
+    @Test func theListOffersToCheckAnUntouchedPair() async throws {
+        let (_, maker) = try await launch(.video1080)
+        #expect(try listed().checkRefusal == nil)
+        #expect(try listed().offersCheckAgain)
+        _ = try await maker.checkAgain("copy-1")
+        #expect(try !listed().offersCheckAgain)
     }
 
     /// Nothing is downloaded for a check.
@@ -235,6 +257,15 @@ import Testing
     }
 
     // MARK: Steps
+
+    /// The copy as the list has it, from what the library shows now.
+    private func listed() throws -> CopyListEntry {
+        let items = bench.library.items(Set(bench.library.identifiers()))
+        let list = CopyListEntry.all(
+            rows: items.mapValues { AssetRow($0, size: SizeProvider.size(of: $0)) },
+            records: try CopyJournal(bench.copyStorage).records, pairs: CopyPairs(namedIn: items.values))
+        return try #require(list.first)
+    }
 
     /// The same as below, with every call the check makes in the test's hands.
     private func launchOutside() async throws -> (ReviewEngine, Outside) {

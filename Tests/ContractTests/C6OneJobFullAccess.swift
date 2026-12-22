@@ -84,6 +84,25 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: bench.workspace.path()))
     }
 
+    /// The journal holds one running job and one record of a copy at most. Were there more, every run would still pick
+    /// the same one: the oldest, and of two from the same moment the one whose identifier comes first.
+    @Test func theJournalNamesTheSameJobInEveryRun() throws {
+        let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        for _ in 1...20 {
+            let journal = try CopyJournal(MemoryJournal())
+            var records = (0..<10).map { place in
+                CopyRecord(
+                    id: UUID(), original: "video", kind: .video1080,
+                    startedAt: start.addingTimeInterval(Double(place / 2)), originalState: ItemState(modifiedAt: nil))
+            }
+            for index in records.indices { records[index].copy = "copy" }
+            for record in records.shuffled() { try journal.begin(record) }
+            let first = records[...1].min { $0.id.uuidString < $1.id.uuidString }
+            #expect(journal.running == first)
+            #expect(journal.record(ofCopy: "copy") == first)
+        }
+    }
+
     /// iOS takes the app off the screen, so the export stops. Back on screen it starts from the beginning.
     @Test func aJobWaitsWhileTheAppIsAway() async throws {
         let bench = EngineBench()

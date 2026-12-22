@@ -863,6 +863,9 @@
         }
       }
     },
+    "A caption or keywords you added in Photos may not carry over." : {
+
+    },
     "A copy and its original are never deleted together. Queueing the original takes the copy out of the queue." : {
 
     },
@@ -2291,6 +2294,9 @@
     "Take out, %@" : {
 
     },
+    "The app can’t read everything in this video, so it could not check a copy of it." : {
+
+    },
     "The app has no account and never goes online." : {
 
     },
@@ -2526,6 +2532,9 @@
 
     },
     "This video is edited, and the copy makes the edits permanent." : {
+
+    },
+    "This video is not on this device, so the app can’t see whether a copy would be smaller. Open it in Photos first." : {
 
     },
     "Tick the statement about your Shared Library first." : {

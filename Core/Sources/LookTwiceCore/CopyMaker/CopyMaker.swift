@@ -56,9 +56,20 @@ public actor CopyMaker {
         guard gates.copyJobs else { throw .switchedOff }
         guard library.access() == .full || !rules.hold(.oneJobWithFullAccess) else { throw .needsFullAccess }
         guard let item = library.items([id])[id] else { throw .unavailable }
+        var facts: Result<MediaFacts, ItemFileError>?
+        if item.media == .video {
+            // In a task of its own: a read that was cut off would pass for a file that cannot be read.
+            facts = await Task {
+                do throws(ItemFileError) {
+                    return .success(try await exporter.facts(of: id))
+                } catch {
+                    return .failure(error)
+                }
+            }.value
+        }
         return CopyOffer(
-            item, facts: item.media == .video ? (try? await exporter.facts(of: id)) : nil,
-            albums: saver.placements(of: [id])[id]?.albums ?? [], locks: queue.updates.value.locks.on(item))
+            item, facts: facts, albums: saver.placements(of: [id])[id]?.albums ?? [],
+            locks: queue.updates.value.locks.on(item))
     }
 
     // MARK: Making a copy
@@ -401,12 +412,9 @@ public actor CopyMaker {
         // An original without a capture date cannot be looked up by it, but the index knows the pair.
         let known = library.items(queue.updates.value.pairs.originals(of: copyID))
         let sameDate = library.items(capturedNear: Set([seen.capturedAt].compactMap { $0 }))
-        let originals = CopyPairs(namedIn: sameDate + known.values + [seen]).originals(of: copyID)
-        guard let originalID = originals.first else { throw .noOriginal }
-        guard originals.count == 1 else { throw .ambiguous }
-        guard CopyName(name)?.madeFromEdited == false else { throw .madeFromEdited }
-        guard let before = library.items([originalID])[originalID] else { throw .noOriginal }
-        guard !before.isEdited else { throw .originalEdited }
+        let originals = library.items(CopyPairs(namedIn: sameDate + known.values + [seen]).originals(of: copyID))
+        guard let (originalID, before) = originals.first else { throw .noOriginal }
+        if let refusal = CheckAgainRefusal(name, originals: originals.values.map(ItemState.init)) { throw refusal }
 
         let isOwnSize = (seen.pixelWidth, seen.pixelHeight) == (before.pixelWidth, before.pixelHeight)
         let kind: CopyKind = seen.media == .photo ? .still : isOwnSize ? .videoOwnSize : .video1080
@@ -515,6 +523,19 @@ public enum CheckAgainRefusal: Error, Hashable, Sendable {
     case unreadable
     case changedMeanwhile
     case journalFailed
+
+    /// Why a copy with this name cannot be compared with the items it may have been made from. nil when it can.
+    init?(_ name: String, originals: [ItemState]) {
+        if originals.count > 1 {
+            self = .ambiguous
+        } else if CopyName(name)?.madeFromEdited != false {
+            self = .madeFromEdited
+        } else if originals.contains(where: \.isEdited) {
+            self = .originalEdited
+        } else {
+            return nil
+        }
+    }
 }
 
 extension CopyFault {

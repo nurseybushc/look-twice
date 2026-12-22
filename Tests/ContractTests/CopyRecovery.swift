@@ -171,11 +171,25 @@ import Testing
         #expect(engine.status.value.app.notices.isEmpty)
     }
 
+    /// The copy was out of view when its job was settled, which looks the same as a save that never committed. Back in
+    /// view it is listed as the copy it is, and nothing says any longer that none was saved.
+    @Test func aCopyThatComesBackIsListedOnce() async throws {
+        try await kill(before: "saved")
+        bench.library.setHidden(true, "copy-1")
+        let engine = try await bench.launch()
+        #expect(try engine.copyList(bench).map(\.status) == [.ended(.interrupted)])
+
+        bench.library.setHidden(false, "copy-1")
+        await engine.deliver(bench.library)
+        #expect(try engine.copyList(bench).map(\.status) == [.pair(.notChecked)])
+    }
+
     // MARK: Cancelled
 
     /// A job can be cancelled until it is saved. After that there is a copy, and it is checked like any other.
     @Test(arguments: [
-        ("write", false), ("digest of the file", false), ("save", true), ("saved", true), ("digest", true),
+        ("facts of an item", false), ("write", false), ("digest of the file", false), ("save", true), ("saved", true),
+        ("digest", true),
     ])
     func aCancelledJobSavesNothingUnlessItWasTooLate(call: String, isSaved: Bool) async throws {
         let outside = Outside(bench)

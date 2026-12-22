@@ -88,9 +88,9 @@ struct CopyChoices: View {
     }
 
     @ViewBuilder private func choices(for item: ItemID, _ offer: CopyOffer) -> some View {
-        if let exclusion = offer.exclusion {
+        if let line = offer.exclusionLine {
             Label {
-                Text(exclusion.line)
+                Text(line)
             } icon: {
                 Image(systemName: "minus.circle")
             }
@@ -229,6 +229,7 @@ nonisolated extension CopyLoss {
         switch self {
         case .motionAndSound: "speaker.slash"
         case .albums: "rectangle.stack.badge.minus"
+        case .captionAndKeywords: "text.below.photo"
         }
     }
 }

@@ -34,19 +34,23 @@ public final class CopyJournal: Sendable {
     }
 
     /// Every job on record, oldest first.
-    public var records: [CopyRecord] {
-        state.withLock { $0.records.values }
-            .sorted { ($0.startedAt, $0.id.uuidString) < ($1.startedAt, $1.id.uuidString) }
-    }
+    public var records: [CopyRecord] { state.withLock { $0.records.values }.sorted(by: Self.isOlder) }
 
     public subscript(id: UUID) -> CopyRecord? { state.withLock { $0.records[id] } }
 
     /// The job that holds its original's lock.
-    public var running: CopyRecord? { state.withLock { $0.records.values.first(where: \.isRunning) } }
+    public var running: CopyRecord? { oldest(where: \.isRunning) }
 
     /// The record of the job that saved this item.
-    public func record(ofCopy copy: ItemID) -> CopyRecord? {
-        state.withLock { $0.records.values.first { $0.pairedCopy == copy } }
+    public func record(ofCopy copy: ItemID) -> CopyRecord? { oldest { $0.pairedCopy == copy } }
+
+    /// There is one at most. Were there two, every run would still choose the same one.
+    private func oldest(where matches: (CopyRecord) -> Bool) -> CopyRecord? {
+        state.withLock { $0.records.values.filter(matches) }.min(by: Self.isOlder)
+    }
+
+    private static func isOlder(_ a: CopyRecord, _ b: CopyRecord) -> Bool {
+        (a.startedAt, a.id.uuidString) < (b.startedAt, b.id.uuidString)
     }
 
     /// Every pair a job made, checked or not.
