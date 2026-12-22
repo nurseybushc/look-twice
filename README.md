@@ -44,12 +44,26 @@ This is what an app built from this repository does today:
 So for now the app reads your library and changes nothing in it. To try a delete, use the sample photos. They exist
 only inside the app.
 
-What still takes a person:
+### What is left to do
 
-- running the tests behind the gates: some on a test device, some on sets of labeled photos, some on a Mac
-- writing `Reference/`, an independent model of the rules below to compare the app with. Until it is there, one job of
-  the CI fails on purpose.
-- putting real photos in the place of the drawn samples
+The work goes in eleven steps, M0 to M10. [CLAUDE.md](CLAUDE.md#who-verifies-each-milestone) says who checks each of
+them. The code for M0 to M9 is here, and the CI tests what a simulator can show of it. The rest takes a person:
+
+| Step | What a person has to do |
+| --- | --- |
+| M0, the project | Protect the branch `main` and turn on the support pages, as [CONTRIBUTING.md](CONTRIBUTING.md#what-only-the-owner-changes) says. Put real photos in the place of the drawn samples. |
+| M1, the two contracts | Have `Reference/` written, an independent model of the rules below to compare the app with. Until it is there, the job `reference` of the CI fails on purpose. Read [Run.swift](Tests/Driver/DriverKit/Run.swift) once, to confirm that the test driver calls what the screens call. |
+| M2, deleting | Open the gate for real deletes and run its tests on a device |
+| M3, similar photos | Shoot, label and measure two sets of photos, choose the limits and judge them. [Evaluation/README.md](Evaluation/README.md) goes through it. |
+| M4, months and access | Look at the app with limited access on a device |
+| M5, RAW photos and bursts | Run the delete tests for both kinds on every version of iOS, with iCloud Photos on and off |
+| M6, smaller copies | Run the tests that end the app in the middle of a copy, and look at copies of every kind, on a device |
+| M7, iPad, Mac and widget | Run the access and delete tests on an iPad, and all of them by hand on a Mac |
+| M8, languages | Choose the languages. For now there is English. Somebody fluent has to check each safety statement. |
+| M9, the last checks | Do the common tasks with VoiceOver, with Voice Control, in large text and with less motion, and scan 50,000 photos on a device |
+| M10, the release | Settle the name and the icon, and take the app through App Store Connect, TestFlight and the review |
+
+[Tests/DeviceTests/README.md](Tests/DeviceTests/README.md) lists every step on a device.
 
 ## The rules it keeps
 
