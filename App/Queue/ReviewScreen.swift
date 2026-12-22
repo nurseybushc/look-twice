@@ -14,17 +14,19 @@ struct ReviewScreen: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            stage.messages(isOnCover: true).navigationDestination(for: ReviewStep.self) { step in
-                Group {
-                    switch step {
-                    case .item(let id):
-                        if let entry = review.list.entries.first(where: { $0.item.id == id }) {
-                            ReviewItemScreen(review: review, entry: entry)
-                        }
-                    case .gaps: GapsScreen(review: review)
-                    }
-                }
+            stage
+                .environment(\.takesKeys, path.isEmpty)
                 .messages(isOnCover: true)
+                .navigationDestination(for: ReviewStep.self) { step in
+                    screen(for: step)
+                        .environment(\.takesKeys, path.last == step)
+                        .messages(isOnCover: true)
+                }
+        }
+        .background {
+            // Without a button for it, Escape takes the whole cover down, and the list stays open behind it.
+            if !path.isEmpty {
+                Button("Back") { path = path.dropLast() }.key(.cancelAction).opacity(0).accessibilityHidden(true)
             }
         }
         // A list that is no longer open must not hide behind one of its photos.
@@ -33,6 +35,16 @@ struct ReviewScreen: View {
     }
 
     private var isReading: Bool { if case .reading = review.stage { true } else { false } }
+
+    @ViewBuilder private func screen(for step: ReviewStep) -> some View {
+        switch step {
+        case .item(let id):
+            if let entry = review.list.entries.first(where: { $0.item.id == id }) {
+                ReviewItemScreen(review: review, entry: entry)
+            }
+        case .gaps: GapsScreen(review: review)
+        }
+    }
 
     @ViewBuilder private var stage: some View {
         switch review.stage {
@@ -104,7 +116,7 @@ struct LeaveButton: View {
 
     var body: some View {
         Button { Task { await review.leave() } } label: { Text(name) }
-            .keyboardShortcut(.cancelAction)
+            .key(.cancelAction)
     }
 }
 

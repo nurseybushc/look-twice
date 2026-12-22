@@ -150,7 +150,7 @@ private struct Pane: View {
         }
         .accessibilityLabel(Text(name(by: distance)))
         .disabled(next == nil)
-        .keyboardShortcut(side == .first ? nil : distance < 0 ? .previous : .next)
+        .key(side == .first ? nil : distance < 0 ? .previous : .next)
     }
 
     /// The photo beside this one in the group, passing over the one on the other side.
@@ -186,7 +186,7 @@ private struct FullQuality: View {
         Button("Full quality", systemImage: "photo.badge.arrow.down") {
             for (row, original) in zip(rows, originals) { original.showFullQuality(of: row, in: session) }
         }
-        .keyboardShortcut(.fullQuality)
+        .key(.fullQuality)
         .buttonStyle(.roomy)
         if case .notAsked = originals[1].state { OriginalNote(original: originals[1]) }
     }

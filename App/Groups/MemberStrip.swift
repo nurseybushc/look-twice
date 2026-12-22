@@ -11,7 +11,7 @@ struct MemberStrip: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 4) {
-            step("Previous photo", "chevron.backward", by: -1).keyboardShortcut(.previous)
+            step("Previous photo", "chevron.backward", by: -1).key(.previous)
             ScrollViewReader { reader in
                 ScrollView(.horizontal) {
                     // Not lazy: a lazy row takes its height from the first tiles, and cuts the words of a later one.
@@ -26,7 +26,7 @@ struct MemberStrip: View {
                     withAnimation(reducesMotion ? nil : .snappy) { reader.scrollTo(current, anchor: .center) }
                 }
             }
-            step("Next photo", "chevron.forward", by: 1).keyboardShortcut(.next)
+            step("Next photo", "chevron.forward", by: 1).key(.next)
         }
         .fixedSize(horizontal: false, vertical: true)
     }

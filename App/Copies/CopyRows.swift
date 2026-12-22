@@ -148,7 +148,7 @@ struct OtherCopyRow: View {
                     lines: [entry.line] + entry.faults.map(\.line) + (refusal.map { [$0.line] } ?? []))
                 if entry.offersCheckAgain {
                     Button("Check again", systemImage: "arrow.clockwise") { check(copy) }
-                        .keyboardShortcut(hasKey ? .checkAgain : nil)
+                        .key(hasKey ? .checkAgain : nil)
                         .disabled(isChecking)
                         .buttonStyle(.roomy)
                 }

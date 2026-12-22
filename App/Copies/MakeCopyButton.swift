@@ -17,10 +17,10 @@ struct MakeCopyButton: View {
                 Button("Compare with its smaller copy", systemImage: "rectangle.on.rectangle") {
                     navigator.open(.copyCompare(copy))
                 }
-                .keyboardShortcut(.compare)
+                .key(.compare)
             } else {
                 Button("Make a smaller copy", systemImage: symbol) { isAsking = true }
-                    .keyboardShortcut(.makeCopy)
+                    .key(.makeCopy)
                     // Handed over by name: in the wide layout a sheet gets nothing from the screen it belongs to.
                     .sheet(isPresented: $isAsking) {
                         MakeCopySheet(items: [row.id]).environment(session).environment(navigator)

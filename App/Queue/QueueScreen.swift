@@ -102,7 +102,7 @@ private struct ReviewBar: ViewModifier {
                 }
                 .buttonStyle(.roomy(prominent: true, wide: true))
                 .accessibilityIdentifier("review")
-                .keyboardShortcut(.review)
+                .key(.review)
                 .disabled(batch.chosen.isEmpty || isOpening)
             }
         }

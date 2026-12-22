@@ -49,4 +49,39 @@ import Testing
         navigator.chosen = .months
         #expect(navigator.path.isEmpty)
     }
+
+    // MARK: Which screen a key belongs to
+
+    @Test func onlyTheScreenOnTopIsInFront() {
+        let film = Step.item("film", .videos)
+        navigator.go(to: .videos, [film])
+        #expect(navigator.isInFront(film))
+        #expect(!navigator.isInFront(nil))
+        navigator.back()
+        #expect(navigator.isInFront(nil))
+    }
+
+    @Test func aScreenInAnotherTabIsNotInFront() {
+        navigator.go(to: .months, [.coverage])
+        #expect(navigator.isInFront(Step.coverage, onTab: .months))
+        #expect(!navigator.isInFront(nil, onTab: .months))
+        #expect(!navigator.isInFront(nil, onTab: .queue))
+        navigator.tab = .queue
+        #expect(!navigator.isInFront(Step.coverage, onTab: .months))
+        #expect(navigator.isInFront(nil, onTab: .queue))
+    }
+
+    @Test func aPlaceOnTopOfHomeIsInFrontOfIt() {
+        navigator.go(to: .videos)
+        #expect(navigator.isInFront(Step.place(.videos), onTab: .home))
+        #expect(!navigator.isInFront(nil, onTab: .home))
+    }
+
+    @Test func nothingIsInFrontOfASheetOrTheFinalReview() {
+        navigator.hasSheet = true
+        #expect(!navigator.isInFront(nil))
+        navigator.hasSheet = false
+        navigator.isCovered = true
+        #expect(!navigator.isInFront(nil, onTab: .home))
+    }
 }

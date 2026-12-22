@@ -104,13 +104,13 @@ struct OriginalButtons: View {
             FlowLayout(spacing: 8) {
                 if row.moves {
                     Button("Play", systemImage: "play.fill") { original.play(row, in: session) }
-                        .keyboardShortcut(.play)
+                        .key(.play)
                 }
                 if row.media == .photo {
                     Button("Full quality", systemImage: "photo.badge.arrow.down") {
                         original.showFullQuality(of: row, in: session)
                     }
-                    .keyboardShortcut(.fullQuality)
+                    .key(.fullQuality)
                 }
             }
             .buttonStyle(.roomy)

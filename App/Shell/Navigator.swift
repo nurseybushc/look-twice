@@ -51,6 +51,16 @@ final class Navigator {
     var photoInGroup: [PhotoGroup.ID: ItemID] = [:]
     /// The final review covers everything else, and what comes up then belongs to it.
     var isCovered = false
+    var hasSheet = false
+
+    /// Whether a screen is on top of everything else.
+    /// - Parameters:
+    ///   - step: nil for the first screen of a place.
+    ///   - tab: the tab it is in, in the narrow layout.
+    func isInFront(_ step: Step?, onTab tab: Place? = nil) -> Bool {
+        let path = tab.map { self[pathOf: $0] } ?? path
+        return !isCovered && !hasSheet && (tab ?? self.tab) == self.tab && path.last == step
+    }
 
     func go(to place: Place, _ steps: [Step] = []) {
         self.place = place

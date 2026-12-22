@@ -64,11 +64,11 @@ struct GroupButtons: View {
     @Environment(Session.self) private var session
 
     var body: some View {
-        Button("Queue the others") { Task { await session.queueOthers(in: group) } }
+        Button("Queue the others") { session.taps.take { Task { await session.queueOthers(in: group) } } }
             .disabled(!session.others(of: group).canQueue)
-            .keyboardShortcut(hasKeys ? .queueOthers : nil)
-        Button("Keep all") { Task { await session.keepWhole(group) } }
-            .keyboardShortcut(hasKeys ? .keepAll : nil)
+            .key(hasKeys ? .queueOthers : nil)
+        Button("Keep all") { session.taps.take { Task { await session.keepWhole(group) } } }
+            .key(hasKeys ? .keepAll : nil)
     }
 }
 
@@ -82,8 +82,8 @@ struct MoveBackButton: View {
 
     var body: some View {
         if group.isReviewed {
-            Button("Move back") { Task { await session.moveBack(group) } }
-                .keyboardShortcut(hasKeys ? .moveBack : nil)
+            Button("Move back") { session.taps.take { Task { await session.moveBack(group) } } }
+                .key(hasKeys ? .moveBack : nil)
         }
     }
 }

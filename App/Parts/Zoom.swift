@@ -146,10 +146,10 @@ struct ZoomButtons: View {
         ControlGroup {
             Button("Zoom out", systemImage: "minus.magnifyingglass") { scale(by: 1 / 1.5) }
                 .disabled(!zoom.canShrink)
-                .keyboardShortcut(.zoomOut)
+                .key(.zoomOut)
             Button("Zoom in", systemImage: "plus.magnifyingglass") { scale(by: 1.5) }
                 .disabled(!zoom.canGrow)
-                .keyboardShortcut(.zoomIn)
+                .key(.zoomIn)
         }
         .labelStyle(.iconOnly)
     }

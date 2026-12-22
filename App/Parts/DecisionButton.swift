@@ -10,19 +10,22 @@ struct DecisionButton: View {
     var hasKeys = false
 
     @Environment(Session.self) private var session
+    @State private var taps = Taps()
 
     var body: some View {
         let locks = session.locks(on: row)
         if locks.isEmpty, !session.isQueued(row.id) {
             Button("Delete", systemImage: "trash", role: .destructive) {
-                Task { await session.delete(row.id, from: source) }
+                taps.take { Task { await session.delete(row.id, from: source) } }
             }
-            .keyboardShortcut(hasKeys ? .delete : nil)
+            .key(hasKeys ? .delete : nil)
         }
         // An item in an open request may be gone already, so it can't be kept.
         if session.queue.decisions[row.id] != nil, !locks.contains(.unresolvedAttempt) {
-            Button("Keep", systemImage: "arrow.uturn.backward") { Task { await session.keep(row.id) } }
-                .keyboardShortcut(hasKeys ? .keep : nil)
+            Button("Keep", systemImage: "arrow.uturn.backward") {
+                taps.take { Task { await session.keep(row.id) } }
+            }
+            .key(hasKeys ? .keep : nil)
         }
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The keys of every action, in one table, so that no two actions on a screen share one. The app has no
-/// text field, so single letters are free.
+/// text field, so single letters are free. A button takes its key with `key(_:)`.
 extension KeyboardShortcut {
     static let delete = KeyboardShortcut(.delete, modifiers: [])
     static let keep = KeyboardShortcut("k", modifiers: [])
@@ -21,7 +21,8 @@ extension KeyboardShortcut {
     static let keepAll = KeyboardShortcut("k")
     static let moveBack = KeyboardShortcut("b")
 
-    static let measure = KeyboardShortcut("m")
+    /// Not Command-M, which puts a window into the Dock.
+    static let measure = KeyboardShortcut("s", modifiers: [])
     static let makeCopy = KeyboardShortcut("n")
     static let checkAgain = KeyboardShortcut("r")
     static let queueOriginal = KeyboardShortcut(.delete)
@@ -30,4 +31,38 @@ extension KeyboardShortcut {
     static let review = KeyboardShortcut(.return)
     /// Not plain Return: nobody should confirm a delete by leaning on a key.
     static let confirm = KeyboardShortcut(.return, modifiers: [.command, .shift])
+}
+
+extension EnvironmentValues {
+    /// Whether this screen is the one in front.
+    @Entry var takesKeys = true
+}
+
+extension View {
+    /// The key of a button while its screen is in front.
+    ///
+    /// SwiftUI looks through all of the window, the screens further down and in other tabs too, and presses the first
+    /// button that has the key. That one can belong to a photo nobody sees.
+    func key(_ key: KeyboardShortcut?) -> some View { modifier(FrontKey(key: key)) }
+
+    /// For what a sheet shows: the screen below it takes no keys while the sheet is open.
+    func takesKeysFromBelow() -> some View { modifier(SheetKeys()) }
+}
+
+private struct FrontKey: ViewModifier {
+    let key: KeyboardShortcut?
+    @Environment(\.takesKeys) private var takesKeys
+
+    func body(content: Content) -> some View { content.keyboardShortcut(takesKeys ? key : nil) }
+}
+
+private struct SheetKeys: ViewModifier {
+    @Environment(Navigator.self) private var navigator
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.takesKeys, true)
+            .onAppear { navigator.hasSheet = true }
+            .onDisappear { navigator.hasSheet = false }
+    }
 }

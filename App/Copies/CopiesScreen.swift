@@ -59,7 +59,7 @@ struct CopiesScreen: View {
         .overlay { if runner.isEmpty, session.overview.copies.isEmpty { noCopies } }
         .actionBar {
             Button("Make smaller copies") { asking = Asking(items: []) }
-                .keyboardShortcut(.makeCopy)
+                .key(.makeCopy)
                 .buttonStyle(.roomy(prominent: true, wide: true))
         }
     }

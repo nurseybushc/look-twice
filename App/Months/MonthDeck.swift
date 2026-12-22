@@ -53,9 +53,9 @@ struct MonthDeck: View {
         .toolbar { if !original.isPlaying { ToolbarItem { ZoomButtons(zoom: $zoom) } } }
         .actionBar {
             Button("Delete", systemImage: MonthAnswer.delete.symbol, role: .destructive) { answer(.delete) }
-                .keyboardShortcut(.delete)
+                .key(.delete)
             Button("Keep", systemImage: MonthAnswer.keep.symbol) { answer(.keep) }
-                .keyboardShortcut(.keep)
+                .key(.keep)
         }
         .onChange(of: row.id) {
             reset()

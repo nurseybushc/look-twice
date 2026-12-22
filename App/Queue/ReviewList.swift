@@ -74,12 +74,12 @@ struct ReviewList: View {
     }
 
     @ViewBuilder private var readOnButton: some View {
-        if !review.hasRead { Button("Read on", systemImage: "arrow.down", action: readOn).keyboardShortcut(.review) }
+        if !review.hasRead { Button("Read on", systemImage: "arrow.down", action: readOn).key(.review) }
     }
 
     private var confirmButton: some View {
         Button("Confirm", role: .destructive, action: review.confirm)
-            .keyboardShortcut(.confirm)
+            .key(.confirm)
             .disabled(review.obstacle != nil)
     }
 

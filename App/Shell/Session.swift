@@ -10,6 +10,8 @@ final class Session {
     let engine: ReviewEngine
     let pictures: Pictures
     let copyRunner = CopyRunner()
+    /// For buttons that take their own row or card away, so the next one comes up under the finger.
+    let taps = Taps()
     /// Only the sample library has one. For the user's own, iOS asks.
     let samplePrompt: SamplePrompt?
     var isSample: Bool { samplePrompt != nil }

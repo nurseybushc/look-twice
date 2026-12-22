@@ -88,7 +88,7 @@ private struct MonthPage: View {
     /// Asks the queue. The review moves on once the queue says that the item is really queued or kept, so a
     /// protected item waits for the second tap, and a refusal changes nothing.
     private func take(_ answer: MonthAnswer, on item: ItemID) async {
-        guard !isActing, ContinuousClock.now - cameUp > .milliseconds(300) else { return }
+        guard !isActing, ContinuousClock.now - cameUp > Taps.pause else { return }
         isActing = true
         defer { isActing = false }
         way.last = answer
@@ -158,7 +158,7 @@ struct MonthUndo: View {
         Button("Undo", systemImage: "arrow.uturn.backward", action: action)
             .buttonStyle(.roomy)
             .disabled(!isPossible)
-            .keyboardShortcut(.undo)
+            .key(.undo)
     }
 }
 

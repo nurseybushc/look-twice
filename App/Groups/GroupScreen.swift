@@ -51,7 +51,7 @@ private struct GroupView: View {
                 FlowLayout(spacing: 8) {
                     MemberButtons(row: row, group: group, source: .groups)
                     if let step = Step.compare(row.id, in: group) {
-                        Button("Compare") { navigator.open(step) }.keyboardShortcut(.compare)
+                        Button("Compare") { navigator.open(step) }.key(.compare)
                     }
                 }
                 .labelStyle(.titleOnly)
@@ -164,6 +164,6 @@ struct MemberButtons: View {
         DecisionButton(row: row, source: source, hasKeys: hasKeys)
         Button("Make keeper") { Task { await session.changeKeeper(to: row.id, in: group) } }
             .disabled(row.id == group.keeper)
-            .keyboardShortcut(hasKeys ? .makeKeeper : nil)
+            .key(hasKeys ? .makeKeeper : nil)
     }
 }

@@ -67,7 +67,7 @@ private struct KeepButton: View {
     @Environment(Session.self) private var session
 
     var body: some View {
-        Button("Keep") { Task { await session.keep(item) } }.buttonStyle(.roomy)
+        Button("Keep") { session.taps.take { Task { await session.keep(item) } } }.buttonStyle(.roomy)
     }
 }
 

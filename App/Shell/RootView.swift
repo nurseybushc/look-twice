@@ -20,8 +20,10 @@ private struct TabLayout: View {
             ForEach(Place.tabs, id: \.self) { place in
                 Tab(value: place) {
                     NavigationStack(path: $navigator[pathOf: place]) {
-                        PlaceScreen(place: place).messages()
-                            .navigationDestination(for: Step.self) { StepScreen(step: $0).messages() }
+                        PlaceScreen(place: place).modifier(OnTop(step: nil, tab: place))
+                            .navigationDestination(for: Step.self) { step in
+                                StepScreen(step: step).modifier(OnTop(step: step, tab: place))
+                            }
                     }
                 } label: {
                     Label { Text(place.shortName) } icon: { Image(systemName: place.symbol) }
@@ -58,13 +60,29 @@ private struct SidebarLayout: View {
             .navigationTitle("Look Twice")
         } detail: {
             NavigationStack(path: $navigator.path) {
-                PlaceScreen(place: navigator.place).messages()
-                    .navigationDestination(for: Step.self) { StepScreen(step: $0).messages() }
+                PlaceScreen(place: navigator.place).modifier(OnTop(step: nil))
+                    .navigationDestination(for: Step.self) { StepScreen(step: $0).modifier(OnTop(step: $0)) }
             }
             // Each place is a screen of its own, so nothing of one is left in the next.
             .id(navigator.place)
         }
         .onChange(of: navigator.needsFullWidth) { columns = navigator.needsFullWidth ? .detailOnly : .automatic }
+    }
+}
+
+/// What every screen gets from the layout: messages at its foot, and its keys while it is the one in front.
+private struct OnTop: ViewModifier {
+    /// nil for the first screen of a place.
+    let step: Step?
+    var tab: Place?
+    @Environment(Navigator.self) private var navigator
+    @Environment(Session.self) private var session
+
+    func body(content: Content) -> some View {
+        content
+            // A question about one item is answered before a key can reach the next.
+            .environment(\.takesKeys, navigator.isInFront(step, onTab: tab) && session.override == nil)
+            .messages()
     }
 }
 

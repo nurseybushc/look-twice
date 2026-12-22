@@ -11,7 +11,7 @@ struct ResultScreen: View {
 
     var body: some View {
         Outcome(title: title, symbol: symbol, lines: lines) {
-            Button("Done", action: leave).keyboardShortcut(.cancelAction)
+            Button("Done", action: leave).key(.cancelAction)
         } details: {
             if summary.missingSupports > 0 {
                 Label { Text(SafetyWords.missingSupports(summary.missingSupports)) } icon: {

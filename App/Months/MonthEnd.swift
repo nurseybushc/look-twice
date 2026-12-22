@@ -41,14 +41,14 @@ struct MonthEnd: View {
                             navigator.open(.month(following.month, start: following.start))
                         }
                         .buttonStyle(.roomy(prominent: true, wide: true))
-                        .keyboardShortcut(.next)
+                        .key(.next)
                     }
                     if result.queued + result.stale > 0 {
                         Button("Open the delete queue") { navigator.go(to: .queue) }
-                            .keyboardShortcut(.review)
+                            .key(.review)
                     }
                     if result.kept > 0 {
-                        Button("Review again") { Task { await startOver() } }.keyboardShortcut(.checkAgain)
+                        Button("Review again") { Task { await startOver() } }.key(.checkAgain)
                     }
                 }
                 .buttonStyle(.roomy(wide: true))

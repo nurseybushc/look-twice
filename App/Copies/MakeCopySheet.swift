@@ -23,6 +23,7 @@ struct MakeCopySheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
         }
+        .takesKeysFromBelow()
     }
 }
 

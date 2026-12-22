@@ -75,13 +75,13 @@ struct ListScreen: View {
 
     @ViewBuilder private func measureButton(_ list: TriageList) -> some View {
         if measuring.progress != nil {
-            Button("Stop") { measuring.stop() }.keyboardShortcut(.measure)
+            Button("Stop") { measuring.stop() }.key(.measure)
         } else if list.isRankedByEstimate {
             Button("Measure") {
                 heldOrder = list.items
                 measuring.start(list.items.filter { session.index.rows[$0]?.size.isEstimate == true }, in: session)
             }
-            .keyboardShortcut(.measure)
+            .key(.measure)
         }
     }
 }

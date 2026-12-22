@@ -43,7 +43,7 @@ struct ItemFacts: View {
         } else {
             Button("Measure", systemImage: "ruler") { measuring.start([row.id], in: session) }
                 .buttonStyle(.roomy)
-                .keyboardShortcut(.measure)
+                .key(.measure)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
         ForEach((measuring.outcome?.lines ?? []).map { String(localized: $0) }, id: \.self) { Text($0).font(.footnote) }

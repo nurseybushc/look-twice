@@ -70,7 +70,7 @@ private struct CopyComparison: View {
                             originalFile.showFullQuality(of: original, in: session)
                             copyFile.showFullQuality(of: copy, in: session)
                         }
-                        .keyboardShortcut(.fullQuality)
+                        .key(.fullQuality)
                         .buttonStyle(.roomy)
                     }
                     OriginalNote(original: originalFile)
@@ -158,7 +158,7 @@ private struct CopyComparison: View {
     ) -> some View {
         if row.moves {
             Button("Play", systemImage: "play.fill") { file.play(row, in: session) }
-                .keyboardShortcut(key)
+                .key(key)
                 .buttonStyle(.roomy)
                 .accessibilityLabel(Text("Play, \(String(localized: name))"))
         }
@@ -194,13 +194,13 @@ private struct CopyComparison: View {
         // While Photos has not answered a request about one of them, there is nothing to take back.
         if !isLocked || !isAnyQueued {
             Button("Keep both") { Task { await keepBoth() } }
-                .keyboardShortcut(.keepBoth)
+                .key(.keepBoth)
         }
         if session.isQueued(original.id) || (isLocked && isAnyQueued) {
             Button("See the queue") { navigator.go(to: .queue) }
         } else if !isLocked {
             Button("Queue the original", role: .destructive) { Task { await session.queueOriginal(of: copy.id) } }
-                .keyboardShortcut(.queueOriginal)
+                .key(.queueOriginal)
         }
     }
 
@@ -262,7 +262,7 @@ private struct UnknownSaving: View {
                 do { try await session.engine.measure(original.id) } catch { failed = true }
             }
         }
-        .keyboardShortcut(.measure)
+        .key(.measure)
         .buttonStyle(.roomy)
         if failed { Text("The original is not on this device, so it can’t be measured.").font(.footnote) }
     }
