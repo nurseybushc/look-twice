@@ -1,0 +1,85 @@
+import DriverKit
+import LookTwiceCore
+import Testing
+
+/// Both contracts on random sequences of events, judged after every step.
+@Suite struct RandomSequences {
+    /// Faults the app has. `KnownIssues` holds a short sequence for each.
+    private static let known: Set<Fault> = [.changeMissed, .sentProtectedAgain]
+
+    @Test func everyRuleHolds() async throws {
+        let batch = try await Batch.play(0..<10_000)
+        print(batch)
+        for (fault, found) in batch.faults.sorted(by: { $0.key < $1.key }) {
+            let sequence = await found.play.shrunk(to: fault).script
+            withKnownIssue(isIntermittent: true) { Issue.record("\(fault.rawValue)\n\(sequence)") } when: {
+                Self.known.contains(fault)
+            }
+        }
+
+        // The sequences are worth nothing if little happens in them.
+        #expect(batch.sequences == 10_000 && batch.sending * 3 > batch.sequences)
+        for event in Self.events { #expect(batch.events[event, default: 0] > 300, "\(event) is rare") }
+        for reason in Self.refusals { #expect(batch.refusals[reason, default: 0] > 5, "\(reason) is rare") }
+    }
+
+    private static let events = """
+        delete queue_others keep make_keeper keep_all unreview queue_original freeze close_review confirm prompt level \
+        copy copy_begin copy_end copy_killed copy_unjournaled copy_lossy check_again shares edit revert favorite \
+        unfavorite set_date touch rewrite remove hide unhide add select deselect access replace_ids lose_history \
+        deliver kill launch foreground wait
+        """.split(separator: " ").map(String.init)
+
+    /// Those that a script can bring about.
+    private static let refusals = [
+        // A decision
+        "unavailable", "locked", "needsOverride", "keeperQueued", "notAReplacement, notChecked",
+        "notAReplacement, failed", "notAReplacement, awaitingDigest", "notAReplacement, changed",
+        "notAReplacement, fromEarlierVersion",
+        // The final review, and Confirm
+        "nothingToSend", "mixesRAW", "rawGoesLast", "noOpenReview", "attemptUnresolved", "changed, photoUnavailable",
+        "changed, photoChanged", "changed, keeperGone", "changed, copyNotIntact", "changed, groupEmptied",
+        // A copy job, and Check again
+        "switchedOff", "needsFullAccess", "anotherJobRuns", "notOffered", "alreadyChecked", "noOriginal", "ambiguous",
+        "madeFromEdited", "originalEdited",
+    ]
+
+    /// Each rule switched off, with what the judge then has to see. Some faults take two, because where one rule fails
+    /// another still stands in the way.
+    private static let switches: [(off: Set<ContractRule>, faults: Set<Fault>)] = [
+        ([.confirmedSnapshotOnly], [.sentUnconfirmed]),
+        ([.recheckBeforeSending], [.sentGone, .sentChanged, .sentEdited]),
+        ([.snapshotUsedOnce], [.sentTwice]),
+        (
+            [.keeperStays],
+            [.keeperGone, .keeperQueued, .keeperEdited, .groupEmptied, .nobodyHeldBack, .keeperQueuedToo]
+        ),
+        ([.locksAndProtections], [.queuedLocked, .queuedProtected, .sentLocked, .sentProtected]),
+        ([.oneAttemptAtATime], [.sentWhileOpen]),
+        ([.copyIntactAndPairsApart], [.copyGone, .copyNotIntact]),
+        ([.copyOnlyAdds], [.jobQueued]),
+        ([.journaledBeforeSaved], [.savedUnjournaled]),
+        ([.savedCopiesStay], [.jobQueuedItsCopy]),
+        ([.replacementPassedBothChecks], [.offeredUnfit, .offeredChanged]),
+        ([.pairNeverBothQueued], [.pairQueued, .pairGrouped, .otherHalfUnlocked]),
+        ([.oneJobWithFullAccess], [.jobBelowFullAccess, .twoJobs]),
+        ([.copyNamesItsOriginal], [.unnamed, .pairUnknown]),
+        ([.keeperStays, .pairNeverBothQueued], [.keeperIsCopy]),
+        ([.copyIntactAndPairsApart, .pairNeverBothQueued], [.copyQueued, .pairSent]),
+    ]
+
+    @Test(arguments: switches)
+    func aRuleSwitchedOffIsMissed(off: Set<ContractRule>, faults: Set<Fault>) async throws {
+        var unseen = faults, played = 0
+        while !unseen.isEmpty, played < 10_000 {
+            unseen.subtract(try await Batch.play(played..<played + 500, off: off).faults.keys)
+            played += 500
+        }
+        #expect(unseen.isEmpty, "after \(played) sequences")
+    }
+
+    @Test func everyRuleHasASwitch() {
+        #expect(Set(Self.switches.flatMap(\.off)) == Set(ContractRule.allCases))
+        for (off, faults) in Self.switches { #expect(faults.allSatisfy { $0.rule.map(off.contains) == true }) }
+    }
+}
