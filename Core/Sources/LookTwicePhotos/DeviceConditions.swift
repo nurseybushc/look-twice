@@ -7,8 +7,11 @@ import UIKit
 public final class DeviceConditions: NSObject, WorkConditions {
     private let isInForeground = Mutex(false)
     private let allowed = Broadcast(false)
+    private let center: NotificationCenter
 
-    public override init() {
+    /// - Parameter center: a test posts to one of its own.
+    public init(_ center: NotificationCenter = .default) {
+        self.center = center
         super.init()
         observe(UIApplication.didBecomeActiveNotification, #selector(cameForward))
         observe(UIApplication.didEnterBackgroundNotification, #selector(wentBack))
@@ -33,7 +36,7 @@ public final class DeviceConditions: NSObject, WorkConditions {
     }
 
     private func observe(_ name: Notification.Name, _ react: Selector) {
-        NotificationCenter.default.addObserver(self, selector: react, name: name, object: nil)
+        center.addObserver(self, selector: react, name: name, object: nil)
     }
 
     @objc private func cameForward() { update(isInForeground: true) }
