@@ -48,6 +48,25 @@ import Testing
         #expect(Set(album.session.queue.decisions.keys) == ["c"])
     }
 
+    @Test func inAMonthTheyMeanTheItemOnScreen() async throws {
+        let album = try await Album(["a", "b", "c", "d"])
+        let month = try #require(album.session.overview.months.months.first)
+        album.navigator.go(to: .months, [.month(month.month, start: month.start)])
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        let run = album.session.run(of: month)
+        func isUp(_ item: ItemID) -> Bool { run.upcoming(in: album.session).first == item }
+        try await screen.until { isUp("a") }
+        // A tap or a key that comes at once is still about the item before.
+        try await Task.sleep(for: Taps.pause * 2)
+        try await screen.press("k")
+        try await screen.until { isUp("b") }
+        try await Task.sleep(for: Taps.pause * 2)
+        try await screen.press(Self.delete)
+        try await screen.until { isUp("c") }
+        #expect(Set(album.session.queue.decisions.keys) == ["b"])
+    }
+
     @Test func inAComparisonTheyMeanTheSecondPicture() async throws {
         let album = try await Album(["a", "b", "c", "d"])
         let group = album.groups[0].id

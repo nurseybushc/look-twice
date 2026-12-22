@@ -52,7 +52,7 @@ struct MonthDeck: View {
         }
         .toolbar { if !original.isPlaying { ToolbarItem { ZoomButtons(zoom: $zoom) } } }
         .actionBar {
-            // SwiftUI hands a key to the button as it was first drawn. A new item makes it a new button.
+            // Each item has buttons of its own. A press that began on those of the last one does nothing.
             Button("Delete", systemImage: MonthAnswer.delete.symbol, role: .destructive) { answer(.delete) }
                 .key(.delete)
                 .id(row.id)
@@ -126,8 +126,7 @@ struct MonthDeck: View {
             ItemMarks(row: row).accessibilityHidden(true)
             if let reason = session.queue.decisions[row.id]?.stale { Text(reason.line).font(.footnote) }
             if let line = session.pairLine(of: row) { Text(line).font(.footnote) }
-            // Its keys, too, would go on opening the first item.
-            OriginalButtons(row: row, original: original).id(row.id)
+            OriginalButtons(row: row, original: original)
             LockedNote(month: month)
         }
         .multilineTextAlignment(.center)

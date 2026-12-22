@@ -43,8 +43,6 @@ struct MonthEnd: View {
                         }
                         .buttonStyle(.roomy(prominent: true, wide: true))
                         .key(.next)
-                        // Or the key would go on to the month that was the next one first.
-                        .id(following.id)
                     }
                     if result.queued + result.stale > 0 {
                         Button("Open the delete queue") { navigator.go(to: .queue) }
