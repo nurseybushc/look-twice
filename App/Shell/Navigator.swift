@@ -32,7 +32,9 @@ enum Step: Hashable {
 /// Where the user is. Both layouts read it, so resizing a window keeps the user's place.
 @Observable
 final class Navigator {
-    private(set) var place = Place.home
+    private(set) var place = Place.home { didSet { if place != oldValue { visits += 1 } } }
+    /// Goes up whenever the user goes to another place. A list that holds its rows in place sorts them anew after that.
+    private(set) var visits = 0
     /// How deep the user is in each place.
     private var steps: [Place: [Step]] = [:] {
         didSet {
@@ -49,6 +51,8 @@ final class Navigator {
     /// The photo on screen in an open group. The two layouts have no view in common, so a view alone would forget it
     /// when a window is resized.
     var photoInGroup: [PhotoGroup.ID: ItemID] = [:]
+    /// Whether Similar shows the groups that were kept whole.
+    var showsReviewed = false
     /// The final review covers everything else, and what comes up then belongs to it.
     var isCovered = false
     /// A sheet that a screen has opened, or the welcome screen.
@@ -71,6 +75,7 @@ final class Navigator {
     func go(to place: Place, _ steps: [Step] = []) {
         self.place = place
         self.steps[place] = steps
+        if place == .similar, steps.isEmpty { showsReviewed = false }
         if !Place.tabs.contains(place) { onHome = place }
         if place == .home { onHome = nil }
     }

@@ -4,15 +4,17 @@ import SwiftUI
 /// Look-alike photos and bursts, one card per group, newest first.
 struct SimilarScreen: View {
     @Environment(Session.self) private var session
+    @Environment(Navigator.self) private var navigator
     @Environment(\.dynamicTypeSize) private var textSize
-    @State private var showsReviewed = false
+    /// Where the cards stay while others come in, or a tap would land on another group.
+    @State private var order = HeldOrder<PhotoGroup.ID>()
     @State private var width = 0.0
 
     var body: some View {
-        let groups = showsReviewed ? session.overview.groupsReviewed : session.overview.groupsToReview
+        let groups = navigator.showsReviewed ? session.overview.groupsReviewed : session.overview.groupsToReview
         List {
             Section {
-                Shelves(showsReviewed: $showsReviewed)
+                Shelves()
             } footer: {
                 if session.engine.gates.offeredLevels.isEmpty {
                     Text("Look-alike photos are not grouped in this version. Bursts are listed.")
@@ -24,66 +26,116 @@ struct SimilarScreen: View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
             .listRowSeparator(.hidden)
-            ForEach(groups, id: \.self) { id in
-                Section { GroupCard(id: id, isWide: width > 500 && !textSize.isAccessibilitySize) }
+            Section {
+                ForEach(order.ids.isEmpty ? groups : order.ids, id: \.self) { id in
+                    // One container, whatever is in it. A list that can't count its rows ahead builds them all at once.
+                    VStack { GroupCard(id: id, isWide: width > 500 && !textSize.isAccessibilitySize) }
+                }
             }
-            Section { EndOfList(isEmpty: groups.isEmpty, showsReviewed: showsReviewed) }
+            Section { EndOfList(isEmpty: groups.isEmpty) }
                 .listRowBackground(Color.clear)
         }
         .listSectionSpacing(16)
+        // Each card has a row of its own, and looks as if it had a section of its own.
+        .listRowSpacing(16)
         .readableRows()
         .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
         .title(of: .similar)
+        .onChange(of: groups, initial: true) { take(groups) }
+        // In a tab this screen stays alive while the user is in another one.
+        .onChange(of: navigator.visits) {
+            order = HeldOrder()
+            take(groups)
+        }
     }
+
+    private func take(_ groups: [PhotoGroup.ID]) { order.take(groups) { session.group($0)?.members ?? [] } }
 }
 
 /// To review, or Reviewed, each with its count.
 private struct Shelves: View {
-    @Binding var showsReviewed: Bool
     @Environment(Session.self) private var session
+    @Environment(Navigator.self) private var navigator
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        let picker = Picker("Groups", selection: $showsReviewed) {
-            Text("To review (\(session.overview.groupsToReview.count))").tag(false)
-            Text("Reviewed (\(session.overview.groupsReviewed.count))").tag(true)
+        @Bindable var navigator = navigator
+        let picker = Picker("Groups", selection: $navigator.showsReviewed) {
+            Text("To review (\(session.overview.groupsToReview.count))").frame(minHeight: 44).tag(false)
+            Text("Reviewed (\(session.overview.groupsReviewed.count))").frame(minHeight: 44).tag(true)
         }
         .labelsHidden()
+        // One view, or each option would count as a view of its own.
+        let rows = VStack(spacing: 0) { picker.pickerStyle(.inline) }
         // A segmented control does not grow with the text, and its regular size is lower than 44 points.
         if textSize.isAccessibilitySize {
-            picker.pickerStyle(.inline)
+            rows
         } else {
-            picker.pickerStyle(.segmented).controlSize(.large)
+            ViewThatFits(in: .horizontal) {
+                picker.pickerStyle(.segmented).controlSize(.large)
+                rows
+            }
         }
     }
 }
 
-/// Whether there is more to come. Still comparing is not the same as nothing found.
+/// Whether there is more to come. Not done yet is not the same as nothing found.
 private struct EndOfList: View {
+    /// There is no card above.
     let isEmpty: Bool
-    let showsReviewed: Bool
     @Environment(Session.self) private var session
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
-        if session.status.isAnalyzing, !showsReviewed {
-            HStack(spacing: 12) {
-                ProgressView()
-                if isEmpty {
-                    Text("Still comparing your photos. Groups appear here as they are found.")
-                } else {
-                    Text("Still comparing. More groups may appear.")
-                }
-            }
-            .font(.subheadline)
-            .accessibilityElement(children: .combine)
-        } else if isEmpty {
-            if showsReviewed {
-                Text("No group is under Reviewed. Keep all moves one here.")
-            } else if !session.overview.groupsReviewed.isEmpty {
-                Text("Every group is reviewed.")
+        // The cards come a moment after the groups. Until then nothing is said about them.
+        let isEmpty = isEmpty && !session.queue.groups.contains { $0.isReviewed == navigator.showsReviewed }
+        VStack(alignment: .leading, spacing: 8) {
+            if navigator.showsReviewed {
+                if isEmpty { Text("No group is under Reviewed. Keep all moves one here.") }
+            } else if session.isGathering || session.status.isAnalyzing {
+                StillLooking(isEmpty: isEmpty)
             } else {
-                Text("No groups were found.")
+                if isEmpty {
+                    if session.queue.groups.isEmpty {
+                        Text("No groups were found.")
+                    } else {
+                        Text("Every group is reviewed.")
+                    }
+                }
+                Text("For exact duplicates, look in Photos, under Utilities, Duplicates.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+/// The library is being read, or its photos are being compared, or that waits.
+private struct StillLooking: View {
+    let isEmpty: Bool
+    @Environment(Session.self) private var session
+    @State private var isPaused = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ZStack(alignment: .leading) {
+                if !isPaused {
+                    HStack(spacing: 12) {
+                        ProgressView()
+                        Text("Still looking.")
+                    }
+                }
+                // Only comparing is ever paused. The line takes no room while it is not.
+                VStack { if !session.isGathering { PauseLine() } }
+                    .onGeometryChange(for: Bool.self) { $0.size.height > 0 } action: { isPaused = $0 }
+            }
+            if isEmpty {
+                Text("Groups appear here as they are found.")
+            } else {
+                Text("More groups may appear.")
+            }
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
     }
 }
