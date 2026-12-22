@@ -57,8 +57,8 @@ struct StaleRow: View {
     var body: some View {
         if let row = session.index.rows[decision.item], let reason = decision.stale {
             let group = session.queue.groups.first { $0.members.contains(row.id) }
-            // Queued again now, the last one of a group would only be held back again.
-            let isLast = reason == .lastOfGroup && group.map(session.isAllQueued) == true
+            // Queued again now, it would only be held back again.
+            let isLast = reason == .lastOfGroup && group.flatMap(session.heldBack) == row.id
             let locks = session.locks(on: row)
             VStack(alignment: .leading, spacing: 10) {
                 QueuedItem(row: row, source: decision.source)
@@ -89,10 +89,12 @@ struct StaleRow: View {
 }
 
 extension Session {
-    /// Whether every photo of a group holds a decision, as far as the group is in view. Its keeper is held back then.
-    func isAllQueued(_ group: PhotoGroup) -> Bool {
-        let inView = present(in: group)
-        return inView.count > 1 && inView.allSatisfy { queue.decisions[$0] != nil }
+    /// The photo that is held back while every photo of a group in view holds a decision: its keeper, or without it the
+    /// best one left. The reason can still stand with an earlier keeper, which nothing holds back any more.
+    func heldBack(in group: PhotoGroup) -> ItemID? {
+        let inView = group.ranking.filter { index.rows[$0] != nil }
+        guard inView.count > 1, inView.allSatisfy({ queue.decisions[$0] != nil }) else { return nil }
+        return inView.contains(group.keeper) ? group.keeper : inView[0]
     }
 }
 

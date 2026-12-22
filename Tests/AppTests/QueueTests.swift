@@ -231,18 +231,32 @@ import Testing
     }
 
     /// That a photo is held back as the last of its group is said for as long as it is so, and no longer.
-    @Test func aGroupIsAllQueuedUntilOneOfItsPhotosIsKept() async throws {
+    @Test func theLastOfAGroupIsHeldBackUntilAnotherOneIsKept() async throws {
         let session = try await open()
         let group = try #require(session.queue.groups.first)
         await session.queueOthers(in: group)
-        #expect(!session.isAllQueued(group))
+        #expect(session.heldBack(in: group) == nil)
         await session.delete(group.keeper, from: .groups)
-        try await until { session.isAllQueued(group) }
-        let last = try #require(session.queue.stale.first { $0.stale == .lastOfGroup })
-        let other = try #require(group.members.first { $0 != last.item })
+        try await until { session.heldBack(in: group) == group.keeper }
+        let other = try #require(group.members.first { $0 != group.keeper })
         await session.keep(other)
         try await until { session.queue.decisions[other] == nil }
-        #expect(!session.isAllQueued(group))
-        #expect(session.queue.decisions[last.item]?.stale == .lastOfGroup)
+        #expect(session.heldBack(in: group) == nil)
+        #expect(session.queue.decisions[group.keeper]?.stale == .lastOfGroup)
+    }
+
+    /// With both told to wait for the others, neither could ever be queued again.
+    @Test func anEarlierKeeperIsNotHeldBackBesideTheOneOfNow() async throws {
+        let session = try await open()
+        let group = try #require(session.queue.groups.first)
+        let next = try #require(group.members.first { $0 != group.keeper })
+        for item in group.members { await session.delete(item, from: .groups) }
+        await session.makeKeeper(next, in: group.id)
+        await session.delete(next, from: .groups)
+        try await until { session.queue.stale.count == 2 }
+        #expect(session.queue.stale.allSatisfy { $0.stale == .lastOfGroup })
+        #expect(session.queue.groups.first.flatMap(session.heldBack) == next)
+        await session.delete(group.keeper, from: .groups)
+        try await until { session.isQueued(group.keeper) }
     }
 }
