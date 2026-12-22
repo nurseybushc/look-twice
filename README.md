@@ -185,7 +185,8 @@ xcodebuild build-for-testing -project LookTwice.xcodeproj -scheme LookTwice \
 | `Core/Sources/LookTwiceStore/` | The database |
 | `Widget/`, `Intents/` | The widget and the Shortcuts. Neither can queue, copy or delete anything. |
 | `SampleLibrary/` | The sample photos and films |
-| `Tests/` | The tests. Those of the two contracts are in `ContractTests/`. |
+| `Tests/` | The tests. Those of the two contracts are in `ContractTests/`. [Tests/Driver](Tests/Driver/README.md) plays scripts on the app's core, so that a checker can compare it with a model of the rules. |
+| `Evaluation/` | How well the grouping does on labeled photos. [Its README](Evaluation/README.md) says how it is measured. |
 | `Gates/` | The gates, and the script that judges them |
 | `Config/` | Build settings |
 | `.github/` | The CI, and the rules it checks |
