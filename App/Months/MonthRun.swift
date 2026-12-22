@@ -18,7 +18,7 @@ final class MonthRun {
     /// Where the item on screen is in that order.
     private var place = 0
     /// What has its answer from here, the latest last. Undo goes back through it.
-    private var answered: [ItemID] = []
+    private var answered: [ItemID]
     /// The answer that came last. The card it was about reads it as it leaves, when it is no longer updated.
     @ObservationIgnored private(set) var last: (item: ItemID, answer: MonthAnswer, at: ContinuousClock.Instant)?
     private var isActing = false
@@ -26,9 +26,11 @@ final class MonthRun {
     /// was meant for the one before.
     private var cameUp = ContinuousClock.now
 
-    init(_ month: MonthReview.Month) {
+    /// - Parameter answered: what the store knows from before the app was started.
+    init(_ month: MonthReview.Month, answered: [ItemID]) {
         self.month = month.month
         span = month.span
+        self.answered = answered
     }
 
     /// The item on screen and the one after it. Neither has an answer yet, and both can be queued.
@@ -106,7 +108,7 @@ final class MonthRun {
         if !isPassed { Task { await session.engine.setReviewed(true, [item], in: month) } }
     }
 
-    private func passed(in session: Session) -> Set<ItemID> { session.status.app.months[month]?.reviewed ?? [] }
+    private func passed(in session: Session) -> Set<ItemID> { Set(session.status.app.months[month]?.reviewed ?? []) }
 
     // MARK: Undo
 
@@ -128,7 +130,8 @@ final class MonthRun {
         await session.engine.setReviewed(false, [item], in: month)
         session.catchUp()
         answered.removeAll { $0 == item }
-        if let index = order?.firstIndex(of: item) { place = index }
+        // An answer from before the app was started is in no order yet.
+        if let index = order?.firstIndex(of: item) { place = index } else { order?.insert(item, at: place) }
     }
 
     /// Goes through the kept items once more. The queued ones have their answer in the queue.
@@ -145,7 +148,7 @@ final class MonthRun {
         // A second press finds none, and must not empty the order of the first.
         guard !again.isEmpty else { return }
         (order, place, answered) = (again, 0, [])
-        await session.engine.setReviewed(false, Set(again), in: month)
+        await session.engine.setReviewed(false, again, in: month)
     }
 
     // MARK: The end

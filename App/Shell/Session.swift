@@ -171,7 +171,7 @@ final class Session {
 
     func run(of month: MonthReview.Month) -> MonthRun {
         if let run = monthRuns[month.id] { return run }
-        let run = MonthRun(month)
+        let run = MonthRun(month, answered: status.app.months[month.month]?.reviewed ?? [])
         monthRuns[month.id] = run
         return run
     }

@@ -105,7 +105,7 @@ import Testing
         let rows = (0..<200).map { AssetRow(.photo(ItemID("row \($0)")), size: ItemSize(bytes: 1, source: .exact)) }
         try SwiftDataStore(file: folder.store).save(rows: rows)
         var state = Sample.appState
-        state.months[YearMonth(year: 2024, month: 3)] = MonthProgress(reviewed: Set(rows.map(\.id)))
+        state.months[YearMonth(year: 2024, month: 3)] = MonthProgress(reviewed: rows.map(\.id))
         try SwiftDataStore(file: folder.store).save(appState: state)
         try gatherInOneFile()
         let bytes = try Data(contentsOf: folder.store)

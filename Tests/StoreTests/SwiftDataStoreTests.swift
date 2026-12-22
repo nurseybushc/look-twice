@@ -134,7 +134,7 @@ import Testing
                 call = { try $0.remove(decisions: gone) }
             case 9:
                 var state = AppState()
-                state.months[YearMonth(year: 2024, month: 1)] = MonthProgress(reviewed: Set(some(ids)))
+                state.months[YearMonth(year: 2024, month: 1)] = MonthProgress(reviewed: some(ids))
                 call = { try $0.save(appState: state) }
             default:
                 guard number(5) == 0 else { continue }

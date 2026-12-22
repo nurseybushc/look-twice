@@ -178,12 +178,10 @@ public actor ReviewEngine {
     public func dismiss(_ notice: Notice) { app.notices.removeAll { $0 == notice } }
 
     /// The month review has passed these items, or `false` to undo that.
-    public func setReviewed(_ isReviewed: Bool, _ items: Set<ItemID>, in month: YearMonth) {
-        if isReviewed {
-            app.months[month, default: MonthProgress()].reviewed.formUnion(items)
-        } else {
-            app.months[month]?.reviewed.subtract(items)
-        }
+    public func setReviewed(_ isReviewed: Bool, _ items: [ItemID], in month: YearMonth) {
+        let these = Set(items)
+        app.months[month]?.reviewed.removeAll(where: these.contains)
+        if isReviewed { app.months[month, default: MonthProgress()].reviewed += items }
     }
 
     /// What Photos reports about an item right now, for a screen that names the files in it.

@@ -119,7 +119,7 @@ extension ReviewLibrary {
             if random.chance(0.3) {
                 // Sometimes it was passed while its date still put it in another month.
                 let month = YearMonth(random.chance(0.8) ? date : center, calendar: library.calendar)
-                library.progress[month, default: MonthProgress()].reviewed.insert(id)
+                library.progress[month, default: MonthProgress()].reviewed.append(id)
             }
         }
         // The queue can be a moment ahead of the index.

@@ -78,6 +78,31 @@ import Testing
         #expect(!again.canUndo(in: session))
     }
 
+    /// iOS ends an app in the background whenever it needs the room.
+    @Test func undoGoesBackThroughTheAnswersFromBeforeTheAppWasStarted() async throws {
+        let before = try open(7)
+        try await tap(.keep, in: before)
+        try await tap(.delete, in: before)
+        try await until { try month(7).reviewed == 2 }
+
+        let month = try month(7)
+        let run = MonthRun(month, answered: session.status.app.months[month.month]?.reviewed ?? [])
+        run.takeIn(month.left, in: session)
+        showNext(of: run)
+        #expect(onScreen(run) == "beach-2")
+        #expect(run.order?.count == 7)
+        await run.undo(in: session)
+        #expect(session.queue.decisions.isEmpty)
+        #expect(onScreen(run) == "beach-1")
+        try await tap(.keep, in: run)
+        #expect(onScreen(run) == "beach-2")
+        await run.undo(in: session)
+        await run.undo(in: session)
+        #expect(onScreen(run) == "beach-walk")
+        #expect(run.order?.count == 9)
+        #expect(!run.canUndo(in: session))
+    }
+
     @Test func eachMonthHasAPlaceOfItsOwn() async throws {
         try await tap(.keep, in: try open(7))
         let june = try open(6)

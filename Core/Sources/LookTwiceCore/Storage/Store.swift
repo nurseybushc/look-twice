@@ -98,8 +98,8 @@ public struct YearMonth: Hashable, Codable, Sendable, Comparable, CodingKeyRepre
     }
 }
 
-/// The items of one month the user has already swiped.
+/// The items of one month the user has already swiped, the latest last. Undo goes back through them.
 public struct MonthProgress: Hashable, Codable, Sendable {
-    public var reviewed: Set<ItemID>
-    public init(reviewed: Set<ItemID> = []) { self.reviewed = reviewed }
+    public var reviewed: [ItemID]
+    public init(reviewed: [ItemID] = []) { self.reviewed = reviewed }
 }

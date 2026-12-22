@@ -90,7 +90,7 @@ struct LockedNote: View {
         .foregroundStyle(.secondary)
         .task(id: Question(month: month, locks: session.queue.locks)) {
             guard month.locked > 0 else { return reasons = [] }
-            let passed = session.status.app.months[month.month]?.reviewed ?? []
+            let passed = Set(session.status.app.months[month.month]?.reviewed ?? [])
             reasons = await Self.reasons(in: month.span, session.index.rows, session.queue, passed: passed)
         }
     }

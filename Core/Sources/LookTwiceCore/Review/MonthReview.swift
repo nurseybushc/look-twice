@@ -34,7 +34,7 @@ public struct MonthReview: Hashable, Sendable {
         undated = rows.count - dated.items.count
         months = dated.split(by: .month, in: calendar).reversed().map { start, inMonth in
             let month = YearMonth(start, calendar: calendar)
-            let passed = progress[month]?.reviewed ?? []
+            let passed = Set(progress[month]?.reviewed ?? [])
             var left: [ItemID] = []
             var reviewed = 0
             var locked = 0
