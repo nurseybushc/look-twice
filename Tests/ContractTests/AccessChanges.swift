@@ -129,6 +129,22 @@ import Testing
 
     // MARK: During something
 
+    /// Access is cut and is back before the app gets round to it. What Photos reported in between still counts.
+    @Test func aCutThatIsOverAtOnceHidesNoEdit() async throws {
+        let outside = Outside(bench)
+        bench.library.add(.photo("a"))
+        bench.library.holdNotices()
+        let engine = try await outside.launch()
+        try await engine.queue.delete("a", from: .months)
+        bench.library.edit("a")
+        let edit = try #require(bench.library.takeNotices(for: "a").first)
+        outside.before(.named("access")) { [bench] in bench.library.setAccess(.limited) }
+        outside.before(.named("access")) { [bench] in bench.library.setAccess(.full) }
+        await engine.libraryChanged(edit)
+        await engine.finishWork()
+        #expect(engine.queue.updates.value.stale.map(\.item) == ["a"])
+    }
+
     /// The list on screen may hold a photo that is out of view now. If the app has not heard, the recheck finds out.
     @Test(arguments: [PhotosAccess.limited, .declined], [true, false])
     func aCutDuringTheFinalReviewSendsNothing(access: PhotosAccess, isHeard: Bool) async throws {
