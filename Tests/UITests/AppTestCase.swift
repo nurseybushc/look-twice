@@ -36,6 +36,10 @@ class AppTestCase: XCTestCase {
     private func prepare() {
         XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
         isDark = false
+        // Starting the app anew would end the one of the test before as well, but there XCTest gives up after a minute.
+        XCTExpectFailure("The news of the end comes late.", options: .nonStrict()) { app.terminate() }
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 180), "The app of the test before did not end.")
+        // Set any earlier, an expected failure would stop the test, and the test would count as passed.
         continueAfterFailure = false
     }
 
@@ -132,12 +136,22 @@ class AppTestCase: XCTestCase {
         _ name: String, within seconds: TimeInterval = 3, across x: Double = 0.7, file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        let isEnabled = NSPredicate(format: "isEnabled == true")
-        let wanted = NSCompoundPredicate(andPredicateWithSubpredicates: [named(name), isEnabled])
+        // The words of a photo stand in texts as well, and a tap on one of those does nothing. A row of the sidebar is a
+        // text for XCTest, and goes by its identifier.
+        let isPressable = NSPredicate(
+            format: "isEnabled == true AND (elementType IN %@ OR identifier == %@)",
+            [XCUIElement.ElementType.button, .switch].map(\.rawValue), name)
+        let wanted = NSCompoundPredicate(andPredicateWithSubpredicates: [named(name), isPressable])
         guard let found = search(wanted, seconds, across: x, toTap: true) else {
             return XCTFail(missing(name), file: file, line: line)
         }
-        found.tap()
+        let frame = found.frame
+        if let height = clearHeight(in: frame), !path.contains(frame.midY / app.frame.height) {
+            // A bar may be in front of its middle.
+            found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: height)).tap()
+        } else {
+            found.tap()
+        }
     }
 
     func waitUntilGone(
@@ -209,10 +223,19 @@ class AppTestCase: XCTestCase {
         return nil
     }
 
-    /// Whether no bar can be in front of it. XCTest calls hittable also what has moved behind one, and there the bar
-    /// gets the tap. Where the finger moves the page, no screen has a bar.
+    /// Whether a finger can reach it past the bars. XCTest calls hittable also what has moved behind one, and there the
+    /// bar gets the tap.
     private func isClearOfBars(_ element: XCUIElement) -> Bool {
-        path.contains(element.frame.midY / app.frame.height) || !isOnPage(element)
+        clearHeight(in: element.frame) != nil || !isOnPage(element)
+    }
+
+    /// Where in a frame no bar can be, as a part of its height: in the middle of what lies where the finger moves the
+    /// page. No screen has a bar there. nil when too little of the frame does.
+    private func clearHeight(in frame: CGRect) -> Double? {
+        let screen = app.frame.height
+        let top = max(frame.minY, path.lowerBound * screen), bottom = min(frame.maxY, path.upperBound * screen)
+        guard bottom - top >= min(20, frame.height) else { return nil }
+        return ((top + bottom) / 2 - frame.minY) / frame.height
     }
 
     /// Whether it moves with the page, which nothing in a bar does.
