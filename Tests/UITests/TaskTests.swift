@@ -127,7 +127,7 @@ final class TaskTests: AppTestCase {
         tap("Confirm")
         answer("Don’t allow")
         find("Nothing was deleted")
-        find("Everything on the list is still in your library, and in the queue.")
+        find("Everything on the list is still in the library, and in the queue.")
         tap("Done")
 
         tap("Review 2 photos")

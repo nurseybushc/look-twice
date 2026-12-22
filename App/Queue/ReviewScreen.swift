@@ -97,7 +97,7 @@ struct ReviewScreen: View {
             ResultScreen(review: review, summary: summary, failure: failure)
         case .settledEarlier:
             Outcome(
-                title: "This could not be checked", symbol: "questionmark.circle",
+                title: "This request ended without an answer", symbol: "questionmark.circle",
                 lines: ["""
                     Your library, or this app’s access to it, changed before Photos answered. Look in Photos, \
                     under Recently Deleted and Hidden, to see what became of these items.

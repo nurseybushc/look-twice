@@ -107,10 +107,10 @@ nonisolated struct BatchResult {
     private var present: LocalizedStringResource {
         // "Others" than those in the title, when some were removed, or in the line above.
         switch (summary.present == summary.count, isInQueue) {
-        case (true, true): "Everything on the list is still in your library, and in the queue."
-        case (true, false): "Everything on the list is still in your library."
-        case (false, true): "\(summary.present) others on the list are still in your library, and in the queue."
-        case (false, false): "\(summary.present) others on the list are still in your library."
+        case (true, true): "Everything on the list is still in the library, and in the queue."
+        case (true, false): "Everything on the list is still in the library."
+        case (false, true): "\(summary.present) others on the list are still in the library, and in the queue."
+        case (false, false): "\(summary.present) others on the list are still in the library."
         }
     }
 }

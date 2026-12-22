@@ -153,6 +153,24 @@ import Testing
         #expect(session.engine.queue.updates.value.openReview == nil)
     }
 
+    /// Below “Removed 3 photos”, that two were left out would be read as said of those.
+    @Test func anAnswerDoesNotShowTheMessageOfAnotherScreen() async throws {
+        let session = try await open()
+        try await queue("bench", in: session)
+        let choices = AsyncStream.makeStream(of: PromptChoice.self)
+        library.onPrompt { _ in await choices.stream.first { _ in true } ?? .dontAllow }
+        await session.openReview(over: navigator)
+        let review = try #require(session.review)
+        review.hasRead = true
+        review.confirm()
+        try await until { session.queue.unresolved != nil }
+        await review.leave()
+        session.say("Two were left out.")
+        choices.continuation.yield(.delete)
+        try await until { session.review === review }
+        #expect(session.message == nil)
+    }
+
     @Test func theQueueKnowsThatAReviewIsBeingOpened() async throws {
         let session = try await open()
         try await queue("bench", in: session)
@@ -249,6 +267,11 @@ import Testing
         #expect(places["look-4"]?.number == 3)
         #expect(places["look-4"]?.count == 3)
         #expect(places.count == 3)
+
+        index.rows["look-3"] = nil
+        index.rows["look-4"] = nil
+        let alone = await Overview.of(index, session.queue, session.status, [], gates: session.engine.gates)
+        #expect(alone.placesInGroup.isEmpty)
     }
 
     /// That a photo is held back as the last of its group is said for as long as it is so, and no longer.

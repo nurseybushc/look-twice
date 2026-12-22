@@ -42,26 +42,26 @@ import Testing
         Case(removed: 3, title: "Removed %lld photos", lines: []),
         Case(
             removed: 1, present: 2, queued: 2, title: "Removed %lld photos",
-            lines: ["%lld others on the list are still in your library, and in the queue."]),
+            lines: ["%lld others on the list are still in the library, and in the queue."]),
         Case(
             outcome: .refused, present: 3, queued: 3, title: "Nothing was deleted",
-            lines: ["Everything on the list is still in your library, and in the queue."]),
+            lines: ["Everything on the list is still in the library, and in the queue."]),
         // Another keeper or another level took a decision away while Photos was asked.
         Case(
             outcome: .refused, present: 3, queued: 2, title: "Nothing was deleted",
-            lines: ["Everything on the list is still in your library."]),
+            lines: ["Everything on the list is still in the library."]),
         Case(
             removed: 1, present: 2, queued: 1, title: "Removed %lld photos",
-            lines: ["%lld others on the list are still in your library."]),
+            lines: ["%lld others on the list are still in the library."]),
         // One was hidden or deleted elsewhere meanwhile. Then the app cannot say that nothing was deleted.
         Case(
             outcome: .refused, present: 2, notCheckable: 2, queued: 2, title: "Not everything could be checked",
-            lines: [unchecked, "%lld others on the list are still in your library, and in the queue."]),
+            lines: [unchecked, "%lld others on the list are still in the library, and in the queue."]),
         Case(
             outcome: .failed, present: 2, failure: .notDeletable(["a", "b"]), queued: 2,
             title: "This list could not be sent",
             lines: [
-                "Everything on the list is still in your library, and in the queue.",
+                "Everything on the list is still in the library, and in the queue.",
                 "The list holds %lld items that this app can’t delete, so nothing was sent.",
             ]),
         Case(
@@ -76,13 +76,13 @@ import Testing
             outcome: .failed, present: 3, failure: .error(about: ["a", "b"]), queued: 3,
             title: "Photos could not do this",
             lines: [
-                "Everything on the list is still in your library, and in the queue.",
+                "Everything on the list is still in the library, and in the queue.",
                 "Photos answered with an error about %lld items on the list.",
             ]),
         Case(
             outcome: .failed, present: 3, failure: .error(about: []), queued: 3, title: "Photos could not do this",
             lines: [
-                "Everything on the list is still in your library, and in the queue.",
+                "Everything on the list is still in the library, and in the queue.",
                 "Photos answered with an error. It may work when you try again.",
             ]),
     ])

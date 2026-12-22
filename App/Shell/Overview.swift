@@ -40,7 +40,10 @@ nonisolated struct Overview: Sendable {
         overview.groupPlaces = Dictionary(uniqueKeysWithValues: queue.groups.enumerated().map { ($1.id, $0) })
         for group in queue.groups {
             let inView = group.members.filter { index.rows[$0] != nil }
-            for (place, item) in inView.enumerated() { overview.placesInGroup[item] = (place + 1, inView.count) }
+            // One alone is no group on any screen.
+            for (place, item) in inView.enumerated() where inView.count > 1 {
+                overview.placesInGroup[item] = (place + 1, inView.count)
+            }
         }
         if gates.copyJobs {
             overview.copies = CopyListEntry.all(rows: index.rows, records: jobs, pairs: queue.pairs)

@@ -119,7 +119,9 @@ final class FinalReview: Identifiable {
                 stage = .notSent(refusal)
             case .answered(let summary, let failure):
                 stage = .answered(summary, failure)
-                // The user may have closed the wait. What came of a delete is shown all the same.
+                // The user may have closed the wait. What came of a delete is shown all the same, and without the line
+                // about something they did meanwhile.
+                session.message = nil
                 session.review = self
             case .settledEarlier:
                 stage = .settledEarlier
