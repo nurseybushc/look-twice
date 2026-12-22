@@ -15,6 +15,7 @@ struct ReadingRow: View {
             } else {
                 ProgressView().accessibilityHidden(true)
             }
+            UnsavedLine()
         }
         .accessibilityElement(children: .combine)
     }
@@ -22,14 +23,14 @@ struct ReadingRow: View {
 
 /// How far the comparison has come. It opens the screen that says what was left out.
 struct ScanRow: View {
-    @Environment(Session.self) private var session
-
     var body: some View {
-        NavigationLink(value: Step.coverage) { ScanProgress() }
+        NavigationLink(value: Step.coverage) { ScanProgress(saysWhyItPauses: true) }
     }
 }
 
 struct ScanProgress: View {
+    /// The screen that this row opens says when comparing stops, whether it does right now or not.
+    var saysWhyItPauses = false
     @Environment(Session.self) private var session
 
     var body: some View {
@@ -44,11 +45,29 @@ struct ScanProgress: View {
                     .accessibilityHidden(true)
                 Text("\(coverage.compared) compared, \(coverage.waiting) waiting, \(coverage.allSkipped) left out")
                     .font(.subheadline)
+                if saysWhyItPauses { PauseLine() }
             } else {
                 Text("Photos compared").font(.headline)
                 Text("\(coverage.compared) compared, \(coverage.allSkipped) left out").font(.subheadline)
             }
+            UnsavedLine()
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The app goes on with what it has in memory, and reads and compares again after the next launch.
+private struct UnsavedLine: View {
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        if session.status.isUnsaved {
+            Label {
+                Text("This device seems to be short of space, so what was found can’t be saved. Your library is not affected, and making some room helps.")
+            } icon: {
+                Image(systemName: "externaldrive.badge.exclamationmark")
+            }
+            .font(.subheadline)
+        }
     }
 }

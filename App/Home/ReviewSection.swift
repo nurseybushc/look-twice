@@ -39,13 +39,20 @@ private struct QueueLink: View {
     var body: some View {
         let count = session.queue.decisions.count
         let queued = session.overview.report.queued
-        let stale = session.queue.stale.count
+        let stale = session.queue.needingAnotherLook.count
         PlaceLink(place: .queue, count: count, spokenCount: "\(count) items") {
+            if session.queue.unresolved != nil { Text("Waiting for Photos") }
             if count == 0 { Text("Nothing is queued") }
             if queued.count > 0 { SizeText(size: queued.size) }
             if stale > 0 { Text("\(stale) items need another look") }
         }
     }
+}
+
+nonisolated extension QueueState {
+    /// An item in a request that Photos has not answered was sent, whatever has changed about it since. There is
+    /// nothing to decide about it before the answer.
+    var needingAnotherLook: [Decision] { stale.filter { !locks.unresolved.contains($0.item) } }
 }
 
 private struct PlaceLink<Lines: View>: View {

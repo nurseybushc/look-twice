@@ -24,11 +24,15 @@ struct PauseLine: View {
         ) { _ in line = Self.reason }
     }
 
-    /// The same conditions under which Core pauses an export.
-    static var reason: LocalizedStringResource? {
+    private static var reason: LocalizedStringResource? {
         let device = ProcessInfo.processInfo
-        if device.isLowPowerModeEnabled { return "Paused in Low Power Mode." }
-        return device.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+        return reason(isLowOnPower: device.isLowPowerModeEnabled, heat: device.thermalState)
+    }
+
+    /// The same conditions under which Core pauses a scan or an export.
+    static func reason(isLowOnPower: Bool, heat: ProcessInfo.ThermalState) -> LocalizedStringResource? {
+        if isLowOnPower { return "Paused in Low Power Mode." }
+        return heat.rawValue >= ProcessInfo.ThermalState.serious.rawValue
             ? "Paused until this device has cooled down." : nil
     }
 }
