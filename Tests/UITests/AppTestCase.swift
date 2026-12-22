@@ -5,7 +5,7 @@ import XCTest
 /// Things are found by their words on screen or, where those are no help, by their identifier. Nothing waits for a
 /// fixed time. The first failure stops the test and brings a picture and the tree of everything that was on screen.
 @MainActor
-class AppTestCase: XCTestCase {
+class AppTestCase: UITestCase {
     private(set) lazy var app = XCUIApplication()
     /// How the words are set. A class that runs the tests of another one in another look overrides it.
     var look: Look { .standard }
@@ -36,10 +36,6 @@ class AppTestCase: XCTestCase {
     private func prepare() {
         XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
         isDark = false
-        // Starting the app anew would end the one of the test before as well, but there XCTest gives up after a minute.
-        XCTExpectFailure("The news of the end comes late.", options: .nonStrict()) { app.terminate() }
-        XCTAssertTrue(app.wait(for: .notRunning, timeout: 180), "The app of the test before did not end.")
-        // Set any earlier, an expected failure would stop the test, and the test would count as passed.
         continueAfterFailure = false
     }
 
@@ -77,7 +73,7 @@ class AppTestCase: XCTestCase {
         app.launchArguments =
             ["-hasSeenWelcome", showsWelcome ? "NO" : "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
             + look.arguments
-        app.launch()
+        app.start()
     }
 
     /// Goes to the first screen of a place: by its tab or from Home in the narrow layout, by the sidebar in the wide

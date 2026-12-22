@@ -104,7 +104,7 @@ final class FirstLaunchTests: PhotosTestCase {
 
         // iOS asks once, and so does the app. From here on it goes by what it remembers.
         app.launchArguments.removeAll { ["-hasSeenWelcome", "NO"].contains($0) }
-        app.launch()
+        app.start()
         XCTAssertTrue(app.words("You are looking at sample photos").waitForExistence(timeout: 60))
         XCTAssertFalse(XCUIApplication.springboard.alerts.firstMatch.waitForExistence(timeout: 5))
     }
@@ -115,7 +115,7 @@ final class FirstLaunchTests: PhotosTestCase {
     ) -> XCUIApplication {
         let app = XCUIApplication.lookTwice(isNew: true), iOS = XCUIApplication.springboard
         app.resetAuthorizationStatus(for: .photos)
-        app.launch()
+        app.start()
         show(app, "Welcome")
         app.buttons["Continue"].firstMatch.tapOnceThere()
         app.buttons["No"].firstMatch.tapOnceThere()

@@ -6,7 +6,7 @@ final class LibraryFlowTests: PhotosTestCase {
     @MainActor
     func testTheAppStartsWithoutAskingForAccess() {
         let app = XCUIApplication()
-        app.launch()
+        app.start()
         XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 60))
         XCTAssertFalse(app.alerts.firstMatch.exists)
     }

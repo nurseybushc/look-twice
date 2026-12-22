@@ -2,21 +2,10 @@ import XCTest
 
 // What the tests of this bundle have in common: how they start the app and how they find what it says.
 
-class PhotosTestCase: XCTestCase {
-    /// Ends the app of the test before. Starting it anew would do that too, but there XCTest gives up after a minute.
-    /// In the first minutes of a simulator iOS draws its wallpapers, and then the news of the end can take longer.
-    ///
+class PhotosTestCase: UITestCase {
     /// Neither this nor a `tearDown` is `async` here. Then XCTest would end the whole run where a test stops at its
     /// first failure.
-    override func setUp() {
-        MainActor.assumeIsolated {
-            let app = XCUIApplication()
-            XCTExpectFailure("The news of the end comes late.", options: .nonStrict()) { app.terminate() }
-            XCTAssertTrue(app.wait(for: .notRunning, timeout: 180), "The app of the test before did not end.")
-        }
-        // Set any earlier, an expected failure would stop the test, and the test would count as passed.
-        continueAfterFailure = false
-    }
+    override func setUp() { continueAfterFailure = false }
 }
 
 @MainActor extension XCUIApplication {
@@ -42,7 +31,7 @@ class PhotosTestCase: XCTestCase {
 
     /// Starts the app on its user's own library. Stops the test unless every item in there is a fixture.
     func launchOnFixtures(file: StaticString = #filePath, line: UInt = #line) throws -> Contents {
-        launch()
+        start(file: file, line: line)
         let facts = staticTexts["facts"]
         XCTAssertTrue(facts.waitForExistence(timeout: 60), "The app did not open the library.", file: file, line: line)
         let contents = try XCTUnwrap(Contents(facts.label), facts.label, file: file, line: line)

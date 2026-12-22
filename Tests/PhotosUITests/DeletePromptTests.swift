@@ -8,14 +8,13 @@ final class DeletePromptTests: PhotosTestCase {
         let app = XCUIApplication.lookTwice(killedAt: "never")
         let contents = try app.launchOnFixtures()
         try sendFirstVideo(from: app)
-        app.terminate()
-        XCTAssertTrue(app.wait(for: .notRunning, timeout: 60))
+        app.end()
         show(.springboard, "After the app is gone")
         // iOS can leave its question on the screen. Nobody accepts it here.
         let leftOver = XCUIApplication.springboard.alerts.button("Don")
         if leftOver.exists { leftOver.tap() }
 
-        app.launch()
+        app.start()
         XCTAssertTrue(app.words("A request ended without an answer").waitForExistence(timeout: 60))
         XCTAssertEqual(app.staticTexts["facts"].label, contents.line)
         show(app, "The next launch")
