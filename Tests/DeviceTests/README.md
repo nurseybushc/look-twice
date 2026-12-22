@@ -135,8 +135,8 @@ account made for it and never in your own.
 - [ ] Make a new user on an Apple silicon Mac and sign it in to the account for tests. Open Photos once and make sure
       that its library holds nothing but fixtures.
 - [ ] As that user, run the scheme LookTwice in Xcode on My Mac (Designed for iPad).
-- [ ] Start with each answer to the question for access. `tccutil reset Photos io.github.nurseybushc.LookTwice` makes
-      the Mac ask again. Every screen opens each time.
+- [ ] Start with each answer to the question for access. `tccutil reset Photos` with the identifier from
+      `Config/Shared.xcconfig` makes the Mac ask again. Every screen opens each time.
 - [ ] Do the common tasks with the keyboard alone, and again with the pointer alone. `App/Parts/Keys.swift` lists the
       keys.
 - [ ] Make the window as narrow as it gets, and as wide. A narrow one has the tabs of an iPhone, a wide one the sidebar

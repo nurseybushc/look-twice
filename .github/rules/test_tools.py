@@ -105,6 +105,8 @@ class SeedTests(unittest.TestCase):
 
 
 class PhotosTestsTests(unittest.TestCase):
+    identifier = re.search(r"^LOOKTWICE_ID = (.+)$", rules.read("Config/Shared.xcconfig"), re.M).group(1)
+
     def calls(self, *arguments):
         """What the script asks of xcrun and xcodebuild, which are only stand-ins here."""
         with tempfile.TemporaryDirectory() as folder:
@@ -120,13 +122,13 @@ class PhotosTestsTests(unittest.TestCase):
     def testAnAppWithFullAccessIsInstalledAndAllowed(self):
         install, allow, test = self.calls("kills", "full", "ATests", "BTests/KillTests/testOne")
         self.assertRegex(install, r"^xcrun simctl install UDID \S+/LookTwice\.app$")
-        self.assertEqual(allow, "xcrun simctl privacy UDID grant photos io.github.nurseybushc.LookTwice")
+        self.assertEqual(allow, "xcrun simctl privacy UDID grant photos " + self.identifier)
         self.assertRegex(test, r"^xcodebuild test-without-building .* -destination platform=iOS Simulator,id=UDID .*"
                                r"/results/kills\.xcresult -only-testing:ATests -only-testing:BTests/KillTests/testOne$")
 
     def testANewAppIsTakenOffFirst(self):
         remove, test = self.calls("welcome", "new", "ATests")
-        self.assertEqual(remove, "xcrun simctl uninstall UDID io.github.nurseybushc.LookTwice")
+        self.assertEqual(remove, "xcrun simctl uninstall UDID " + self.identifier)
         self.assertTrue(test.endswith("/results/welcome.xcresult -only-testing:ATests"))
 
     def testEveryTestThatIsToBeRunIsThere(self):

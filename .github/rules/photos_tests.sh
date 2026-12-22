@@ -11,7 +11,7 @@ name=$1
 access=$2
 shift 2
 simulator=${IPHONE##*id=}
-bundle=io.github.nurseybushc.LookTwice
+bundle=$(sed -n 's/^LOOKTWICE_ID = //p' "$(dirname "$0")/../../Config/Shared.xcconfig")
 
 if [ "$access" = full ]; then
     xcrun simctl install "$simulator" .build/dd/Build/Products/Debug-iphonesimulator/LookTwice.app
