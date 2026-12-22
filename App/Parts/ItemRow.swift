@@ -72,6 +72,8 @@ struct Reflow<Content: View>: View {
     var body: some View {
         if textSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: spacing) { content }
+                // A list offers less height than large words need, and what stands in it would be squeezed.
+                .fixedSize(horizontal: false, vertical: true)
         } else {
             HStack(alignment: alignment, spacing: spacing) { content }
         }
@@ -85,13 +87,43 @@ struct RoomyButtonStyle: PrimitiveButtonStyle {
     var isWide = false
 
     func makeBody(configuration: Configuration) -> some View {
-        let button = Button(role: configuration.role, action: configuration.trigger) {
-            configuration.label.frame(maxWidth: isWide ? .infinity : nil, minHeight: 30)
-        }
-        if isProminent {
-            button.buttonStyle(.borderedProminent)
+        RoomyButton(configuration: configuration, isProminent: isProminent, isWide: isWide)
+    }
+}
+
+/// A style can't read the environment itself.
+private struct RoomyButton: View {
+    let configuration: PrimitiveButtonStyleConfiguration
+    let isProminent: Bool
+    let isWide: Bool
+
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        if contrast == .increased {
+            // Apple asks for 4.5 to 1 between a label and what is behind it. The system's own reach about 3.4 on the
+            // gray fill, and about 2 on a prominent one in the dark. So a plain button is an outline here, and a
+            // prominent one has its label in the color of the screen.
+            if isProminent {
+                button(isEnabled ? Color(.systemBackground) : .secondary).buttonStyle(.borderedProminent)
+            } else {
+                button(!isEnabled ? .secondary : configuration.role == .destructive ? .red : .accentColor)
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color(.systemBackground))
+                    .overlay { ButtonBorderShape.automatic.strokeBorder(.secondary.opacity(isEnabled ? 1 : 0.5)) }
+            }
+        } else if isProminent {
+            button().buttonStyle(.borderedProminent)
         } else {
-            button.buttonStyle(.bordered)
+            button().buttonStyle(.bordered)
+        }
+    }
+
+    private func button(_ color: Color? = nil) -> some View {
+        Button(role: configuration.role, action: configuration.trigger) {
+            let label = configuration.label.frame(maxWidth: isWide ? .infinity : nil, minHeight: 30)
+            if let color { label.foregroundStyle(color) } else { label }
         }
     }
 }
