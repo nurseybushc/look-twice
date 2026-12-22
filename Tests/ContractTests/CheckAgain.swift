@@ -320,6 +320,18 @@ import Testing
         try await queue.deleteOriginal(replacedBy: copy)
     }
 
+    /// Photos may know no date for either, so the original cannot be found by it. The index knows the pair.
+    @Test func aPairWithoutADateCanPassAgain() async throws {
+        let bench = EngineBench()
+        var original = LibraryItem.video("original")
+        original.capturedAt = nil
+        let made = try await bench.launch(holding: [original]).copies.make(.video1080, of: "original")
+        #expect(made.check == .passed)
+        try bench.copyStorage.replace(with: [])
+        let copy = try #require(made.pairedCopy)
+        #expect(try await bench.launch().copies.checkAgain(copy).check == .passed)
+    }
+
     // MARK: Steps
 
     /// The copy as the list has it, from what the library shows now.
