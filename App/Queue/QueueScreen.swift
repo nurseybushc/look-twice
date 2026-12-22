@@ -5,8 +5,8 @@ import SwiftUI
 /// batch, and the final review shows exactly that.
 struct QueueScreen: View {
     @Environment(Session.self) private var session
+    @Environment(Navigator.self) private var navigator
     @Environment(\.scenePhase) private var phase
-    @State private var isOpening = false
 
     var body: some View {
         let batch = Batch(session)
@@ -27,7 +27,7 @@ struct QueueScreen: View {
         }
         .readableRows()
         .title(of: .queue)
-        .modifier(ReviewBar(batch: batch, isOpening: isOpening) { open(batch) })
+        .modifier(ReviewBar(batch: batch) { Task { await session.openReview(over: navigator) } })
         .task { await session.engine.queue.validate() }
         .onChange(of: phase) {
             guard phase == .active else { return }
@@ -36,24 +36,6 @@ struct QueueScreen: View {
             Task {
                 await session.engine.finishWork()
                 await session.engine.queue.validate()
-            }
-        }
-    }
-
-    /// Freezes the chosen items. The stale ones are named too, so the review says that they are held back.
-    private func open(_ batch: Batch) {
-        guard !isOpening else { return }
-        isOpening = true
-        Task {
-            defer { isOpening = false }
-            switch await session.engine.openReview(of: batch.chosen + session.queue.stale.map(\.item)) {
-            case .opened(let list, let held):
-                let gaps = await MemoryGaps.left(by: list.items, in: session.engine.index.state.value.rows)
-                session.message = nil
-                session.review = FinalReview(list, held: held, gaps: gaps, in: session)
-            case .refused(let refusal, let held):
-                let chosen = Set(held.filter { batch.chosen.contains($0.key) }.values)
-                session.say([refusal.line] + chosen.map(\.line))
             }
         }
     }
@@ -87,21 +69,51 @@ struct Batch {
     var isEmpty: Bool { sections.isEmpty && raw.isEmpty }
 }
 
+extension Session {
+    /// Freezes the items chosen by now and shows them. The stale ones are named too, so the review says that they are
+    /// held back.
+    func openReview(over navigator: Navigator) async {
+        guard !isOpeningReview else { return }
+        isOpeningReview = true
+        defer { isOpeningReview = false }
+        // By the time a large batch is frozen the user can be on another screen, or an earlier request has its answer.
+        // Nothing comes up over either.
+        var isInPlace: Bool { review == nil && navigator.isInFront(nil, onTab: .queue) }
+        let batch = Batch(self)
+        switch await engine.openReview(of: batch.chosen + queue.stale.map(\.item)) {
+        case .opened(let list, let held):
+            let gaps = await MemoryGaps.left(by: list.items, in: engine.index.state.value.rows)
+            guard isInPlace else { return await engine.queue.closeReview(list.id) }
+            message = nil
+            review = FinalReview(list, held: held, gaps: gaps, in: self)
+        case .refused(let refusal, let held):
+            guard isInPlace else { return }
+            let chosen = Set(held.filter { batch.chosen.contains($0.key) }.values)
+            say([refusal.line] + chosen.map(\.line))
+        }
+    }
+}
+
 private struct ReviewBar: ViewModifier {
     let batch: Batch
-    let isOpening: Bool
     let open: () -> Void
+    @Environment(Session.self) private var session
 
     func body(content: Content) -> some View {
+        let isOpening = session.isOpeningReview
         if batch.isEmpty {
             content
         } else {
             content.actionBar {
                 Button(action: open) {
                     Text(batch.chosen.isEmpty ? "Everything is left out" : batch.noun.review(batch.chosen.count))
+                        // The words keep their room, so the bar keeps its height.
+                        .opacity(isOpening ? 0 : 1)
+                        .overlay { if isOpening { ProgressView().accessibilityHidden(true) } }
                 }
                 .buttonStyle(.roomy(prominent: true, wide: true))
                 .accessibilityIdentifier("review")
+                .accessibilityLabel(Text("Opening the final review"), isEnabled: isOpening)
                 .key(.review)
                 .disabled(batch.chosen.isEmpty || isOpening)
             }
