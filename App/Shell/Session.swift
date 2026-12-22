@@ -49,6 +49,9 @@ final class Session {
     /// What of the engine's start is still to come, once the first screen is up.
     private var starting: Task<Void, Never>?
     private(set) var isStarting = false
+    /// This start reads the whole library again: the last read was cut short, or access is limited, where every start
+    /// does. What is on screen until its end is from the last time.
+    private var readsEverything = false
     private var refreshing: Task<Void, Never>?
     private var isOutOfDate = false
 
@@ -75,6 +78,8 @@ final class Session {
             for await now in engine.status.values() where now.isReady { break }
             catchUp()
             index = engine.index.state.value
+            // The token is stored once the whole index is.
+            readsEverything = status.app.historyToken == nil || status.access == .limited
         }
         await workOut()
         reading = [
@@ -151,13 +156,10 @@ final class Session {
     /// The library is being read from the start, so numbers and lists still grow.
     var isReading: Bool {
         if !status.isReady || index.reading != nil { return true }
-        // The token is stored once the whole index is, so without one a library with no items is not an empty one yet.
-        // The index can also come in here a moment after the token does.
-        let hasToken = status.app.historyToken != nil
-        if index.rows.isEmpty { return isStarting || !hasToken || !engine.index.state.value.rows.isEmpty }
-        // What is on screen at launch is from the last time. All of it is read again when that read was cut short, and
-        // at limited access every time.
-        return isStarting && (!hasToken || status.access == .limited)
+        guard index.rows.isEmpty else { return isStarting && readsEverything }
+        // Without a token a library with no items is not an empty one yet. The index can also come in here a moment
+        // after the token does.
+        return isStarting || status.app.historyToken == nil || !engine.index.state.value.rows.isEmpty
     }
     /// Nothing can be said about the library yet: it is being read, or what was read is being worked out.
     var isGathering: Bool {
