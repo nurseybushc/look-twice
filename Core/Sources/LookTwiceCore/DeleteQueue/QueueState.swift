@@ -49,6 +49,9 @@ public struct DecisionEffect: Hashable, Sendable {
     public var released: Set<ItemID> = []
     public var skippedProtected: Set<ItemID> = []
     public var skippedLocked: Set<ItemID> = []
+    /// Decisions that need another look because of this action, with the reason: those that rested on the item,
+    /// and the one that is held back once every photo of a group is queued.
+    public var stale: [ItemID: StaleReason] = [:]
 }
 
 /// What came of opening the final review.

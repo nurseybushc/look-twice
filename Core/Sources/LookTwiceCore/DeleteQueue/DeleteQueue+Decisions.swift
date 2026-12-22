@@ -21,7 +21,9 @@ extension DeleteQueue {
     public func delete(_ id: ItemID, from source: DecisionSource, overriding overridden: Set<Protection> = [])
         throws(DecisionRefusal) -> DecisionEffect
     {
-        try decide(id, from: source, overriding: overridden, replacedBy: nil)
+        try change { () throws(DecisionRefusal) in
+            try decide(id, from: source, overriding: overridden, replacedBy: nil)
+        }
     }
 
     /// Queues an original as replaced by its copy, so it is sent only while that copy is intact.
@@ -37,8 +39,10 @@ extension DeleteQueue {
         guard let originalItem = read([original])[original] else { throw .unavailable }
         let standing = standing(of: item, toward: originalItem)
         guard standing == .replacement else { throw .notAReplacement(standing) }
-        return try decide(
-            original, from: .copies, overriding: overridden, replacedBy: Support(item: copy, state: ItemState(item)))
+        let support = Support(item: copy, state: ItemState(item))
+        return try change { () throws(DecisionRefusal) in
+            try decide(original, from: .copies, overriding: overridden, replacedBy: support)
+        }
     }
 
     /// How a copy stands toward an original it names, as the library shows both now. (Copy rule 4)
@@ -52,7 +56,6 @@ extension DeleteQueue {
         _ id: ItemID, from source: DecisionSource, overriding overridden: Set<Protection>, replacedBy: Support?
     ) throws(DecisionRefusal) -> DecisionEffect {
         let seen = look(at: Set([id] + (group(of: id)?.members ?? [])))
-        defer { settle() }
         voidReview(of: [id])
         guard let item = seen.items[id] else {
             forget(id)
@@ -84,8 +87,11 @@ extension DeleteQueue {
         -> DecisionEffect
     {
         guard let group = groups[id] else { throw .regrouped }
+        return try change { () throws(DecisionRefusal) in try decideOthers(of: group, from: source) }
+    }
+
+    private func decideOthers(of group: PhotoGroup, from source: DecisionSource) throws(DecisionRefusal) -> DecisionEffect {
         let seen = look(at: Set(group.members))
-        defer { settle() }
         voidReview(of: group.members)
         guard let keeper = seen.items[group.keeper] else { throw .unavailable }
         guard decisions[keeper.id] == nil || !rules.hold(.keeperStays) else { throw .keeperQueued }
@@ -169,6 +175,17 @@ extension DeleteQueue {
     }
 
     // MARK: Steps
+
+    /// Runs a change and ends it, also when it was refused.
+    private func change(_ work: () throws(DecisionRefusal) -> DecisionEffect) throws(DecisionRefusal) -> DecisionEffect {
+        let before = decisions
+        let result = Result(catching: work)
+        settle()
+        var effect = try result.get()
+        effect.stale = decisions.compactMapValues(\.stale)
+            .filter { effect.queued.contains($0.key) || before[$0.key]?.stale == nil }
+        return effect
+    }
 
     /// Stores a decision and takes away the one its other half held. (Copy rule 5)
     private func record(_ decision: Decision, _ pairs: CopyPairs, _ effect: inout DecisionEffect) {

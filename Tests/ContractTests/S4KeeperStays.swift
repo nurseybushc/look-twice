@@ -195,6 +195,16 @@ import Testing
         #expect(bench.library.requests == [["best", "a"]])
     }
 
+    /// An action says at once what needs another look because of it.
+    @Test func anActionNamesWhatItMadeStale() async throws {
+        let queue = try await launch()
+        #expect(
+            try await queue.delete("keeper", from: .months).stale
+                == ["other": .keeperQueued, "third": .keeperQueued, "keeper": .lastOfGroup])
+        // Decided on again, only the keeper is held back anew.
+        #expect(try await queue.delete("keeper", from: .months).stale == ["keeper": .lastOfGroup])
+    }
+
     // MARK: The record is lost
 
     /// A group decision is lost with the store, so nothing is sent.
