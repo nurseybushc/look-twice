@@ -38,14 +38,20 @@ struct ReviewScreen: View {
         case .sending:
             Outcome(
                 title: "Waiting for Photos", symbol: "hourglass",
-                lines: ["iOS asks once more before anything is deleted. Until Photos answers, nothing else is sent and these items can’t be changed."]
+                lines: ["""
+                    iOS asks once more before anything is deleted. Until Photos answers, nothing else is sent \
+                    and these items can’t be changed.
+                    """]
             ) {
                 LeaveButton(name: "Close", review: review)
             }
         case .void:
             Outcome(
                 title: "This list is out of date", symbol: "arrow.trianglehead.2.clockwise",
-                lines: ["Something in it changed, here or in Photos, so it can’t be confirmed any more. Nothing was sent. Go back to the queue and review it again."]
+                lines: ["""
+                    Something in it changed, here or in Photos, so it can’t be confirmed any more. Nothing was \
+                    sent. Go back to the queue and review it again.
+                    """]
             ) {
                 LeaveButton(name: "Back to the queue", review: review)
             }
@@ -54,8 +60,14 @@ struct ReviewScreen: View {
                 title: "Something about this list changed", symbol: "arrow.trianglehead.2.clockwise",
                 lines: [
                     statements.isEmpty
-                        ? "One of the statements you were shown no longer holds. Nothing was sent. Go back to the queue and review the list again."
-                        : "This was not on the list when you opened it. Nothing was sent. Go back to the queue and review the list again."
+                        ? """
+                            One of the statements you were shown no longer holds. Nothing was sent. Go back to \
+                            the queue and review the list again.
+                            """
+                        : """
+                            This was not on the list when you opened it. Nothing was sent. Go back to the queue \
+                            and review the list again.
+                            """
                 ]
             ) {
                 LeaveButton(name: "Back to the queue", review: review)
@@ -71,7 +83,10 @@ struct ReviewScreen: View {
         case .settledEarlier:
             Outcome(
                 title: "This could not be checked", symbol: "questionmark.circle",
-                lines: ["Access to your library changed before Photos answered. Look in Photos, under Recently Deleted and Hidden, to see what became of these items."]
+                lines: ["""
+                    Access to your library changed before Photos answered. Look in Photos, under Recently \
+                    Deleted and Hidden, to see what became of these items.
+                    """]
             ) {
                 LeaveButton(name: "Done", review: review)
             }

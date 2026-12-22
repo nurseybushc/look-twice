@@ -6,27 +6,27 @@ import SwiftUI
 struct ReviewList: View {
     @Bindable var review: FinalReview
     @State private var position = ScrollPosition()
-    @State private var reading = Reading()
+    /// Confirm waits for this one.
+    @State private var statements = Reading()
+    /// And not for this one, but Read on does not go past it unseen.
+    @State private var gaps = Reading()
     @ScaledMetric private var tileWidth = 104.0
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.verticalSizeClass) private var height
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 ReviewSummary(review: review)
-                if !review.gaps.entries.isEmpty { GapsNotice(gaps: review.gaps) }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: tileWidth), spacing: 8, alignment: .top)], spacing: 12) {
+                if !review.gaps.entries.isEmpty { GapsNotice(gaps: review.gaps).modifier(Follow(reading: $gaps)) }
+                let columns = [GridItem(.adaptive(minimum: tileWidth), spacing: 8, alignment: .top)]
+                LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(review.list.entries, id: \.item.id) { ReviewTile(review: review, entry: $0) }
                 }
                 if !review.held.isEmpty { HeldBack(held: review.held) }
-                StatementList(review: review)
-                    .onGeometryChange(for: Reading.Block.self) {
-                        let inList = $0.frame(in: .named("list"))
-                        return Reading.Block(
-                            height: inList.height, inList: inList.minY, inSight: $0.frame(in: .named("sight")).minY)
-                    } action: {
-                        reading.block = $0
-                    }
+                StatementList(review: review).modifier(Follow(reading: $statements))
+                if isCramped { actions.buttonStyle(.roomy(wide: true)) }
             }
             .frame(maxWidth: 700)
             .padding()
@@ -36,35 +36,87 @@ struct ReviewList: View {
         .scrollPosition($position)
         // The part of the screen between the title and the actions. Text under either has not been seen.
         .coordinateSpace(.named("sight"))
-        .onGeometryChange(for: Double.self) { $0.size.height } action: { reading.sight = $0 }
-        .onChange(of: reading.isDone) { if reading.isDone { review.hasRead = true } }
+        .onGeometryChange(for: Double.self) { $0.size.height } action: {
+            gaps.sight = $0
+            statements.sight = $0
+        }
+        .onChange(of: statements.isDone) { if statements.isDone { review.hasRead = true } }
         .navigationTitle("Final review")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .cancellationAction) { LeaveButton(name: "Cancel", review: review) } }
-        .actionBar {
-            // One above the other at any size, so a second tap on Read on never lands on Confirm.
+        .modifier(BarUnless(isCramped: isCramped, bar: actions))
+    }
+
+    /// Large text on a phone on its side: a bar would leave no room to read above it, so its buttons follow
+    /// the statements instead.
+    private var isCramped: Bool { textSize.isAccessibilitySize && height == .compact }
+
+    @ViewBuilder private var actions: some View {
+        // Confirm keeps its place when Read on goes, so a second tap on Read on never lands on it.
+        if height == .compact, !isCramped {
+            HStack(spacing: 12) {
+                obstacle
+                Spacer(minLength: 0)
+                readOnButton.buttonStyle(.roomy)
+                confirmButton.buttonStyle(.roomy(prominent: true))
+            }
+        } else {
             VStack(spacing: 8) {
-                if let obstacle = review.obstacle { Text(obstacle).font(.footnote).frame(maxWidth: .infinity) }
-                if !review.hasRead {
-                    Button("Read on", systemImage: "arrow.down", action: readOn).keyboardShortcut(.review)
-                }
-                Button("Confirm", role: .destructive, action: review.confirm)
-                    .buttonStyle(.roomy(prominent: true, wide: true))
-                    .keyboardShortcut(.confirm)
-                    .disabled(review.obstacle != nil)
+                obstacle
+                readOnButton
+                confirmButton.buttonStyle(.roomy(prominent: true, wide: true))
             }
         }
     }
 
+    @ViewBuilder private var obstacle: some View {
+        if let obstacle = review.obstacle { Text(obstacle).font(.footnote) }
+    }
+
+    @ViewBuilder private var readOnButton: some View {
+        if !review.hasRead { Button("Read on", systemImage: "arrow.down", action: readOn).keyboardShortcut(.review) }
+    }
+
+    private var confirmButton: some View {
+        Button("Confirm", role: .destructive, action: review.confirm)
+            .keyboardShortcut(.confirm)
+            .disabled(review.obstacle != nil)
+    }
+
     private func readOn() {
-        withAnimation(reducesMotion ? nil : .smooth) { position.scrollTo(y: reading.next) }
+        let next = review.gaps.entries.isEmpty || gaps.isDone ? statements.next : gaps.next
+        withAnimation(reducesMotion ? nil : .smooth) { position.scrollTo(y: next) }
     }
 }
 
-/// How far down the statements have been on screen, with nothing skipped. Text can be larger than the
-/// screen, so a statement counts by its lines and not as a whole.
+private struct BarUnless<Bar: View>: ViewModifier {
+    let isCramped: Bool
+    let bar: Bar
+
+    func body(content: Content) -> some View {
+        if isCramped { content } else { content.actionBar { bar } }
+    }
+}
+
+/// Keeps a part of the list measured while it scrolls.
+private struct Follow: ViewModifier {
+    @Binding var reading: Reading
+
+    func body(content: Content) -> some View {
+        content.onGeometryChange(for: Reading.Block.self) {
+            let inList = $0.frame(in: .named("list"))
+            let inSight = $0.frame(in: .named("sight"))
+            return Reading.Block(height: inList.height, inList: inList.minY, inSight: inSight.minY)
+        } action: {
+            reading.block = $0
+        }
+    }
+}
+
+/// How far down a part of the list has been on screen, with nothing skipped. Text can be larger than the
+/// screen, so what counts is its lines and not a whole paragraph.
 nonisolated private struct Reading {
-    /// The statements: how high they are, and where they start in the list and on the screen.
+    /// How high the part is, and where it starts in the list and on the screen.
     struct Block: Equatable {
         var height = 0.0
         var inList = 0.0
@@ -99,7 +151,7 @@ private struct ReviewSummary: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(review.noun.count(rows.count)).font(.title.bold()).accessibilityAddTraits(.isHeader)
             SizeText(size: .total(of: rows.map(\.size)))
-            Text(kinds(of: rows)).foregroundStyle(.secondary)
+            if let kinds = kinds(of: rows) { Text(kinds).foregroundStyle(.secondary) }
             if !review.held.isEmpty {
                 Text("\(review.held.count) more are held back. The reasons are below the pictures.").font(.subheadline)
             }
@@ -107,10 +159,14 @@ private struct ReviewSummary: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func kinds(of rows: [AssetRow]) -> String {
+    /// nil when the heading has said it already.
+    private func kinds(of rows: [AssetRow]) -> String? {
         var counts: [Kind: Int] = [:]
         for row in rows { counts[Kind(row), default: 0] += 1 }
-        return counts.sorted { $0.key < $1.key }.map { String(localized: $0.key.count($0.value)) }.formatted(.list(type: .and))
+        if counts.count == 1, counts[.photo] ?? counts[.video] != nil { return nil }
+        return counts.sorted { $0.key < $1.key }
+            .map { String(localized: $0.key.count($0.value)) }
+            .formatted(.list(type: .and))
     }
 }
 
@@ -165,8 +221,6 @@ private struct ReviewTile: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(row.spokenName)
         .accessibilityValue(spoken(row))
         .accessibilityInputLabels([Text(row.spokenName), Text(row.typeName)])
@@ -176,13 +230,8 @@ private struct ReviewTile: View {
     private func marks(of row: AssetRow) -> some View {
         FlowLayout(spacing: 4) {
             if row.media == .video { Mark(name: "\(row.durationText)", symbol: "video.fill") }
-            ForEach(shownMarks(of: row), id: \.symbol) { $0 }
+            ForEach(Mark.besidesQueued(for: row, in: session), id: \.symbol) { $0 }
         }
-    }
-
-    private func shownMarks(of row: AssetRow) -> [Mark] {
-        // Its files are named below, where they have room.
-        Mark.besidesQueued(for: row, in: session)
     }
 
     /// What VoiceOver and the eye both get below the picture.
@@ -197,7 +246,7 @@ private struct ReviewTile: View {
 
     private func spoken(_ row: AssetRow) -> String {
         let length = row.media == .video ? [row.spokenDuration] : []
-        return (length + shownMarks(of: row).map { String(localized: $0.name) } + notes)
+        return (length + Mark.besidesQueued(for: row, in: session).map { String(localized: $0.name) } + notes)
             .formatted(.list(type: .and, width: .narrow))
     }
 }

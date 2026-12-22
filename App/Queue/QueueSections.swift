@@ -70,7 +70,7 @@ private struct SectionTitle: View {
                 Text(ItemSize.total(of: rows.map(\.size)).text)
             }
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

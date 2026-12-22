@@ -6,6 +6,7 @@ struct QueueRow: View {
     let decision: Decision
     let isOffered: Bool
     @Environment(Session.self) private var session
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         if let row = session.index.rows[decision.item] {
@@ -15,7 +16,8 @@ struct QueueRow: View {
                     ItemLink(row: row, decision: decision)
                     if session.locks(on: row).isEmpty { KeepButton(item: row.id) }
                 }
-                SupportOf(decision: decision)
+                // Below the picture, and not below the tick.
+                SupportOf(decision: decision).padding(.leading, isOffered && !textSize.isAccessibilitySize ? 52 : 0)
             }
         } else {
             UnreadRow(item: decision.item)
@@ -27,25 +29,28 @@ struct QueueRow: View {
 struct StaleRow: View {
     let decision: Decision
     @Environment(Session.self) private var session
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
         if let row = session.index.rows[decision.item], let reason = decision.stale {
+            let group = session.queue.groups.first { $0.members.contains(row.id) }
+            // Queued again now, the last one of a group would only be held back again.
+            let isLast = reason == .lastOfGroup
+                && group?.members.allSatisfy { session.queue.decisions[$0] != nil } == true
             VStack(alignment: .leading, spacing: 10) {
                 ItemLink(row: row, decision: decision)
-                Text(reason.line)
+                if reason == .lastOfGroup, !isLast {
+                    Text("It was held back as the last one of its group. You can decide again now.")
+                } else {
+                    Text(reason.line)
+                }
                 if let lock = session.locks(on: row).line, lock.key != reason.line.key { Text(lock) }
-                if reason == .lastOfGroup { Text("Delete the others first. Then this one can be queued again.") }
+                if isLast { Text("Delete the others first. Then this one can be queued again.") }
                 FlowLayout(spacing: 8) {
                     // An item in an open request may be gone already, so it can't be kept.
                     if !session.locks(on: row).contains(.unresolvedAttempt) { KeepButton(item: row.id) }
-                    // Queued again now, the last one of a group would be held back again.
-                    if reason != .lastOfGroup {
-                        DecisionButton(row: row, source: decision.source).labelStyle(.titleOnly)
-                    }
-                    if let group = session.queue.groups.first(where: { $0.members.contains(row.id) }) {
-                        NavigationLink("Open its group", value: Step.group(group.id))
-                            .navigationLinkIndicatorVisibility(.hidden)
-                    }
+                    if !isLast { DecisionButton(row: row, source: decision.source).labelStyle(.titleOnly) }
+                    if let group { Button("Open its group") { navigator.open(.group(group.id)) } }
                 }
                 .buttonStyle(.roomy)
             }
@@ -85,6 +90,7 @@ private struct ItemLink: View {
     let row: AssetRow
     let decision: Decision
     @Environment(Session.self) private var session
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
         NavigationLink(value: Step.item(row.id, decision.source)) {
@@ -92,20 +98,33 @@ private struct ItemLink: View {
                 ItemPicture(item: row.id).frame(width: 72, height: 72).clipShape(.rect(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 3) {
                     SizeText(size: row.size)
-                    Text(row.media == .video ? "\(row.dayText) · \(row.durationText)" : row.dayText)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    FlowLayout(spacing: 6) {
+                        Text(row.dayText)
+                        if row.media == .video { Text(row.durationText) }
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                     marks
+                    if let files { Text(files).font(.footnote) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .contentShape(.rect)
         }
         .navigationLinkIndicatorVisibility(.hidden)
-        .item(row, from: decision.source, saying: "\(String(localized: row.size.text)), \(String(localized: row.size.mark))")
+        .item(row, from: decision.source, saying: spoken)
+        // `item` makes the link one element, which takes away what a double tap did.
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { navigator.open(.item(row.id, decision.source)) }
         .task(id: row.id) { await session.readFiles(inRAW: row) }
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
     }
+
+    private var spoken: String {
+        "\(String(localized: row.size.text)), \(String(localized: row.size.mark))"
+    }
+
+    private var files: String? { row.state.isRAW ? session.filesInRAW[row.id]?.formatted() : nil }
 
     @ViewBuilder private var marks: some View {
         let marks = Mark.besidesQueued(for: row, in: session)
@@ -122,7 +141,11 @@ struct SupportOf: View {
         if let support = decision.restsOn, let row = session.index.rows[support.item] {
             HStack(spacing: 10) {
                 ItemPicture(item: row.id).frame(width: 36, height: 36).clipShape(.rect(cornerRadius: 6))
-                Text(decision.replacedBy == nil ? "Its keeper stays: \(row.dateText)" : "Replaced by its smaller copy: \(String(localized: row.size.text))")
+                Text(
+                    decision.replacedBy == nil
+                        ? "Its keeper stays: \(row.dateText)"
+                        : "Replaced by its smaller copy: \(String(localized: row.size.text))"
+                )
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

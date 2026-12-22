@@ -46,12 +46,15 @@ struct ResultScreen: View {
         var lines: [LocalizedStringResource] = []
         if summary.present > 0 {
             lines.append(
-                summary.outcome == .removed
-                    ? "\(summary.present) items are still in your library, and still in the queue."
-                    : "\(summary.present) items are still in your library, and back in the queue.")
+                summary.present == summary.count
+                    ? "Everything on the list is still in your library, and in the queue."
+                    : "\(summary.present) more on the list are still in your library, and in the queue.")
         }
         if summary.notCheckable > 0 {
-            lines.append("\(summary.notCheckable) items could not be checked. They may be deleted, hidden or out of this app’s reach. Look in Photos, under Recently Deleted and Hidden.")
+            lines.append("""
+                \(summary.notCheckable) items could not be checked. They may be deleted, hidden or out of this \
+                app’s reach. Look in Photos, under Recently Deleted and Hidden.
+                """)
         }
         return lines
     }

@@ -7,6 +7,7 @@ struct QueueScreen: View {
     @Environment(Session.self) private var session
     @Environment(\.scenePhase) private var phase
     @State private var isOpening = false
+    @State private var width = 0.0
 
     var body: some View {
         let batch = Batch(session)
@@ -25,6 +26,9 @@ struct QueueScreen: View {
                 if !session.queue.stale.isEmpty { StaleSection(decisions: session.queue.stale) }
             }
         }
+        // On a wide window a row's picture and its button stay in sight of each other.
+        .safeAreaPadding(.horizontal, max(0, (width - 740) / 2))
+        .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
         .navigationTitle("Delete queue")
         .modifier(ReviewBar(batch: batch, isOpening: isOpening) { open(batch) })
         .task { await session.engine.queue.validate() }
@@ -124,7 +128,11 @@ private struct QueueNotices: View {
             Section {
                 Banner(
                     title: "Photos has not answered yet",
-                    line: "A request to delete \(request.items.count) items is open. Until Photos answers, nothing else is sent, and these items can’t be kept or changed. If no answer comes, they are checked when the app next starts.",
+                    line: """
+                        A request to delete \(request.items.count) items is open. Until Photos answers, nothing \
+                        else is sent, and these items can’t be kept or changed. If no answer comes, they are \
+                        checked when the app next starts.
+                        """,
                     symbol: "hourglass", tint: .orange)
             }
         }
@@ -132,7 +140,10 @@ private struct QueueNotices: View {
             Section {
                 Banner(
                     title: "\(session.queue.vanished) items left the queue",
-                    line: "They can’t be found in your library any more. They may be deleted, hidden or out of this app’s reach.",
+                    line: """
+                        They can’t be found in your library any more. They may be deleted, hidden or out of this \
+                        app’s reach.
+                        """,
                     symbol: "questionmark.folder", tint: .orange
                 ) {
                     Button("OK") { Task { await session.engine.queue.acknowledgeVanished() } }

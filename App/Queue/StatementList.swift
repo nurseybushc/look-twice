@@ -23,24 +23,31 @@ struct StatementView: View {
     @ScaledMetric private var symbolWidth = 26.0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if statement.needsTick {
-                Tick(isOn: $review.isTicked, shape: "square") { Text(statement.line).multilineTextAlignment(.leading) }
-            } else {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Image(systemName: statement.symbol).foregroundStyle(.secondary).frame(width: symbolWidth).accessibilityHidden(true)
+        if statement.needsTick {
+            Tick(isOn: $review.isTicked, shape: "square") { Text(statement.line).multilineTextAlignment(.leading) }
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: statement.symbol)
+                    .foregroundStyle(.secondary)
+                    .frame(width: symbolWidth)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 12) {
                     Text(statement.line)
+                    details
                 }
             }
-            switch statement {
-            case .originalsWithCopy(let untested, let mentionsPersonalLibrary):
-                if mentionsPersonalLibrary { Text(SafetyWords.personalLibraryOnly) }
-                ForEach(untested, id: \.self) { about($0.original) { SafetyWords.untested($0) } }
-            case .onlyVersions(let copies):
-                ForEach(copies, id: \.self) { about($0) { "\($0)" } }
-            default:
-                EmptyView()
-            }
+        }
+    }
+
+    @ViewBuilder private var details: some View {
+        switch statement {
+        case .originalsWithCopy(let untested, let mentionsPersonalLibrary):
+            if mentionsPersonalLibrary { Text(SafetyWords.personalLibraryOnly) }
+            ForEach(untested, id: \.self) { about($0.original) { SafetyWords.untested($0) } }
+        case .onlyVersions(let copies):
+            ForEach(copies, id: \.self) { about($0) { "\($0)" } }
+        default:
+            EmptyView()
         }
     }
 
@@ -50,7 +57,8 @@ struct StatementView: View {
             let row = review.row(of: entry)
             HStack(alignment: .top, spacing: 12) {
                 ItemPicture(item: item).frame(width: 56, height: 56).clipShape(.rect(cornerRadius: 8))
-                Text(line(row.spokenName))
+                // The item it names comes last, and the row would cut it off to save a line.
+                Text(line(row.spokenName)).fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
         }

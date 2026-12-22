@@ -43,7 +43,9 @@ nonisolated extension ItemSize {
     /// What several items take together. One estimate makes the whole number an estimate.
     static func total(of sizes: [ItemSize]) -> ItemSize {
         let source: Source =
-            sizes.contains(where: \.isEstimate) ? .estimate : sizes.contains { $0.source == .measured } ? .measured : .exact
+            if sizes.contains(where: \.isEstimate) { .estimate }
+            else if sizes.contains(where: { $0.source == .measured }) { .measured }
+            else { .exact }
         return ItemSize(bytes: sizes.reduce(0) { $0 + $1.bytes }, source: source)
     }
 }
@@ -82,8 +84,9 @@ nonisolated extension ReviewStatement {
 
 extension Mark {
     /// The marks of an item on a screen where every item is queued, which leaves out the one that says so.
+    /// The files of a RAW photo get a line of their own there, because a delete takes them all.
     static func besidesQueued(for row: AssetRow, in session: Session) -> [Mark] {
-        let marks = all(for: row, in: session)
-        return session.queue.decisions[row.id] == nil ? marks : Array(marks.dropFirst())
+        let marks = all(for: row, in: session).dropFirst(session.queue.decisions[row.id] == nil ? 0 : 1)
+        return marks.map { $0.symbol == Protection.raw.symbol ? .protected(.raw) : $0 }
     }
 }

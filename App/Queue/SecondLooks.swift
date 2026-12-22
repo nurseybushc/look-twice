@@ -20,7 +20,9 @@ struct GapsNotice: View {
             Text("Screenshots and screen recordings don’t count here. To keep an item, go back to the queue.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            NavigationLink("Show the photos", value: ReviewStep.gaps).buttonStyle(.bordered)
+            // As high as the roomy buttons, whose style a link does not take.
+            NavigationLink(value: ReviewStep.gaps) { Text("Show the photos").frame(minHeight: 30) }
+                .buttonStyle(.bordered)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

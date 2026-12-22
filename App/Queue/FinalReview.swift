@@ -78,7 +78,7 @@ final class FinalReview: Identifiable {
     /// Why Confirm has to wait, or nil.
     var obstacle: LocalizedStringResource? {
         if session.queue.unresolved != nil { return SendRefusal.attemptUnresolved.line }
-        if !hasRead { return "The statements come first. Confirm waits until you have seen them all." }
+        if !hasRead { return "Read the statements to the end first." }
         if list.needsSharedLibraryTick, !isTicked { return SendRefusal.needsSharedLibraryTick.line }
         return nil
     }
