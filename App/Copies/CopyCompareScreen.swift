@@ -10,8 +10,8 @@ struct CopyCompareScreen: View {
     @Environment(Navigator.self) private var navigator
 
     var body: some View {
+        let entry = session.overview.copies.first { $0.copy == copy }
         Group {
-            let entry = session.overview.copies.first { $0.copy == copy }
             if session.status.access != .full {
                 NeedsFullAccess()
             } else if let entry, entry.isReplacement, let row = session.index.rows[copy],
@@ -22,6 +22,8 @@ struct CopyCompareScreen: View {
                 gone(entry)
             }
         }
+        // A copy that is read again comes back by itself, and Queue the original with it.
+        .settles(after: entry?.isReplacement)
         .navigationTitle("Original and copy")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -47,6 +49,9 @@ private struct CopyComparison: View {
     @State private var zoom = Zoom()
     @State private var originalFile = Original()
     @State private var copyFile = Original()
+    @State private var measuring = Measuring()
+    /// When Keep both was asked for last.
+    @State private var lastKeep: ContinuousClock.Instant?
     @State private var space = CGSize.zero
     @State private var position = ScrollPosition(edge: .top)
     /// About as high as the three lines under a picture.
@@ -63,7 +68,7 @@ private struct CopyComparison: View {
                 }
                 pair
                 VStack(alignment: .leading, spacing: 12) {
-                    if original.size.isEstimate { UnknownSaving(original: original) }
+                    if original.size.isEstimate { UnknownSaving(original: original, measuring: measuring) }
                     if original.media == .photo {
                         Text("The copy is a still photo. It has neither the motion nor the sound of the original.")
                         Button("Full quality", systemImage: "photo.badge.arrow.down") {
@@ -189,18 +194,26 @@ private struct CopyComparison: View {
             Button("Keep both") { Task { await keepBoth() } }
                 .key(.keepBoth)
         }
+        // The two take the place of each other, so neither gets the second half of a double tap on the other.
         if session.isQueued(original.id) || (isLocked && isAnyQueued) {
-            Button("See the queue") { navigator.go(to: .queue) }
+            Button("See the queue") { session.taps.take { navigator.go(to: .queue) } }
+                .key(.review)
         } else if !isLocked {
-            Button("Queue the original", role: .destructive) { Task { await session.queueOriginal(of: copy.id) } }
-                .key(.queueOriginal)
+            Button("Queue the original", role: .destructive) {
+                session.taps.take { Task { await session.queueOriginal(of: copy.id) } }
+            }
+            .key(.queueOriginal)
         }
     }
 
     /// Takes back what is queued, or leaves when there is nothing to take back.
     private func keepBoth() async {
+        // Not with one press. iOS repeats a key that is held down, and what was taken back should be seen.
+        let isRepeated = lastKeep.map { .now - $0 < Taps.pause * 2 } ?? false
+        lastKeep = .now
+        session.catchUp()
         let queued = [original.id, copy.id].filter { session.queue.decisions[$0] != nil }
-        if queued.isEmpty { return navigator.back() }
+        if queued.isEmpty, !isRepeated { navigator.back() }
         for item in queued { await session.keep(item) }
     }
 }
@@ -223,13 +236,13 @@ private struct CopyDecisionNote: View {
                 Banner(
                     title: "The original is in the delete queue",
                     line:
-                        "It is deleted only while this copy stays. So the copy can’t be deleted for as long as the original is in the queue.",
+                        "It is deleted only while this copy stays. Queueing the copy instead takes the original out of the queue.",
                     symbol: Mark.queued.symbol, tint: .red)
             } else {
                 Banner(
                     title: "The original is in the delete queue",
                     line:
-                        "It was queued by itself, not as replaced by this copy. To tie it to the copy, choose Keep both and then Queue the original.",
+                        "It is queued, but not as replaced by this copy. To tie it to the copy, choose Keep both and then Queue the original.",
                     symbol: Mark.queued.symbol, tint: .red)
             }
         } else if session.queue.decisions[copy.id] != nil {
@@ -245,26 +258,19 @@ private struct CopyDecisionNote: View {
 /// Reads the original on the user's request, so that the two sizes can be compared.
 private struct UnknownSaving: View {
     let original: AssetRow
+    let measuring: Measuring
     @Environment(Session.self) private var session
-    @State private var failure: ItemFileError?
 
     var body: some View {
         Text("The size of the original is an estimate, so what the copy saves is not known yet.")
-        Button("Measure", systemImage: "ruler") {
-            Task {
-                do throws(ItemFileError) { try await session.engine.measure(original.id) } catch { failure = error }
-            }
+        if measuring.progress != nil {
+            ProgressView("Reading the file")
+        } else {
+            Button("Measure", systemImage: "ruler") { measuring.start([original.id], in: session) }
+                .key(.measure)
+                .buttonStyle(.roomy)
         }
-        .key(.measure)
-        .buttonStyle(.roomy)
-        if let failure {
-            Text(
-                failure == .notOnDevice
-                    ? "The original is not on this device, so it can’t be measured."
-                    : "The original could not be read, so it can’t be measured."
-            )
-            .font(.footnote)
-        }
+        ForEach((measuring.outcome?.lines ?? []).map { String(localized: $0) }, id: \.self) { Text($0).font(.footnote) }
     }
 }
 

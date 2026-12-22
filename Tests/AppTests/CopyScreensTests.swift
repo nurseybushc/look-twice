@@ -5,8 +5,9 @@ import Testing
 @testable import LookTwice
 @testable import LookTwiceCore
 
-/// The sheet that makes smaller copies, drawn: what a key does there, what a tap reaches, and what the app looks at.
+/// The screens of the smaller copies, drawn: what a key does there, what a tap reaches, and what the app looks at.
 @Suite(.enabled { await CopyWindow.isPossible }, .timeLimit(.minutes(5))) struct CopyScreensTests {
+    private static let delete = "\u{8}"
     private static let enter = "\r"
 
     // MARK: Before a copy is made
@@ -82,6 +83,110 @@ import Testing
         defer { window.close() }
         try await desk.until { window.reachesRow }
         #expect(ContinuousClock.now - start >= Taps.pause)
+    }
+
+    /// The end of a job puts the next one in its place, with its Cancel under the finger.
+    @Test func aRowThatHasJustMovedTakesNoTap() async throws {
+        let desk = try await CopyDesk(.video("a"), .video("b"))
+        try await desk.startCopy(of: "a")
+        desk.navigator.go(to: .copies)
+        let window = try await CopyWindow(RootView(), on: desk)
+        defer { window.close() }
+        try await desk.until { window.reachesRow }
+        // Each change begins another moment, so a slow machine sees one too.
+        try await desk.until {
+            if desk.runner.holds("b") { desk.runner.takeOut("b") } else { desk.ask(for: "b") }
+            return !window.reachesRow
+        }
+        try await desk.until { window.reachesRow }
+    }
+
+    // MARK: The list of copies
+
+    @Test func checkAgainGoesOnWhileTheUserIsElsewhere() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        desk.library.addUncheckedCopy(of: "a")
+        try await desk.until { desk.session.overview.copies.contains(where: \.offersCheckAgain) }
+        desk.files.hold(.check)
+        desk.navigator.go(to: .copies)
+        let window = try await CopyWindow(RootView(), on: desk)
+        defer { window.close() }
+        try await window.press("r", .command)
+        try await desk.until { !desk.files.items(.check).isEmpty }
+
+        desk.navigator.go(to: .home)
+        try await desk.until { !window.takes("n", .command) }
+        desk.navigator.go(to: .copies)
+        try await desk.until { window.takes("n", .command) }
+        #expect(!window.takes("r", .command))
+        desk.files.letGo(.check)
+        try await desk.until { desk.session.overview.copies.contains(where: \.isReplacement) }
+        try await desk.until { desk.runner.checking.isEmpty }
+    }
+
+    // MARK: A pair
+
+    @Test func theKeysMeanThePairOnScreen() async throws {
+        let desk = try await CopyDesk(.video("a"), .video("b"))
+        let copies = [try await desk.copy("a"), try await desk.copy("b")]
+        desk.navigator.go(to: .copies, [.copyCompare(copies[0])])
+        let window = try await CopyWindow(RootView(), on: desk)
+        defer { window.close() }
+        try await desk.until { window.takes(Self.delete, .command) }
+        desk.navigator.go(to: .copies, [.copyCompare(copies[1])])
+        for _ in 0..<5 { try await window.untilDrawn() }
+        try await window.press(Self.delete, .command)
+        try await desk.until { !desk.session.queue.decisions.isEmpty }
+        #expect(Set(desk.session.queue.decisions.keys) == ["b"])
+
+        // What is left of the last tap does nothing.
+        try await Task.sleep(for: Taps.pause)
+        try await window.press(Self.enter, .command)
+        #expect(desk.navigator.place == .queue)
+    }
+
+    /// iOS repeats a key that is held down.
+    @Test func oneLongPressOnKeepBothDoesNotAlsoLeave() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        let copy = try await desk.copy("a")
+        let window = try await CopyWindow(RootView(), on: desk)
+        defer { window.close() }
+        // Two presses that a busy machine has put far apart are not one long press, so this tries again then.
+        var isOne = false
+        while !isOne {
+            await desk.session.queueOriginal(of: copy)
+            desk.navigator.go(to: .copies, [.copyCompare(copy)])
+            try await window.press("k", .command)
+            let first = ContinuousClock.now
+            try await desk.until { desk.session.queue.decisions.isEmpty }
+            try await window.press("k", .command)
+            try await window.untilDrawn()
+            isOne = ContinuousClock.now - first < Taps.pause * 2
+        }
+        #expect(desk.navigator.path == [.copyCompare(copy)])
+
+        try await Task.sleep(for: Taps.pause * 2)
+        try await window.press("k", .command)
+        try await desk.until { desk.navigator.path.isEmpty }
+    }
+
+    @Test func measureReadsTheOriginalOnceAndSaysWhyItKeepsItsEstimate() async throws {
+        let desk = try await CopyDesk(.video("a", bytes: nil))
+        let copy = try await desk.copy("a")
+        // The job has read it once, for itself.
+        let reads = desk.files.items(.measure).count
+        desk.navigator.go(to: .copies, [.copyCompare(copy)])
+        let window = try await CopyWindow(RootView(), on: desk)
+        defer { window.close() }
+
+        desk.files.hold(.measure, after: reads)
+        try await window.press("s")
+        // It has given way to what says that a file is read.
+        try await desk.until { !window.takes("s") && desk.files.items(.measure).count == reads + 1 }
+        desk.library.setOnDevice(false, "a")
+        desk.files.letGo(.measure)
+        try await desk.until { desk.session.message != nil }
+        #expect(desk.session.message?.text == "1 item is not on this device and keeps its estimate.")
     }
 
     // MARK: The idle timer

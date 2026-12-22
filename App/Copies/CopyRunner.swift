@@ -27,6 +27,8 @@ final class CopyRunner {
     private(set) var waiting: [Job] = []
     private(set) var refused: [Refused] = []
     private(set) var isCancelling = false
+    /// The copies that Check again is reading. That goes on while the user is on another screen.
+    var checking: Set<ItemID> = []
 
     @ObservationIgnored private var making: Task<CopyRecord, any Error>?
 

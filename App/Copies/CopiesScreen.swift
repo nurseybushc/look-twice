@@ -56,6 +56,11 @@ struct CopiesScreen: View {
                 }
             }
         }
+        // The end of a job takes its row away and puts another one elsewhere, and the user may be about to tap one.
+        .settles(after: [
+            runner.items.map(\.rawValue), ready.map(\.id), runner.refused.map(\.id.rawValue), ended.map(\.id),
+            others.map(\.id),
+        ])
         .overlay { if runner.isEmpty, session.overview.copies.isEmpty { noCopies } }
         .actionBar {
             Button("Make smaller copies") { asking = Asking(items: []) }

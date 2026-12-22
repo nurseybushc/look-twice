@@ -138,11 +138,11 @@ struct OtherCopyRow: View {
     let hasKey: Bool
 
     @Environment(Session.self) private var session
-    @State private var isChecking = false
     @State private var refusal: CheckAgainRefusal?
 
     var body: some View {
         if let copy = entry.copy, let row = session.index.rows[copy] {
+            let isChecking = session.copyRunner.checking.contains(copy)
             VStack(alignment: .leading, spacing: 10) {
                 ItemRow(row: row, source: .copies)
                 Standing(
@@ -150,7 +150,8 @@ struct OtherCopyRow: View {
                     lines: [entry.line] + entry.faults.map(\.line)
                         + ((entry.checkRefusal ?? refusal).map { [$0.line] } ?? []))
                 if entry.offersCheckAgain {
-                    Button("Check again", systemImage: "arrow.clockwise") { check(copy) }
+                    // Both files are read to the end, and a long video takes a while.
+                    Button(isChecking ? "Checking" : "Check again", systemImage: "arrow.clockwise") { check(copy) }
                         .key(hasKey ? .checkAgain : nil)
                         .disabled(isChecking)
                         // The style that a label has in a list cuts a word off when the text is large.
@@ -162,7 +163,8 @@ struct OtherCopyRow: View {
     }
 
     private func check(_ copy: ItemID) {
-        isChecking = true
+        let runner = session.copyRunner
+        guard runner.checking.insert(copy).inserted else { return }
         refusal = nil
         Task {
             do throws(CheckAgainRefusal) {
@@ -175,7 +177,7 @@ struct OtherCopyRow: View {
                 refusal = error
                 session.say(error.line)
             }
-            isChecking = false
+            runner.checking.remove(copy)
         }
     }
 }
