@@ -17,6 +17,8 @@ struct ReviewList: View {
     @AccessibilityFocusState private var heard: ReviewPart?
     /// Whose heading it has been at. From there it reads on by itself and scrolls along.
     @State private var led: Set<ReviewPart> = []
+    /// How far down the list is.
+    @State private var offset = 0.0
     /// The height of the screen, with what the bar takes of it.
     @State private var space = 0.0
     /// The least height that leaves room for a bar.
@@ -54,6 +56,7 @@ struct ReviewList: View {
             .coordinateSpace(.named("list"))
         }
         .scrollPosition($position)
+        .onScrollGeometryChange(for: Double.self) { $0.contentOffset.y + $0.contentInsets.top } action: { offset = $1 }
         // The part of the screen between the title and the actions. Text under either has not been seen.
         .coordinateSpace(.named("sight"))
         .onGeometryChange(for: Double.self) { $0.size.height } action: {
@@ -66,6 +69,8 @@ struct ReviewList: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .cancellationAction) { LeaveButton(name: "Cancel", review: review) } }
         .modifier(BarUnless(isCramped: isCramped, bar: actions))
+        // With and without the bar it is another list, which starts at its top.
+        .onChange(of: isCramped) { position.scrollTo(y: offset) }
         // Outside the bar. Measured inside, it would change with the bar that it decides about.
         .onGeometryChange(for: Double.self) { $0.size.height } action: { space = $0 }
     }
