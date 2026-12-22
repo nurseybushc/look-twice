@@ -121,6 +121,24 @@ BAD = {
         ("Vendor/A.xcframework/Info.plist", "", 1),
         (".gitmodules", "", 1),
     ],
+    "shortcuts": [
+        ("Intents/A.swift", "await model.session?.delete(photo, from: .months)", 1),
+        ("Intents/A.swift", "try await model.library!.engine.queue.delete(photo, from: .months)", 1),
+        ("Intents/A.swift", "\nawait model\n    .session?.queueOthers(in: group)", 2),
+        ("Intents/A.swift", "model.session?.review?.confirm()", 1),
+        ("Intents/A.swift", "let app = model\nawait app.session?.keepAll(in: group)", 1),
+        ("Intents/A.swift", "await emptyQueue(of: model)", 1),
+        ("Intents/A.swift", "let session = model[keyPath: \\.session]", 1),
+        ("Intents/A.swift", "let session = _model.wrappedValue.session", 1),
+        ("Intents/A.swift", "@Dependency var app: AppModel", 1),
+        ("Intents/A.swift", "@Dependency var model: AppModel\n@Dependency var queue: DeleteQueue", 2),
+        ("Intents/A.swift", "extension Session { func deleteAll() {} }", 1),
+        ("Intents/A.swift", "await deleteEverything()", 1),
+        ("Widget/A.swift", "let copy = try await CopyMaker(library).make(.still, of: photo)", 1),
+        ("Widget/A.swift", "let engine = try await ReviewEngine(parts)", 1),
+        ("App/A.swift", "import AppIntents\nstruct EmptyQueue: AppIntent {}", 2),
+        ("Core/Sources/LookTwiceCore/A.swift", "@AppIntent(schema: .photos.deleteAssets)\nstruct Delete {}", 1),
+    ],
     "secrets": [
         ("Config/Shared.xcconfig", "\nDEVELOPMENT_TEAM = ABCDE12345", 2),
         (PROJECT, "DEVELOPMENT_TEAM = ABCDE12345;", 1),
@@ -178,6 +196,12 @@ FINE = {
         ("App/Sample/A.swift", "import LookTwiceFake\nvar gates = Gates()\ngates.copyJobs = true"),
     ],
     "packages": [("Tests/Package.swift", '.package(path: "../Core", traits: ["RuleSwitches"])')],
+    "shortcuts": [
+        ("Intents/A.swift", "// It never sees the DeleteQueue.\n@Dependency var model: AppModel\n"
+                            "await model.open(Place.queue)\nawait self.model.open(.months)\nmodel.sharedCounts"),
+        ("Widget/A.swift", 'let counts: SharedCounts?\nText("DeleteQueue")\nText(counts.queued, format: .number)'),
+        ("App/A.swift", "import AppIntents\nlet session = model.session\nlet queue: DeleteQueue"),
+    ],
     "secrets": [
         ("Config/Shared.xcconfig", "// DEVELOPMENT_TEAM = <your team ID>\nDEVELOPMENT_TEAM =\nCODE_SIGN_IDENTITY = -"),
         ("App/a.png", b"\x89PNG\xff\xfe"),
@@ -199,6 +223,20 @@ class RulesTests(unittest.TestCase):
         cls.addClassCleanup(setattr, rules, "ROOT", rules.ROOT)
         rules.ROOT = folder.name
         scratch.make(folder.name)
+        # Some of what the app and Core declare, for the rule about who may name it.
+        scratch.write(folder.name, "App/Shell.swift", """\
+enum Place {}
+@Observable
+final class AppModel {}
+final class Session {}
+func deleteEverything() async {}
+""")
+        scratch.write(folder.name, "Core/Sources/LookTwiceCore/Core.swift", """\
+public actor ReviewEngine {}
+public actor DeleteQueue {}
+@available(iOS 18, *) public actor CopyMaker {}
+public struct SharedCounts {}
+""")
 
     @staticmethod
     def write(path, content):

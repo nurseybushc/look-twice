@@ -59,6 +59,14 @@ EDITS = (r"\b(?:PHAssetChangeRequest(?=\s*\()|removeAssets|replaceAssets|revertA
 STATEMENTS = "App/Safety.xcstrings"
 WORDS = {"en": r"(?i)\bfreed\b|recover|\b30[\s\u2010-\u2015-]*days?\b"}
 
+# What a Shortcut or the widget may name of all that the app and Core declare. None of it decides about a photo.
+HARMLESS = {"CountsContainer", "Gates", "Place", "SharedCounts"}
+# A Shortcut is handed the app itself, and may do two things with it: open a screen and read the counts.
+HANDED_OVER = r"@Dependency var model: AppModel\b"
+MISUSED = r"(?<!\w)[_$]?model\b(?!\s*\.(?:open\(|sharedCounts\b))"
+DECLARES = (r"^(?!import\b)(?:@?\w+(?:\([^)\n]*\))?\s+)*?"
+            r"(?:struct|class|enum|actor|protocol|typealias|func|let|var)\s+(\w+)")
+
 KEY_FILES = (".cer", ".certSigningRequest", ".crt", ".der", ".key", ".keychain", ".keychain-db", ".mobileprovision",
              ".p12", ".p8", ".pem", ".pfx", ".provisionprofile")
 
@@ -179,6 +187,23 @@ def packages():
                 yield at(path, line, "a package here uses no code but its own")
 
 
+def shortcuts():
+    """Shortcuts and the widget name nothing of the app that can queue, copy, confirm or delete."""
+    declared = set()
+    for path in swift_files():
+        if path.startswith(("App/", "Core/Sources/")):
+            code = swift_source(path).code
+            declared.update(name for _, name in matches(DECLARES, code))
+            for line, name in matches(r"\b[A-Z]\w*Intent\b", code):
+                yield at(path, line, "%s: a Shortcut belongs in Intents/, where this rule sees what it does" % name)
+    beyond = r"%s|\b(?:%s)\b" % (MISUSED, "|".join(sorted(declared - HARMLESS)))
+    for path in swift_files():
+        if path.startswith(("Intents/", "Widget/")):
+            for line, name in matches(beyond, re.sub(HANDED_OVER, "", swift_source(path).code)):
+                yield at(path, line, "%s is out of reach here. A Shortcut gets “@Dependency var model: AppModel”, "
+                                     "and uses open(…) and sharedCounts of it" % name)
+
+
 def secrets():
     """Nobody's signing is in the repository."""
     for path in files():
@@ -227,7 +252,7 @@ def workflows():
 
 
 RULES = {rule.__name__: rule for rule in (
-    networking, changes, keys, wording, gates, packages, secrets, contracts, workflows)}
+    networking, changes, keys, wording, gates, packages, shortcuts, secrets, contracts, workflows)}
 
 
 def at(path, line, message):
