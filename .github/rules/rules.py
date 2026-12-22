@@ -31,7 +31,7 @@ OFFLINE = set("""
     RegexBuilder simd SQLite3 Swift SwiftData SwiftUI Synchronization Testing UIKit UniformTypeIdentifiers
     VideoToolbox Vision WidgetKit XCTest
 
-    Bench DriverKit LookTwice LookTwiceCore LookTwiceFake LookTwicePhotos LookTwiceStore PhotosDeleteAdapter
+    Bench DriverKit evaluate LookTwice LookTwiceCore LookTwiceFake LookTwicePhotos LookTwiceStore PhotosDeleteAdapter
 """.split())
 
 IMPORT = r"\bimport\s+(?:(?:struct|class|enum|protocol|typealias|func|var|let|macro)\s+)?(\w+)"

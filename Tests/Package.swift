@@ -28,6 +28,9 @@ let package = Package(
         .executableTarget(name: "driver", dependencies: ["DriverKit"], path: "Driver/driver"),
         // Both contracts on random and exhaustive orderings, judged from the outside.
         .testTarget(name: "PropertyTests", dependencies: ["DriverKit"], path: "PropertyTests"),
+        // What the labeled photo sets say about grouping and ranking. `Evaluation/README.md` is the way in.
+        .executableTarget(name: "evaluate", dependencies: core, path: "Evaluation/evaluate"),
+        .testTarget(name: "EvaluationTests", dependencies: ["Bench", "evaluate"], path: "Evaluation/EvaluationTests"),
     ],
     swiftLanguageModes: [.v6]
 )
