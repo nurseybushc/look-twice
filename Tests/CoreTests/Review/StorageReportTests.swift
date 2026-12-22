@@ -11,7 +11,7 @@ import Testing
     @Test mutating func aSumWithOneEstimateInItIsNeverExact() {
         library.add("a", size: .known(100))
         library.add("b", size: ItemSize(bytes: 20, source: .measured))
-        #expect(report.library.size == .known(120))
+        #expect(report.library.size == ItemSize(bytes: 120, source: .measured))
         #expect(!report.library.hasEstimates)
 
         library.add("c", size: ItemSize(bytes: 3, source: .tracks))

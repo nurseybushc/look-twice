@@ -150,7 +150,7 @@ private struct ReviewSummary: View {
         let rows = review.list.entries.map(review.row)
         VStack(alignment: .leading, spacing: 6) {
             Text(review.noun.count(rows.count)).font(.title.bold()).accessibilityAddTraits(.isHeader)
-            SizeText(size: .total(of: rows.map(\.size)))
+            SizeText(size: SizeTotal(rows.map(\.size)).size)
             if let kinds = kinds(of: rows) { Text(kinds).foregroundStyle(.secondary) }
             if !review.held.isEmpty {
                 Text("\(review.held.count) more are held back. The reasons are below the pictures.").font(.subheadline)

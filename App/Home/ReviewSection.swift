@@ -121,10 +121,7 @@ nonisolated extension Overview {
         case .screenshots: category = .screenshots
         case .livePhotos: category = .livePhotos
         case .utility:
-            return lists[.utility].map { list in
-                let bytes = list.items.reduce(0) { $0 + (rows[$1]?.size.bytes ?? 0) }
-                return (list.items.count, ItemSize(bytes: bytes, source: list.isRankedByEstimate ? .estimate : .exact))
-            }
+            return lists[.utility].map { ($0.items.count, SizeTotal($0.items.compactMap { rows[$0]?.size }).size) }
         }
         return report.categories[category].map { ($0.count, $0.size) }
     }

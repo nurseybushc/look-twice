@@ -39,17 +39,6 @@ nonisolated enum ItemNoun {
     }
 }
 
-nonisolated extension ItemSize {
-    /// What several items take together. One estimate makes the whole number an estimate.
-    static func total(of sizes: [ItemSize]) -> ItemSize {
-        let source: Source =
-            if sizes.contains(where: \.isEstimate) { .estimate }
-            else if sizes.contains(where: { $0.source == .measured }) { .measured }
-            else { .exact }
-        return ItemSize(bytes: sizes.reduce(0) { $0 + $1.bytes }, source: source)
-    }
-}
-
 nonisolated extension MemoryGaps.Entry {
     var name: String {
         switch span {

@@ -69,7 +69,7 @@ private struct SectionTitle: View {
             Text(title).font(.headline).foregroundStyle(Color.primary)
             FlowLayout(spacing: 6) {
                 Text(ItemNoun(rows.map(\.media)).count(decisions.count))
-                Text(ItemSize.total(of: rows.map(\.size)).text)
+                Text(SizeTotal(rows.map(\.size)).size.text)
             }
             .font(.subheadline)
             .foregroundStyle(Color.secondary)

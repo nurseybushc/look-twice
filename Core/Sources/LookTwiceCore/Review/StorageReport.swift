@@ -17,8 +17,8 @@ extension AssetRow {
     }
 }
 
-/// A number of items and the sum of their sizes. Known and estimated bytes stay apart, and one estimate among
-/// the sizes makes `size` an estimate too, so no screen has to work that out for itself.
+/// A number of items and the sum of their sizes. Known and estimated bytes stay apart. The least certain size among
+/// them says how certain `size` is, so no screen has to work that out for itself.
 public struct SizeTotal: Hashable, Sendable {
     public private(set) var count = 0
     /// Bytes that iOS reported or the app measured.
@@ -26,10 +26,16 @@ public struct SizeTotal: Hashable, Sendable {
     public private(set) var estimatedBytes: Int64 = 0
     /// Not the same as `estimatedBytes > 0`: an estimate can come out at nothing.
     public private(set) var hasEstimates = false
+    private var hasMeasured = false
 
     public var size: ItemSize {
-        ItemSize(bytes: knownBytes + estimatedBytes, source: hasEstimates ? .estimate : .exact)
+        ItemSize(
+            bytes: knownBytes + estimatedBytes, source: hasEstimates ? .estimate : hasMeasured ? .measured : .exact)
     }
+
+    public init() {}
+
+    public init(_ sizes: some Sequence<ItemSize>) { for size in sizes { add(size) } }
 
     mutating func add(_ size: ItemSize) {
         count += 1
@@ -38,6 +44,7 @@ public struct SizeTotal: Hashable, Sendable {
             hasEstimates = true
         } else {
             knownBytes += size.bytes
+            if size.source == .measured { hasMeasured = true }
         }
     }
 }

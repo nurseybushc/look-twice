@@ -158,10 +158,7 @@ private struct ListSummary: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var total: ItemSize {
-        let bytes = list.items.reduce(0) { $0 + (session.index.rows[$1]?.size.bytes ?? 0) }
-        return ItemSize(bytes: bytes, source: list.isRankedByEstimate ? .estimate : .exact)
-    }
+    private var total: ItemSize { SizeTotal(list.items.compactMap { session.index.rows[$0]?.size }).size }
 }
 
 private struct MeasuringBar: View {
