@@ -4,11 +4,15 @@ import SwiftUI
 /// Every statement that holds for the list, in full and in order.
 struct StatementList: View {
     let review: FinalReview
+    let heard: AccessibilityFocusState<ReviewPart?>.Binding
     @Environment(Session.self) private var session
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("What deleting means").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Text("What deleting means")
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused(heard, equals: .statements)
             if session.isSample { Text("These are only samples. For your own photos and videos, this is what holds:") }
             ForEach(review.statements, id: \.self) { StatementView(statement: $0, review: review) }
             Text("Confirm sends this list to Photos once. iOS then asks you again.")
@@ -21,6 +25,7 @@ struct StatementList: View {
 struct StatementView: View {
     let statement: ReviewStatement
     @Bindable var review: FinalReview
+    @Environment(Session.self) private var session
     /// Symbols differ in width, and the text beside them starts on one line.
     @ScaledMetric private var symbolWidth = 26.0
 
@@ -62,7 +67,8 @@ struct StatementView: View {
                 // The item it names comes last, and the row would cut it off to save a line.
                 Text(line(row.spokenName)).fixedSize(horizontal: false, vertical: true)
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(line(session.spokenName(of: row))))
         }
     }
 }

@@ -4,10 +4,14 @@ import SwiftUI
 /// Days and months the list would empty. It can only give a reason to keep, so it blocks nothing.
 struct GapsNotice: View {
     let gaps: MemoryGaps
+    let heard: AccessibilityFocusState<ReviewPart?>.Binding
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Take a second look").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Text("Take a second look")
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused(heard, equals: .gaps)
             ForEach(gaps.named) { entry in
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Image(systemName: "calendar").foregroundStyle(.secondary).accessibilityHidden(true)
@@ -31,6 +35,7 @@ struct GapsNotice: View {
 /// Every day and month the list would empty, with its photos.
 struct GapsScreen: View {
     let review: FinalReview
+    @Environment(Session.self) private var session
 
     var body: some View {
         ScrollView {
@@ -46,7 +51,8 @@ struct GapsScreen: View {
                                     .clipShape(.rect(cornerRadius: 10))
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(row.spokenName)
+                            .accessibilityLabel(session.spokenName(of: row))
+                            .accessibilityInputLabels([row.spokenName])
                         }
                     }
                 }
@@ -59,7 +65,6 @@ struct GapsScreen: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 }
-
 
 /// One item of the list, as large as it fits. The list is frozen, so there is nothing to decide here.
 struct ReviewItemScreen: View {
@@ -93,7 +98,7 @@ struct ReviewItemScreen: View {
 
     private func facts(_ row: AssetRow) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(row.dateText).font(.headline)
+            Text(row.dateText).font(.headline).accessibilityLabel(session.spokenName(of: row))
             SizeText(size: row.size)
             if entry.item.isRAW { Text(entry.item.files.compactMap(\.name).formatted()) }
             if let only = OnlyHere(entry, rows: session.index.rows, gates: session.engine.gates) { Text(only.note) }

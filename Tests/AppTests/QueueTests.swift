@@ -164,6 +164,33 @@ import Testing
 
     // MARK: Photos of one group
 
+    /// Their type and their date are the same, so by ear they would all be one photo.
+    @Test func everyPhotoOfAGroupHasASpokenNameOfItsOwn() async throws {
+        let session = try await open()
+        let group = try #require(session.queue.groups.first)
+        try await until { session.overview.placesInGroup.count == 4 }
+        let rows = group.members.compactMap { session.index.rows[$0] }
+        #expect(Set(rows.map(\.spokenName)).count == 1)
+        #expect(Set(rows.map(session.spokenName)).count == 4)
+        let alone = try #require(session.index.rows["bench"])
+        #expect(session.spokenName(of: alone) == alone.spokenName)
+    }
+
+    /// The group screen counts what is in view, and the same photo has the same number there.
+    @Test func aPhotoOutOfViewIsNotCountedInItsGroup() async throws {
+        let session = try await open()
+        // The index is the first to know. The photos are grouped again a moment later.
+        var index = session.index
+        index.rows["look-2"] = nil
+        let overview = await Overview.of(index, session.queue, session.status, [], gates: session.engine.gates)
+        let places = overview.placesInGroup
+        #expect(places["look-1"]?.number == 1)
+        #expect(places["look-3"]?.number == 2)
+        #expect(places["look-4"]?.number == 3)
+        #expect(places["look-4"]?.count == 3)
+        #expect(places.count == 3)
+    }
+
     /// That a photo is held back as the last of its group is said for as long as it is so, and no longer.
     @Test func aGroupIsAllQueuedUntilOneOfItsPhotosIsKept() async throws {
         let session = try await open()

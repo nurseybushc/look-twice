@@ -1,6 +1,9 @@
 import LookTwiceCore
 import SwiftUI
 
+/// The parts of the final review that have to be read.
+enum ReviewPart { case gaps, statements }
+
 /// The frozen list: how much it is, what it would empty, every item, what was held back, and what deleting
 /// means. Confirm waits until the last part has been on screen.
 struct ReviewList: View {
@@ -10,8 +13,13 @@ struct ReviewList: View {
     @State private var statements = Reading()
     /// And not for this one, but Read on does not go past it unseen.
     @State private var gaps = Reading()
+    /// Whose heading VoiceOver is at.
+    @AccessibilityFocusState private var heard: ReviewPart?
+    /// Whose heading it has been at. From there it reads on by itself and scrolls along.
+    @State private var led: Set<ReviewPart> = []
     @ScaledMetric private var tileWidth = 104.0
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var isListening
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.verticalSizeClass) private var height
 
@@ -19,13 +27,15 @@ struct ReviewList: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 ReviewSummary(review: review)
-                if !review.gaps.entries.isEmpty { GapsNotice(gaps: review.gaps).modifier(Follow(reading: $gaps)) }
+                if !review.gaps.entries.isEmpty {
+                    GapsNotice(gaps: review.gaps, heard: $heard).modifier(Follow(reading: $gaps))
+                }
                 let columns = [GridItem(.adaptive(minimum: tileWidth), spacing: 8, alignment: .top)]
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(review.list.entries, id: \.item.id) { ReviewTile(review: review, entry: $0) }
                 }
                 if !review.held.isEmpty { HeldBack(held: review.held) }
-                StatementList(review: review).modifier(Follow(reading: $statements))
+                StatementList(review: review, heard: $heard).modifier(Follow(reading: $statements))
                 if isCramped { actions.buttonStyle(.roomy(wide: true)) }
             }
             .frame(maxWidth: 700)
@@ -40,7 +50,8 @@ struct ReviewList: View {
             gaps.sight = $0
             statements.sight = $0
         }
-        .onChange(of: statements.isDone) { if statements.isDone { review.hasRead = true } }
+        .onChange(of: isRead(.statements)) { if isRead(.statements) { review.hasRead = true } }
+        .onChange(of: heard) { if let heard { led.insert(heard) } }
         .navigationTitle("Final review")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .cancellationAction) { LeaveButton(name: "Cancel", review: review) } }
@@ -83,9 +94,19 @@ struct ReviewList: View {
             .disabled(review.obstacle != nil)
     }
 
+    /// Whether a part has been on screen, down to its last line. A large screen can show all of it at once, so who
+    /// listens has to have been at its heading as well.
+    private func isRead(_ part: ReviewPart) -> Bool {
+        (part == .gaps ? gaps : statements).isDone && (!isListening || led.contains(part))
+    }
+
     private func readOn() {
-        let next = review.gaps.entries.isEmpty || gaps.isDone ? statements.next : gaps.next
-        withAnimation(reducesMotion ? nil : .smooth) { position.scrollTo(y: next) }
+        let part = review.gaps.entries.isEmpty || isRead(.gaps) ? ReviewPart.statements : .gaps
+        withAnimation(reducesMotion ? nil : .smooth) {
+            position.scrollTo(y: part == .gaps ? gaps.next : statements.next)
+        }
+        // Scrolling says nothing to who listens. They are led to each part once, and not back with every tap.
+        if led.insert(part).inserted { heard = part }
     }
 }
 
@@ -221,7 +242,7 @@ private struct ReviewTile: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(row.spokenName)
+        .accessibilityLabel(session.spokenName(of: row))
         .accessibilityValue(spoken(row))
         .accessibilityInputLabels([Text(row.spokenName), Text(row.typeName)])
     }
@@ -276,12 +297,15 @@ struct NamedItem: View {
     let row: AssetRow
     /// What is said about it.
     var line: LocalizedStringResource?
+    @Environment(Session.self) private var session
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             ItemPicture(item: row.id).frame(width: 56, height: 56).clipShape(.rect(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 2) {
-                Text(row.spokenName).font(.subheadline.weight(.semibold))
+                Text(row.spokenName)
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityLabel(session.spokenName(of: row))
                 if let line { Text(line).font(.subheadline) }
             }
         }

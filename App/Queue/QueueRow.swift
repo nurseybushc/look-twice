@@ -12,7 +12,7 @@ struct QueueRow: View {
         if let row = session.index.rows[decision.item] {
             VStack(alignment: .leading, spacing: 8) {
                 Reflow(spacing: 8) {
-                    if isOffered { InBatch(decision: decision, name: row.spokenName) }
+                    if isOffered { InBatch(decision: decision, name: session.spokenName(of: row)) }
                     QueuedItem(row: row, source: decision.source)
                     KeepButton(item: row.id)
                 }
@@ -130,6 +130,7 @@ private struct QueuedItem: View {
             if !marks.isEmpty { FlowLayout(spacing: 4) { ForEach(marks, id: \.symbol) { $0 } } }
             if row.state.isRAW, let files = session.filesInRAW[row.id] { Text(files.formatted()).font(.footnote) }
         }
+        .accessibilityLabel(session.spokenName(of: row))
         .task(id: row.id) { await session.readFiles(inRAW: row) }
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
     }
@@ -144,16 +145,17 @@ struct SupportOf: View {
         if let support = decision.restsOn, let row = session.index.rows[support.item] {
             HStack(spacing: 10) {
                 ItemPicture(item: row.id).frame(width: 36, height: 36).clipShape(.rect(cornerRadius: 6))
-                Text(
-                    decision.replacedBy == nil
-                        ? "Its keeper stays: \(row.dateText)"
-                        : "Replaced by its smaller copy: \(String(localized: row.size.text))"
-                )
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Text(line(row, named: row.dateText)).font(.footnote).foregroundStyle(.secondary)
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(line(row, named: session.spokenName(of: row))))
         }
+    }
+
+    private func line(_ row: AssetRow, named name: String) -> LocalizedStringResource {
+        decision.replacedBy == nil
+            ? "Its keeper stays: \(name)"
+            : "Replaced by its smaller copy: \(String(localized: row.size.text))"
     }
 }
 

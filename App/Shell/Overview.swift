@@ -14,6 +14,8 @@ nonisolated struct Overview: Sendable {
     var groupsReviewed: [PhotoGroup.ID] = []
     /// Where each group stands among the queue's groups, so a card finds its own without a search.
     var groupPlaces: [PhotoGroup.ID: Int] = [:]
+    /// Where each photo stands among those of its group that are in view, as the group screen counts them.
+    var placesInGroup: [ItemID: (number: Int, count: Int)] = [:]
     /// Copies and copy jobs. Newest first.
     var copies: [CopyListEntry] = []
 
@@ -36,9 +38,22 @@ nonisolated struct Overview: Sendable {
         overview.groupsToReview = groups.filter { !$0.isReviewed }.map(\.id)
         overview.groupsReviewed = groups.filter(\.isReviewed).map(\.id)
         overview.groupPlaces = Dictionary(uniqueKeysWithValues: queue.groups.enumerated().map { ($1.id, $0) })
+        for group in queue.groups {
+            let inView = group.members.filter { index.rows[$0] != nil }
+            for (place, item) in inView.enumerated() { overview.placesInGroup[item] = (place + 1, inView.count) }
+        }
         if gates.copyJobs {
             overview.copies = CopyListEntry.all(rows: index.rows, records: jobs, pairs: queue.pairs)
         }
         return overview
+    }
+}
+
+extension Session {
+    /// The name of an item by ear. The photos of a group were taken at nearly the same time, so their type and date
+    /// don't tell them apart. The place in the group does, and it is the number the group screen shows.
+    func spokenName(of row: AssetRow) -> String {
+        guard let place = overview.placesInGroup[row.id] else { return row.spokenName }
+        return "\(row.spokenName), \(String(localized: "\(place.number) of \(place.count)"))"
     }
 }
