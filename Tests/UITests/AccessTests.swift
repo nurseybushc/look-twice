@@ -8,6 +8,19 @@ final class AccessTests: AppTestCase {
     func testAnOwnLibraryWithClosedGates() { goEverywhere(isPad ? .limited : .full, gatesAreOpen: false) }
     func testTheSamplePhotosWithClosedGates() { goEverywhere(isPad ? .declined : .notAsked, gatesAreOpen: false) }
 
+    /// Nobody can lift such a restriction from here, so the app offers no way to the Settings app either.
+    func testAccessThatTheDeviceForbids() {
+        open(.restricted)
+        let banner = find("You are looking at sample photos", within: 60)
+        XCTAssertTrue(banner.label.contains("such as Screen Time, blocks access to Photos"), banner.label)
+        XCTAssertFalse(app.buttons.matching(named("Open the Settings app")).firstMatch.exists)
+        for (place, words) in words(.restricted, true) {
+            go(to: place)
+            find(words)
+        }
+        keep("Settings under a restriction")
+    }
+
     private func goEverywhere(_ access: Access, gatesAreOpen: Bool) {
         let isOwn = access == .limited || access == .full
         open(access, gatesAreOpen: gatesAreOpen, showsWelcome: access == .notAsked)
@@ -77,7 +90,7 @@ final class AccessTests: AppTestCase {
     /// Whose photos these are, on Home. Nothing has to be said about a whole library.
     private func banner(_ access: Access) -> String? {
         switch access {
-        case .notAsked, .declined: "You are looking at sample photos"
+        case .notAsked, .declined, .restricted: "You are looking at sample photos"
         case .limited: "Only the photos you chose"
         case .full: nil
         }

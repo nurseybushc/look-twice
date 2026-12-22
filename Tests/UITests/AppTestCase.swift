@@ -301,7 +301,7 @@ struct Look {
 
 /// What the app may see of the user’s own library, as its environment names it. Without any, it shows the sample tour.
 enum Access: String {
-    case notAsked, declined, limited, full
+    case notAsked, declined, restricted, limited, full
 }
 
 /// A place in the app. The raw value is the identifier of the ways into it.
