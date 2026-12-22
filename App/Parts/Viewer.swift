@@ -107,7 +107,11 @@ struct ItemViewer: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay {
-            if case .loading = state { ProgressView().padding().background(.background, in: .circle) }
+            if case .loading = state {
+                ProgressView().padding().background(.background, in: .circle)
+                    // Apart from the picture. A screen gives that a name and actions, and this would get them as well.
+                    .accessibilityElement(children: .contain)
+            }
         }
     }
 }
