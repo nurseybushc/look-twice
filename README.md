@@ -111,17 +111,18 @@ That is what the tests on a device are for.
 
 ## What it cannot prevent
 
-The app goes by what Photos shows on this device, at one moment. Three gaps stay open, and no code inside the app can
-close them:
+The app goes by what Photos shows on this device, at one moment, and it keeps nothing about a photo it can’t see. That
+leaves three gaps open:
 
 1. **While iOS is asking.** After Confirm, iOS asks you once more. By then the app has taken its last look. If the
    photo you are keeping is deleted in Photos while that question is open, the others still go.
 2. **On another device.** A photo that was deleted on another device, or by someone you share a library with, still
    looks present here until iCloud has synced. Two devices can also suggest different photos to keep from the same
    group. If you clean up on both before they have synced, you can lose a photo and the one you kept in its place.
-3. **A pair that is no longer recognized.** The app matches a copy with its original by file name and date. If the app
-   has lost its records, and somebody changed one of the two dates in Photos, it takes the two for strangers. Then
-   both can go in one batch.
+3. **A pair that is no longer recognized.** The app writes down which copy belongs to which original. It forgets that
+   when it loses its records, and also when it can’t see one of the two for a while, because you hid it or took back
+   the app’s access. From then on it matches them by file name and date. If the two dates differ by then, because
+   somebody changed one in Photos, it takes the two for strangers, and both can go in one batch.
 
 After the first two, the app can at least tell you. For 30 days after a batch it checks whether the photos and copies
 that the batch relied on are still there, and says so once if one is missing. It reports the loss and cannot undo it.
