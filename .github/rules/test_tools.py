@@ -94,6 +94,12 @@ class SeedTests(unittest.TestCase):
         names = ["b.mov", "a.heic", "c.dng", "b.heic", "c.jpg", "b-2.heic"]
         self.assertEqual(seed.items(names), [["a.heic"], ["b-2.heic"], ["b.heic", "b.mov"], ["c.dng", "c.jpg"]])
 
+    def testASlowAnswerIsWaitedFor(self):
+        with mock.patch.object(seed.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            self.assertTrue(seed.add("UDID", ["a.heic"]))
+        self.assertIsNone(run.call_args[1].get("timeout"))
+
     def testAnItemThatDoesNotGoInIsTriedAgainAndThenNamed(self):
         for answers, result, said in (([False, True], 0, "added a.heic"), ([False] * seed.TRIES, 1, "::error")):
             with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as output, \
