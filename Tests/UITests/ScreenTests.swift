@@ -175,10 +175,11 @@ final class DoubledWordsTests: ScreenTests {
     override var access: Access { .declined }
     override var lists: [Place] { [.videos, .utility] }
 
-    override func setUp() async throws {
-        try await super.setUp()
-        // An iPad has room for long words. One walk shows that its sidebar turns around as well.
-        try XCTSkipIf(isPad && !name.contains("test2"), "The iPhone answers for this walk.")
+    nonisolated override func setUpWithError() throws {
+        try MainActor.assumeIsolated {
+            // An iPad has room for long words. One walk shows that its sidebar turns around as well.
+            try XCTSkipIf(isPad && !name.contains("test2"), "The iPhone answers for this walk.")
+        }
     }
 
     override func visit(_ screen: String) {

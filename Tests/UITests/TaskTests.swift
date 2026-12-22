@@ -124,7 +124,6 @@ final class TaskTests: AppTestCase {
         tap("Done")
 
         tap("Review 2 photos")
-        find("Read the statements to the end first.")
         readToTheEnd()
         tap("Confirm")
         answer("Delete")
@@ -142,9 +141,10 @@ final class TaskTests: AppTestCase {
     func testWhatRestsOnAKeeperIsNotSentOnceTheKeeperIsQueued() {
         open()
         go(to: .similar)
-        tap("Queue the others", within: 20)
+        // The first photo of a card is its keeper.
+        tap("Photo", within: 20)
+        tap("Queue the others")
         find("2 photos of this group are in the queue.")
-        tap("Photo")
         tap("Delete")
         go(to: .queue)
         find("Needs another look")

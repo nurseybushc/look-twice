@@ -64,8 +64,8 @@ final class AccessTests: AppTestCase {
         tap("review")
         find("This list removes every photo and video from January 2026 that this app can see.")
         readToTheEnd()
-        // Whoever may share a library has to tick what that means.
-        if isOwn { app.buttons.matching(NSPredicate(format: "value == 'Not ticked'")).firstMatch.tap() }
+        // Whoever may share a library has to tick what that means. For iOS a tick is a switch.
+        if isOwn { app.switches.matching(NSPredicate(format: "value == 'Not ticked'")).firstMatch.tap() }
         tap("Confirm")
         if !isOwn { answer("Delete") }
         find("Removed 1 photo")

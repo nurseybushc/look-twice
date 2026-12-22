@@ -21,14 +21,26 @@ class AppTestCase: XCTestCase {
         didSet { XCUIDevice.shared.appearance = isDark ? .dark : .light }
     }
 
-    override func setUp() async throws {
+    // XCTest calls both on the main actor and does not say so. If one were `async`, a test that stops at its first
+    // failure would take the whole run with it.
+    nonisolated override func setUp() {
+        nonisolated(unsafe) let test = self
+        MainActor.assumeIsolated { test.prepare() }
+    }
+
+    nonisolated override func tearDown() {
+        nonisolated(unsafe) let test = self
+        MainActor.assumeIsolated { test.finish() }
+    }
+
+    private func prepare() {
         XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
         isDark = false
         continueAfterFailure = false
     }
 
-    override func tearDown() async throws {
-        // There is nothing left to stop, and code that can suspend can’t be stopped that way.
+    private func finish() {
+        // There is nothing left to stop.
         continueAfterFailure = true
         if let run = testRun, run.failureCount > 0 {
             // The failure stopped the test, so the screen is still the one it is about.
@@ -48,8 +60,11 @@ class AppTestCase: XCTestCase {
     // MARK: The app
 
     /// Starts the app anew. The library is in memory, so nothing is left of the start before.
+    ///
+    /// It keeps no log. XCTest would write several lines into it for every element it looks at and wait until each is
+    /// read, which took most of the time of a test.
     func open(_ access: Access = .notAsked, gatesAreOpen: Bool = true, showsWelcome: Bool = false) {
-        app.launchEnvironment = ["OWN_LIBRARY": access.rawValue]
+        app.launchEnvironment = ["OWN_LIBRARY": access.rawValue, "OS_ACTIVITY_MODE": "disable"]
         if gatesAreOpen {
             // The numbers fit the sample photos. The real ones come from the gate files.
             app.launchEnvironment["SAMPLE_GATES"] =
@@ -104,7 +119,7 @@ class AppTestCase: XCTestCase {
     func find(
         _ name: String, within seconds: TimeInterval = 3, file: StaticString = #filePath, line: UInt = #line
     ) -> XCUIElement {
-        guard let found = search(named(name), seconds, across: 0.7, for: { _ in true }) else {
+        guard let found = search(named(name), seconds, across: 0.7) else {
             XCTFail(missing(name), file: file, line: line)
             return app
         }
@@ -119,7 +134,7 @@ class AppTestCase: XCTestCase {
     ) {
         let isEnabled = NSPredicate(format: "isEnabled == true")
         let wanted = NSCompoundPredicate(andPredicateWithSubpredicates: [named(name), isEnabled])
-        guard let found = search(wanted, seconds, across: x, for: \.isHittable) else {
+        guard let found = search(wanted, seconds, across: x, toTap: true) else {
             return XCTFail(missing(name), file: file, line: line)
         }
         found.tap()
@@ -141,9 +156,10 @@ class AppTestCase: XCTestCase {
         button.tap()
     }
 
-    /// Reads the statements of the final review down to their last line.
+    /// Reads the statements of the final review down to their last line. On a large screen all of them are in view.
     func readToTheEnd() {
         let button = app.buttons.matching(named("Read on")).firstMatch
+        if button.exists { find("Read the statements to the end first.") }
         var taps = 0
         while button.exists, taps < 60 {
             button.tap()
@@ -161,33 +177,60 @@ class AppTestCase: XCTestCase {
     }
 
     private func search(
-        _ name: NSPredicate, _ seconds: TimeInterval, across x: Double, for isRight: (XCUIElement) -> Bool
+        _ name: NSPredicate, _ seconds: TimeInterval, across x: Double, toTap: Bool = false
     ) -> XCUIElement? {
         let all = app.descendants(matching: .any).matching(name)
         let first = all.firstMatch
-        func found() -> XCUIElement? {
-            isRight(first) ? first : all.allElementsBoundByIndex.dropFirst().first(where: isRight)
+        func found(atEnd isEnd: Bool = false) -> XCUIElement? {
+            func isRight(_ element: XCUIElement) -> Bool {
+                !toTap || element.isHittable && (isEnd || isClearOfBars(element))
+            }
+            guard first.exists else { return nil }
+            return isRight(first) ? first : all.allElementsBoundByIndex.dropFirst().first(where: isRight)
         }
         // Something that is there but out of reach does not come nearer by waiting.
         if first.comesUp(within: seconds), let found = found() { return found }
-        // Down to the end of the page, and then up to its start.
-        for way in [1.0, -1.0] {
+        // Down to the end of the page and then up to its start, or first up to what is out of reach above.
+        let isAbove = first.exists && first.frame.midY < app.frame.midY
+        for way in isAbove ? [-1.0, 1.0] : [1.0, -1.0] {
             var before = content
             for _ in 0..<40 {
                 scroll(way, across: x)
-                if first.exists, let found = found() { return found }
+                if let found = found() { return found }
                 let now = content
-                if now == before { break }
+                if now == before {
+                    // The page goes no further, so nothing on it is behind a bar.
+                    if let found = found(atEnd: true) { return found }
+                    break
+                }
                 before = now
             }
         }
         return nil
     }
 
+    /// Whether no bar can be in front of it. XCTest calls hittable also what has moved behind one, and there the bar
+    /// gets the tap. Where the finger moves the page, no screen has a bar.
+    private func isClearOfBars(_ element: XCUIElement) -> Bool {
+        path.contains(element.frame.midY / app.frame.height) || !isOnPage(element)
+    }
+
+    /// Whether it moves with the page, which nothing in a bar does.
+    private func isOnPage(_ element: XCUIElement) -> Bool {
+        guard let thing = try? element.snapshot(), let screen = try? app.snapshot() else { return true }
+        return screen.all.contains { page in
+            [.scrollView, .collectionView, .table].contains(page.elementType)
+                && page.all.contains { $0.label == thing.label && $0.identifier == thing.identifier }
+        }
+    }
+
+    /// Where the finger moves the page, as parts of the height. It starts at about the middle, because in large text
+    /// the actions at the foot take up much of the screen.
+    private let path = 0.15...0.55
+
     /// Moves the page by less than a screen. The finger rests before it leaves, so the page stops with it.
     private func scroll(_ way: Double, across x: Double) {
-        // From about the middle, because in large text the actions at the foot take up much of the screen.
-        let ends = [0.55, 0.15].map {
+        let ends = [path.upperBound, path.lowerBound].map {
             app.coordinate(withNormalizedOffset: CGVector(dx: look.isMirrored ? 1 - x : x, dy: $0))
         }
         (way > 0 ? ends[0] : ends[1]).press(

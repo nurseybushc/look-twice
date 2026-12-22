@@ -33,6 +33,8 @@ class PhotosTestCase: XCTestCase {
         app.launchArguments = [
             "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-hasSeenWelcome", isNew ? "NO" : "YES",
         ]
+        // It keeps no log, because XCTest writes far too much into it. `AppTestCase` says more.
+        app.launchEnvironment["OS_ACTIVITY_MODE"] = "disable"
         app.launchEnvironment["LOOK_TWICE_KILL_COPY_JOB"] = moment
         app.launchEnvironment["FIXTURES"] = ProcessInfo.processInfo.environment["FIXTURES"]
         return app
