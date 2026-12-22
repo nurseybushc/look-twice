@@ -99,7 +99,7 @@ extension OnADevice {
             let first = list.entries[0].item
             try await Person.does("iOS asks next whether to delete \(what). Tap Delete there.", to: first)
             let answer = await engine.queue.confirm(list.id)
-            guard case .answered(let summary, error: nil) = answer, summary.outcome == .removed else {
+            guard case .answered(let summary, failure: nil) = answer, summary.outcome == .removed else {
                 Issue.record("iOS did not delete \(what): \(answer)")
                 return
             }
@@ -132,7 +132,7 @@ extension OnADevice {
             let before = Fixtures.everything()
             try await Person.does("iOS asks next whether to delete this photo. Tap Don’t Allow there.", to: photo)
             let answer = await engine.queue.confirm(list.id)
-            guard case .answered(let summary, error: nil) = answer else {
+            guard case .answered(let summary, failure: nil) = answer else {
                 Issue.record("The app did not take that for a refusal: \(answer)")
                 return
             }
@@ -172,7 +172,7 @@ extension OnADevice {
                 iOS asks next whether to delete another photo. Do not answer yet. Go to Photos, delete the photo you \
                 see here, come back and tap Delete.
                 """, to: keeper)
-            guard case .answered(let summary, error: _) = await engine.queue.confirm(list.id) else {
+            guard case .answered(let summary, failure: _) = await engine.queue.confirm(list.id) else {
                 Issue.record("Nothing was sent.")
                 return
             }
