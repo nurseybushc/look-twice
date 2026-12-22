@@ -1,0 +1,50 @@
+import LookTwiceCore
+import SwiftUI
+import Testing
+
+@testable import LookTwice
+
+/// A key does what a tap on its button does at that moment. SwiftUI keeps the action that a key was given first, and
+/// with it the photo that was on screen then.
+@Suite(.enabled { await OnScreen.isPossible }, .timeLimit(.minutes(5))) struct KeysTests {
+    private static let delete = "\u{8}"
+
+    @Observable final class Shown {
+        var number = 0
+        var deleted: [Int] = []
+    }
+
+    private struct Screen: View {
+        let shown: Shown
+
+        var body: some View {
+            let number = shown.number
+            Button("Delete") { shown.deleted.append(number) }.key(.delete)
+        }
+    }
+
+    @Test(arguments: [nil, Animation.linear(duration: 2)])
+    func aKeyActsOnWhatIsOnScreenNow(animation: Animation?) async throws {
+        let shown = Shown()
+        let screen = try await OnScreen(Screen(shown: shown))
+        defer { screen.close() }
+        for number in 0...3 {
+            withAnimation(animation) { shown.number = number }
+            try await screen.press(Self.delete)
+        }
+        #expect(shown.deleted == [0, 1, 2, 3])
+    }
+
+    @Test func onTheGroupScreenTheyMeanThePhotoOnScreen() async throws {
+        let album = try await Album(["a", "b", "c", "d"])
+        let group = album.groups[0].id
+        album.navigator.go(to: .similar, [.group(group, at: "a")])
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        for _ in 0..<2 { try await screen.press(UIKeyCommand.inputRightArrow) }
+        try await screen.press(Self.delete)
+        try await screen.until { !album.session.queue.decisions.isEmpty }
+        #expect(album.navigator.photoInGroup[group] == "c")
+        #expect(Set(album.session.queue.decisions.keys) == ["c"])
+    }
+}

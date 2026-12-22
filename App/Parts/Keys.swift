@@ -47,10 +47,12 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// The key of a button while its screen is in front.
+    /// The key of a button while its screen is in front. It does what a tap on the button does at that moment.
     ///
     /// SwiftUI looks through all of the window, the screens further down and in other tabs too, and presses the first
     /// button that has the key. That one can belong to a photo nobody sees.
+    ///
+    /// The key lies behind the button, where a menu does not look. An item of a menu takes `keyboardShortcut` itself.
     func key(_ key: KeyboardShortcut?) -> some View { modifier(FrontKey(key: key)) }
 
     /// For what a sheet shows: the screen below it takes no keys while the sheet is open.
@@ -62,9 +64,18 @@ extension View {
 
 private struct FrontKey: ViewModifier {
     let key: KeyboardShortcut?
+    /// Another one each time the button is drawn, since what it does may have changed.
+    let drawing = UUID()
     @Environment(\.takesKeys) private var takesKeys
 
-    func body(content: Content) -> some View { content.keyboardShortcut(takesKeys ? key : nil) }
+    func body(content: Content) -> some View {
+        content.background {
+            // SwiftUI keeps the action a key was given first, and with it the photo that was on screen then. So the key
+            // belongs to a twin of the button that nobody sees, and each drawing makes another one. The last one leaves
+            // at once, whatever is animated.
+            if takesKeys, let key { content.keyboardShortcut(key).hidden().id(drawing).transition(.identity) }
+        }
+    }
 }
 
 private struct SheetKeys: ViewModifier {
