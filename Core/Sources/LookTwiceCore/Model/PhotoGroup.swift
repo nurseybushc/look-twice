@@ -18,7 +18,7 @@ public struct PhotoGroup: Identifiable, Hashable, Codable, Sendable {
                 hash.update(data: Data(member.rawValue.utf8))
                 hash.update(data: Data([0]))
             }
-            rawValue = hash.finalize().map { String(format: "%02x", $0) }.joined()
+            rawValue = hash.finalize().hex
         }
     }
 

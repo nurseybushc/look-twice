@@ -126,7 +126,7 @@ extension FakeLibrary: ItemFiles {
 extension FileDigest {
     public init(_ data: Data) {
         self.init(
-            length: Int64(data.count), digest: SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined())
+            length: Int64(data.count), digest: SHA256.hash(data: data).hex)
     }
 }
 
