@@ -20,6 +20,16 @@
         }
       }
     },
+    "%lld by %lld pixels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld by %2$lld pixels"
+          }
+        }
+      }
+    },
     "%lld compared, %lld left out" : {
       "localizations" : {
         "en" : {
@@ -427,28 +437,6 @@
         }
       }
     },
-    "%lld more on the list are still in your library, and in the queue." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld more on the list is still in your library, and in the queue."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld more on the list are still in your library, and in the queue."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld more photos" : {
       "localizations" : {
         "en" : {
@@ -545,6 +533,50 @@
         }
       }
     },
+    "%lld others on the list are still in the library, and in the queue." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld other on the list is still in the library, and in the queue."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld others on the list are still in the library, and in the queue."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld others on the list are still in the library." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld other on the list is still in the library."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld others on the list are still in the library."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld photos" : {
       "localizations" : {
         "en" : {
@@ -560,28 +592,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld photos"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld photos could not be checked. They may be deleted, hidden or out of this app’s reach. Look in Photos, under Recently Deleted and Hidden." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld photo could not be checked. It may be deleted, hidden or out of this app’s reach. Look in Photos, under Recently Deleted and Hidden."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld photos could not be checked. They may be deleted, hidden or out of this app’s reach. Look in Photos, under Recently Deleted and Hidden."
                 }
               }
             }
@@ -670,28 +680,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld photos that can’t be deleted right now were left out."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld photos were queued against this one and need another look now." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld photo was queued against this one and needs another look now."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld photos were queued against this one and need another look now."
                 }
               }
             }
@@ -849,7 +837,7 @@
     "A request ended without an answer" : {
 
     },
-    "A request to delete %lld items is open. Until Photos answers, nothing else is sent, and these items can’t be kept or changed. If no answer comes, they are checked when the app next starts." : {
+    "A request to delete %lld items is open. Until Photos answers, nothing else is sent. If no answer comes, restart this device. Look Twice checks these items when it next opens." : {
       "localizations" : {
         "en" : {
           "variations" : {
@@ -857,13 +845,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "A request to delete %lld item is open. Until Photos answers, nothing else is sent, and this item can’t be kept or changed. If no answer comes, it is checked when the app next starts."
+                  "value" : "A request to delete %lld item is open. Until Photos answers, nothing else is sent. If no answer comes, restart this device. Look Twice checks this item when it next opens."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "A request to delete %lld items is open. Until Photos answers, nothing else is sent, and these items can’t be kept or changed. If no answer comes, they are checked when the app next starts."
+                  "value" : "A request to delete %lld items is open. Until Photos answers, nothing else is sent. If no answer comes, restart this device. Look Twice checks these items when it next opens."
                 }
               }
             }
@@ -887,9 +875,6 @@
 
     },
     "About %@" : {
-
-    },
-    "Access to your library changed before Photos answered. Look in Photos, under Recently Deleted and Hidden, to see what became of these items." : {
 
     },
     "Allow the edits first" : {
@@ -1065,7 +1050,7 @@
     "Delete" : {
 
     },
-    "Delete %lld sample photos?" : {
+    "Delete %lld sample items?" : {
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1073,13 +1058,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Delete %lld sample photo?"
+                  "value" : "Delete %lld sample item?"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Delete %lld sample photos?"
+                  "value" : "Delete %lld sample items?"
                 }
               }
             }
@@ -1129,10 +1114,13 @@
     "Every group is reviewed." : {
 
     },
+    "Every photo of a group is queued now, so its keeper is held back." : {
+
+    },
     "Every photo of its group is queued, so this one is held back." : {
 
     },
-    "Every photo of this group is queued now, so its keeper is held back." : {
+    "Every photo of its group was queued, so this one needs another look." : {
 
     },
     "Every screen works with them, and nothing you do there touches your own photos." : {
@@ -1144,16 +1132,22 @@
     "Everything here covers those photos and no others. Smaller copies are off, because iOS hides albums from this app." : {
 
     },
+    "Everything here is queued too, but not in this list. It waits in the queue." : {
+
+    },
     "Everything is left out" : {
 
     },
-    "Everything on the list is still in your library, and in the queue." : {
+    "Everything on the list is still in the library, and in the queue." : {
+
+    },
+    "Everything on the list is still in the library." : {
 
     },
     "Everything stays on this device" : {
 
     },
-    "Everything this app had noted about the old one is erased, and your photos are being read again." : {
+    "Everything this app had noted about the old one was erased, so it reads your photos again from the start." : {
 
     },
     "Exact" : {
@@ -1177,10 +1171,16 @@
     "Find photos that look alike and videos that take a lot of space, and delete only what you have looked at." : {
 
     },
+    "First picture" : {
+
+    },
     "First picture: next photo" : {
 
     },
     "First picture: previous photo" : {
+
+    },
+    "For exact duplicates, look in Photos, under Utilities, Duplicates." : {
 
     },
     "For videos and Live Photos" : {
@@ -1225,6 +1225,9 @@
     "Getting ready" : {
 
     },
+    "Go" : {
+
+    },
     "Go back" : {
 
     },
@@ -1232,6 +1235,9 @@
 
     },
     "Groups" : {
+
+    },
+    "Groups appear here as they are found." : {
 
     },
     "Groups can miss photos. A photo that was left out is in no group of look-alikes, even if it looks like another one." : {
@@ -1270,6 +1276,9 @@
     "In queue" : {
 
     },
+    "In this version only bursts show as groups." : {
+
+    },
     "Include" : {
 
     },
@@ -1282,10 +1291,10 @@
     "Interrupted" : {
 
     },
-    "iOS asks next whether this app may use your photos. It needs them to:" : {
+    "iOS asks next whether this app may use your photos. With them, the app can:" : {
 
     },
-    "iOS asks once more before anything is deleted. Until Photos answers, nothing else is sent and these items can’t be changed." : {
+    "iOS asks once more before anything is deleted. Until Photos answers, nothing else is sent. Closing this does not take the request back." : {
 
     },
     "iOS does not report the size of every item. A total with an estimate in it is an estimate too." : {
@@ -1361,13 +1370,16 @@
     "It was cut off before it was done, and no copy from it can be found." : {
 
     },
-    "It was held back as the last one of its group. You can decide again now." : {
-
-    },
     "It was locked after you queued it." : {
 
     },
+    "It was locked when you opened this list." : {
+
+    },
     "It was made from an edited original, and there is nothing to check it against." : {
+
+    },
+    "It was marked as a favorite after you queued it." : {
 
     },
     "It was queued by itself, not as replaced by this copy. To tie it to the copy, choose Keep both and then Queue the original." : {
@@ -1394,7 +1406,7 @@
     "Its frame rate differs." : {
 
     },
-    "Its group has changed, and it has another keeper now or none." : {
+    "Its group changed after you queued this." : {
 
     },
     "Its HDR format differs." : {
@@ -1403,19 +1415,19 @@
     "Its HDR or depth differs." : {
 
     },
-    "Its keeper can’t be found any more." : {
-
-    },
     "Its keeper changed in Photos after you queued this." : {
 
     },
-    "Its keeper is a smaller copy of it." : {
-
-    },
-    "Its keeper is marked for deletion too." : {
+    "Its keeper could not be found at some point after you queued this." : {
 
     },
     "Its keeper stays: %@" : {
+
+    },
+    "Its keeper turned out to be a smaller copy of it." : {
+
+    },
+    "Its keeper was marked for deletion after you queued this." : {
 
     },
     "Its length differs." : {
@@ -1433,9 +1445,6 @@
     "Its original is not in this app’s reach. It may be deleted or hidden, so this copy may be all there is." : {
 
     },
-    "Its other version left the queue. A copy and its original are never deleted together." : {
-
-    },
     "Its photos were grouped again, or some of them can’t be found any more." : {
 
     },
@@ -1445,13 +1454,13 @@
     "Its place differs." : {
 
     },
-    "Its smaller copy can’t be found any more." : {
+    "Its smaller copy can’t be found any more, so it needs another look." : {
 
     },
-    "Its smaller copy no longer counts as a replacement." : {
+    "Its smaller copy could not be found at some point after you queued this." : {
 
     },
-    "Its smaller copy was touched and is being read again." : {
+    "Its smaller copy stopped counting as a replacement after you queued this." : {
 
     },
     "Its sound tracks differ." : {
@@ -1469,9 +1478,6 @@
     "Keep both" : {
 
     },
-    "Keep it" : {
-
-    },
     "Keeper" : {
 
     },
@@ -1479,6 +1485,12 @@
 
     },
     "Leave all out" : {
+
+    },
+    "Leave out of the next batch" : {
+
+    },
+    "Left out of the next batch" : {
 
     },
     "Left out of this version" : {
@@ -1594,10 +1606,13 @@
     "Months" : {
 
     },
-    "Months and the lists show everything, compared or not." : {
+    "Months and the lists don’t depend on this. They also show what was left out. Only an item without a date is in no month." : {
 
     },
     "Months left to review" : {
+
+    },
+    "More groups may appear." : {
 
     },
     "Move back" : {
@@ -1663,12 +1678,6 @@
     "No videos or Live Photos" : {
 
     },
-    "None of the photos you chose is in your library now. Choose more to see them here." : {
-
-    },
-    "None of these can be deleted right now." : {
-
-    },
     "Not allowed on this device" : {
 
     },
@@ -1693,6 +1702,15 @@
     "Nothing from this month can be found in your library any more." : {
 
     },
+    "Nothing had been deleted when this app checked. Everything on its list was still in your library." : {
+
+    },
+    "Nothing here is sent. Keep each one, or delete it again." : {
+
+    },
+    "Nothing in this batch can be deleted right now." : {
+
+    },
     "Nothing is downloaded for this. A photo that is only in iCloud is compared once this device has a preview of it." : {
 
     },
@@ -1712,9 +1730,6 @@
 
     },
     "Nothing was deleted" : {
-
-    },
-    "Nothing was deleted. All of its photos are still in your library." : {
 
     },
     "Nothing was saved." : {
@@ -1771,6 +1786,9 @@
     "Open the Settings app" : {
 
     },
+    "Opening the final review" : {
+
+    },
     "Opens one kind of item, the largest first." : {
 
     },
@@ -1817,6 +1835,31 @@
 
     },
     "Photos access is off" : {
+
+    },
+    "Photos answered with an error about %lld items on the list." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Photos answered with an error about %lld item on the list."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Photos answered with an error about %lld items on the list."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Photos answered with an error. It may work when you try again." : {
 
     },
     "Photos are compared only with others taken at nearly the same time." : {
@@ -2128,6 +2171,9 @@
     "Second look" : {
 
     },
+    "Second picture" : {
+
+    },
     "Second picture: next photo" : {
 
     },
@@ -2147,6 +2193,18 @@
 
     },
     "Settings" : {
+
+    },
+    "Show more above" : {
+
+    },
+    "Show more below" : {
+
+    },
+    "Show more on the left" : {
+
+    },
+    "Show more on the right" : {
 
     },
     "Show the original" : {
@@ -2200,13 +2258,16 @@
     "Something about this list changed" : {
 
     },
+    "Something changed after this list was opened, so nothing was sent. Go back to the queue and review it again." : {
+
+    },
     "Something changed while it was read. Try again." : {
 
     },
-    "Something in it changed, here or in Photos, so it can’t be confirmed any more. Nothing was sent. Go back to the queue and review it again." : {
+    "Something changed, here or in Photos, so this list can’t be confirmed any more. Nothing was sent. Go back to the queue and review it again." : {
 
     },
-    "Something in this list changed, so nothing was sent. The photos are back in the queue." : {
+    "Something touched its smaller copy, so that copy is read again before it counts. If it is only in iCloud, open it in Photos first." : {
 
     },
     "Something touched this copy, so its file is read again before it counts. If it is only in iCloud, open it in Photos first." : {
@@ -2230,10 +2291,7 @@
     "Still being made" : {
 
     },
-    "Still comparing your photos. Groups appear here as they are found." : {
-
-    },
-    "Still comparing. More groups may appear." : {
+    "Still looking." : {
 
     },
     "Still photo" : {
@@ -2260,7 +2318,7 @@
     "Suggested because you edited it." : {
 
     },
-    "Suggested because you marked it." : {
+    "Suggested because you favorited or picked it." : {
 
     },
     "Take a second look" : {
@@ -2335,6 +2393,28 @@
     "The last change is not saved yet" : {
 
     },
+    "The list holds %lld items that this app can’t delete, so nothing was sent." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The list holds %lld item that this app can’t delete, so nothing was sent."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The list holds %lld items that this app can’t delete, so nothing was sent."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "The list of utility images is hidden." : {
 
     },
@@ -2386,6 +2466,9 @@
     "The original stays as it is. Deleting it is a separate decision, once you have compared the two." : {
 
     },
+    "The other version of what you queued has left the queue. A copy and its original are never deleted together." : {
+
+    },
     "The others are protected, locked or need another look, so they are not queued together." : {
 
     },
@@ -2416,19 +2499,28 @@
     "There is not enough space on this device." : {
 
     },
-    "These are not sent. Keep each one, or delete it again." : {
-
-    },
-    "These are queued too, but not in this list. They wait in the queue." : {
+    "These are only samples. For your own photos and videos, this is what holds:" : {
 
     },
     "These copies are in your library like any other item. Keep them, or delete them." : {
 
     },
-    "They may still take up space" : {
+    "These were sample items. Nothing in your own library was touched." : {
+
+    },
+    "These were sample photos. Nothing in your own library was touched." : {
+
+    },
+    "These were sample videos. Nothing in your own library was touched." : {
 
     },
     "They say what was queued and what was sent, so nothing is shown or deleted without them. This can pass once the device is unlocked or has some space left." : {
+
+    },
+    "This app has no access to your photos any more, so nothing was sent. You can allow access again in the Settings app." : {
+
+    },
+    "This app sees only the photos you choose, and there are none right now. Choose more to see them here." : {
 
     },
     "This app sees only the photos you choose." : {
@@ -2464,7 +2556,7 @@
     "This copy passed both checks." : {
 
     },
-    "This could not be checked" : {
+    "This device seems to be short of space, so what was found can’t be saved. Your library is not affected, and making some room helps." : {
 
     },
     "This group has changed" : {
@@ -2497,6 +2589,9 @@
     "This is protected, so it is only queued when you ask for it by itself." : {
 
     },
+    "This list could not be sent" : {
+
+    },
     "This list is no longer open. Go back to the queue and review it again." : {
 
     },
@@ -2512,16 +2607,25 @@
     "This pair is known from the copy’s file name only. No check of the copy is on record." : {
 
     },
-    "This version can’t delete from your library yet. Nothing was sent." : {
+    "This request ended without an answer" : {
 
     },
-    "This version does not compare photos. Only bursts show as groups." : {
+    "This version can’t delete from your library yet, so Confirm sends nothing." : {
+
+    },
+    "This version can’t delete from your library yet. Nothing was sent." : {
 
     },
     "This video is edited, and the copy makes the edits permanent." : {
 
     },
     "This video is not on this device, so the app can’t see whether a copy would be smaller. Open it in Photos first." : {
+
+    },
+    "This was a sample photo. Nothing in your own library was touched." : {
+
+    },
+    "This was a sample video. Nothing in your own library was touched." : {
 
     },
     "Tick the statement about your Shared Library first." : {
@@ -2575,7 +2679,7 @@
     "What deleting means" : {
 
     },
-    "What left can’t be found in your library any more. It may be deleted, hidden or out of this app’s reach." : {
+    "What left could no longer be found in your library. It may be deleted, hidden or out of this app’s reach." : {
 
     },
     "What takes space" : {
@@ -2587,7 +2691,13 @@
     "What this means" : {
 
     },
+    "What you chose can’t be found in your library any more." : {
+
+    },
     "What you mark for deletion waits here until you have looked at it once more." : {
+
+    },
+    "What you removed may still take up space" : {
 
     },
     "When Look Twice was last open, %lld items were in the delete queue." : {
@@ -2662,6 +2772,9 @@
     "With your own library, iOS asks here in its own words, and you can still say no." : {
 
     },
+    "With your photos, the app can:" : {
+
+    },
     "Work pauses when you leave the app, in Low Power Mode and when this device gets hot. A copy that was cut short starts again from the beginning." : {
 
     },
@@ -2695,17 +2808,36 @@
     "You edited this. Its original goes with it." : {
 
     },
-    "You marked it as a favorite after you queued it." : {
-
-    },
-    "You marked the keeper, not this one." : {
+    "You favorited or picked the keeper, not this one." : {
 
     },
     "You picked this photo in its burst." : {
 
     },
-    "You queued it although it is protected, and it has changed in Photos since." : {
+    "You queued it although it was protected, and it changed in Photos after that." : {
 
+    },
+    "You queued the keeper of %lld photos, so they need another look now." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You queued the keeper of %lld photo, so it needs another look now."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You queued the keeper of %lld photos, so they need another look now."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "You see the whole list first. Then iOS asks once more." : {
 
@@ -2714,6 +2846,9 @@
 
     },
     "You went through %@" : {
+
+    },
+    "Your library, or this app’s access to it, changed before Photos answered. Look in Photos, under Recently Deleted and Hidden, to see what became of these items." : {
 
     },
     "Your own photos are not shown. A restriction on this device, such as Screen Time, blocks access to Photos, and this app can’t change that." : {

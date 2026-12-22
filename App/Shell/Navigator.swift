@@ -90,6 +90,7 @@ final class Navigator {
     func startOver() {
         steps = [:]
         photoInGroup = [:]
+        showsReviewed = false
         go(to: .home)
     }
 

@@ -62,7 +62,7 @@ struct Batch {
         let queue = session.queue, rows = session.index.rows
         waiting = (queue.unresolved?.items ?? []).filter { rows[$0] != nil || queue.decisions[$0] != nil }
         let unresolved = queue.locks.unresolved
-        stale = queue.stale.filter { !unresolved.contains($0.item) }
+        stale = queue.needingAnotherLook
         let sendable = queue.active.filter { !unresolved.contains($0.item) }
         raw = sendable.filter(\.state.isRAW)
         let others = Dictionary(grouping: sendable.filter { !$0.state.isRAW }, by: \.source)

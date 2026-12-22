@@ -54,10 +54,5 @@ private struct MessageLine: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .frame(maxWidth: 560)
         .padding(.horizontal)
-        .task {
-            // Long enough to notice it and to read it through.
-            try? await Task.sleep(for: .seconds(4 + Double(message.text.count) / 15))
-            if !Task.isCancelled { dismiss() }
-        }
     }
 }
