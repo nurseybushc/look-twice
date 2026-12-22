@@ -52,6 +52,11 @@ import Testing
         showNext(of: run)
     }
 
+    private func tapReviewAgain(in run: MonthRun) async {
+        now += Taps.pause * 2
+        await run.startOver(in: session, at: now)
+    }
+
     // MARK: Leaving and coming back
 
     /// As when the user goes back, turns a large phone, or resizes the window.
@@ -144,14 +149,16 @@ import Testing
         #expect(onScreen(run) == "beach-1")
     }
 
-    @Test func aKeyThatIsHeldDownAnswersOnePhoto() async throws {
+    /// iOS waits before it repeats a key. By then the next photo has been on screen for a while.
+    @Test(arguments: [Duration.milliseconds(50), .milliseconds(400), .milliseconds(500)])
+    func aKeyThatIsHeldDownAnswersOnePhoto(repeatsAfter wait: Duration) async throws {
         let run = try open(7)
-        let start = now + Taps.pause * 2
+        now += Taps.pause * 2
         for press in 0..<40 {
-            now = start + .milliseconds(50) * press
             let item = try #require(onScreen(run))
             await run.take(.delete, on: item, in: session, at: now)
             if onScreen(run) != item { showNext(of: run) }
+            now += press == 0 ? wait : .milliseconds(50)
         }
         #expect(session.queue.decisions.map(\.key) == ["beach-walk"])
         // The key was let go.
@@ -218,7 +225,7 @@ import Testing
         let undo = Task { await run.undo(in: session) }
         // Lets it ask the queue, and goes on before there is an answer.
         await Task.yield()
-        await run.startOver(in: session)
+        await tapReviewAgain(in: run)
         await undo.value
         #expect(onScreen(run) == "recording")
         #expect(run.result(in: session) == .init(kept: 1))
@@ -228,10 +235,20 @@ import Testing
         let run = try open(9)
         try await tap(.keep, in: run)
         try await tap(.keep, in: run)
-        await run.startOver(in: session)
+        await tapReviewAgain(in: run)
         session.catchUp()
-        await run.startOver(in: session)
+        await tapReviewAgain(in: run)
         #expect(run.upcoming(in: session) == ["screen-ticket", "recording"])
+    }
+
+    /// On a small phone Review again comes up under the finger that has just tapped Keep for the last photo.
+    @Test func aDoubleTapOnTheLastPhotoDoesNotStartTheMonthOver() async throws {
+        let run = try open(9)
+        try await tap(.keep, in: run)
+        try await tap(.keep, in: run)
+        await run.startOver(in: session, at: now + Taps.pause / 2)
+        session.catchUp()
+        #expect(run.result(in: session) == .init(kept: 2))
     }
 
     // MARK: What came of it

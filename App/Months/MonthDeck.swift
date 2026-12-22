@@ -60,11 +60,12 @@ struct MonthDeck: View {
                 .key(.keep)
                 .id(row.id)
         }
-        .onChange(of: row.id, initial: true) { before, now in
+        .onChange(of: row.id, initial: true) { _, now in
             original.close()
             zoom = Zoom()
             viewed = now
-            if before != now { isRead = now }
+            // At first too: Undo and Review again bring this back in the place of the last screen.
+            isRead = now
         }
         // What was read is of the item as it was before.
         .onChange(of: row.state.contentChangedAt) { original.close() }
@@ -112,7 +113,7 @@ struct MonthDeck: View {
                     .accessibilityHidden(!isOnTop)
                     .opacity(isOnTop ? 1 : 0)
                     .zIndex(isOnTop ? 1 : 0)
-                    .transition(CardTransition(item: item, way: run.way, direction: direction))
+                    .transition(CardTransition(item: item, run: run, direction: direction))
                 }
             }
         }

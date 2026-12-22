@@ -19,9 +19,11 @@ final class MonthRun {
     private var place = 0
     /// What has its answer from here, the latest last. Undo goes back through it.
     private var answered: [ItemID] = []
-    let way = CardWay()
+    /// The answer that came last. The card it was about reads it as it leaves, when it is no longer updated.
+    @ObservationIgnored private(set) var last: (item: ItemID, answer: MonthAnswer, at: ContinuousClock.Instant)?
     private var isActing = false
-    /// When the item on screen came up. Until it had a moment to be seen, a tap was meant for the one before.
+    /// When the item on screen came up, or when a tap came too early for it. Until it had a moment to be seen, a tap
+    /// was meant for the one before.
     private var cameUp = ContinuousClock.now
 
     init(_ month: MonthReview.Month) {
@@ -73,9 +75,11 @@ final class MonthRun {
         // Also when this one comes too early, or a key that is held down would answer one item after the other.
         cameUp = now
         guard !isActing, item == upcoming(in: session).first, seen > Taps.pause else { return }
+        // iOS waits 0.4 seconds before it repeats a key, and by then the next item has been on screen for long enough.
+        if let last, last.answer == answer, now - last.at < Taps.pause * 2 { return }
         isActing = true
         defer { isActing = false }
-        way.last = (item, answer)
+        last = (item, answer, now)
         switch answer {
         case .delete:
             await session.delete(item, from: .months)
@@ -128,8 +132,9 @@ final class MonthRun {
     }
 
     /// Goes through the kept items once more. The queued ones have their answer in the queue.
-    func startOver(in session: Session) async {
-        guard !isActing else { return }
+    func startOver(in session: Session, at now: ContinuousClock.Instant = .now) async {
+        // On a small screen this button comes up where the last answer was tapped.
+        guard !isActing, now - cameUp > Taps.pause else { return }
         isActing = true
         defer { isActing = false }
         let rows = session.index.rows

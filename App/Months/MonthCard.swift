@@ -82,19 +82,14 @@ extension MonthAnswer {
     }
 }
 
-/// The last answer, and the item it was about. A card reads it as it leaves, when it is no longer updated.
-final class CardWay {
-    var last: (item: ItemID, answer: MonthAnswer)?
-}
-
 /// An answered card leaves toward its side, and any other one fades. With Reduce Motion iOS fades both.
 struct CardTransition: Transition {
     let item: ItemID
-    let way: CardWay
+    let run: MonthRun
     let direction: LayoutDirection
 
     func body(content: Content, phase: TransitionPhase) -> some View {
-        let answer = way.last.flatMap { $0.item == item ? $0.answer : nil }
+        let answer = run.last.flatMap { $0.item == item ? $0.answer : nil }
         let side = answer.map { ($0 == .delete) == (direction == .leftToRight) ? -1.0 : 1.0 }
         content
             .visualEffect { card, space in
