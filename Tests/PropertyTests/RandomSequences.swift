@@ -4,17 +4,12 @@ import Testing
 
 /// Both contracts on random sequences of events, judged after every step.
 @Suite struct RandomSequences {
-    /// Faults the app has. `KnownIssues` holds a short sequence for each.
-    private static let known: Set<Fault> = [.sentProtectedAgain]
-
     @Test func everyRuleHolds() async throws {
         let batch = try await Batch.play(0..<10_000)
         print(batch)
         for (fault, found) in batch.faults.sorted(by: { $0.key < $1.key }) {
             let sequence = await found.play.shrunk(to: fault).script
-            withKnownIssue(isIntermittent: true) { Issue.record("\(fault.rawValue)\n\(sequence)") } when: {
-                Self.known.contains(fault)
-            }
+            Issue.record("\(fault.rawValue)\n\(sequence)")
         }
 
         // The sequences are worth nothing if little happens in them.

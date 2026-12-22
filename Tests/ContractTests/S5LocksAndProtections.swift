@@ -117,8 +117,8 @@ import Testing
         #expect(bench.library.requests.isEmpty)
     }
 
-    /// The mark is taken off and put on again before the app looks. All the app can tell is that something changed which
-    /// it does not see, as with a caption, so it asks again.
+    /// The mark is taken off and put on again before the app looks. All the app can tell is that something changed, as
+    /// with a caption, so it asks again.
     @Test(arguments: [Protected.favorite, .burstPick], Moment.allCases)
     func aMarkThatMayHaveBeenPutBackNeedsANewOverride(kind: Protected, moment: Moment) async throws {
         kind.add("a", to: bench.library)
@@ -139,27 +139,45 @@ import Testing
         #expect(bench.library.requests == [["a"]])
     }
 
-    /// The app can see what changed, and that is no new mark. So what the user decided stays.
-    @Test(arguments: [Protected.edited, .raw, .favorite, .burstPick])
-    func anOverrideStaysThroughANewDate(kind: Protected) async throws {
+    /// What else has changed says nothing about the mark, which may have been off in between.
+    @Test(arguments: [Protected.favorite, .burstPick])
+    func aNewDateDoesNotHideAMarkThatWasPutBack(kind: Protected) async throws {
         kind.add("a", to: bench.library)
         let queue = try await bench.launch()
         bench.library.holdNotices()
         try await queue.delete("a", from: .months, overriding: .all)
+        if kind == .favorite { bench.library.setFavorite(false, "a") }
         bench.library.setDate(.distantPast, "a")
+        if kind == .favorite { bench.library.setFavorite(true, "a") }
         await queue.deliver(bench.library)
-        await queue.send("a")
-        #expect(bench.library.requests == [["a"]])
+        #expect(queue["a"]?.stale == .changedWhileProtected)
+        #expect(await queue.send("a") == nil)
+        #expect(bench.library.requests.isEmpty)
+    }
+
+    /// A photo can have two marks. That one of them is gone does not hide what happened to the other.
+    @Test func aMarkThatWentDoesNotHideAnotherThatWasPutBack() async throws {
+        bench.library.add(.burst("a", isPicked: true))
+        bench.library.setFavorite(true, "a")
+        let queue = try await bench.launch()
+        bench.library.holdNotices()
+        try await queue.delete("a", from: .months, overriding: .all)
+        for isFavorite in [false, true] { bench.library.setFavorite(isFavorite, "a") }
+        bench.library.alter("a") { $0.item.isBurstPick = false }
+        await queue.deliver(bench.library)
+        #expect(queue["a"]?.stale == .changedWhileProtected)
+        #expect(await queue.send("a") == nil)
+        #expect(bench.library.requests.isEmpty)
     }
 
     /// Nobody can take off that a photo is edited or RAW, and put it on again, without an edit.
-    @Test(arguments: [Protected.edited, .raw])
-    func anOverrideOfAnEditOrARAWPhotoStaysThroughACaption(kind: Protected) async throws {
+    @Test(arguments: [Protected.edited, .raw], [true, false])
+    func anOverrideOfAnEditOrARAWPhotoStays(kind: Protected, throughANewDate: Bool) async throws {
         kind.add("a", to: bench.library)
         let queue = try await bench.launch()
         bench.library.holdNotices()
         try await queue.delete("a", from: .months, overriding: .all)
-        bench.library.touch("a")
+        if throughANewDate { bench.library.setDate(.distantPast, "a") } else { bench.library.touch("a") }
         await queue.deliver(bench.library)
         await queue.send("a")
         #expect(bench.library.requests == [["a"]])

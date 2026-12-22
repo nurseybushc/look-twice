@@ -40,14 +40,6 @@ public struct ItemState: Hashable, Codable, Sendable {
         return kind != .metadata
     }
 
-    /// Whether something changed that this state does not show. A caption would do that, and so would a mark that was
-    /// taken off and put on again.
-    func changedUnseen(by later: ItemState) -> Bool {
-        var visible = later
-        visible.modifiedAt = modifiedAt
-        return modifiedAt != later.modifiedAt && visible == self
-    }
-
     public var protections: Set<Protection> {
         var found: Set<Protection> = []
         if isFavorite { found.insert(.favorite) }
