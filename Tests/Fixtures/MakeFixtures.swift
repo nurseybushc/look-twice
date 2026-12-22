@@ -296,7 +296,10 @@ func makeMany(_ count: Int, from pictures: [URL], in folder: URL) throws {
         guard let picture = pictures[sample].cropping(to: part),
             let target = CGImageDestinationCreateWithURL(file as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
         else { throw Failure("\(file.lastPathComponent) cannot be written.") }
-        CGImageDestinationAddImage(target, picture, [kCGImagePropertyExifDictionary: exif] as CFDictionary)
+        // Small files, so that tens of thousands fit into a free iCloud account.
+        let options =
+            [kCGImagePropertyExifDictionary: exif, kCGImageDestinationLossyCompressionQuality: 0.5] as [CFString: Any]
+        CGImageDestinationAddImage(target, picture, options as CFDictionary)
         guard CGImageDestinationFinalize(target) else { throw Failure("\(file.lastPathComponent) cannot be written.") }
     }
 }

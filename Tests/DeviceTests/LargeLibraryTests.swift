@@ -9,17 +9,19 @@ import UIKit
 @testable import LookTwice
 
 extension OnADevice {
-    /// A scan of tens of thousands of items that is cut short in the middle, and then goes on.
+    /// A scan of 50,000 items that is cut short in the middle, and then goes on. iOS must never have to warn the app
+    /// that memory is short.
     ///
     /// These are two runs of the app. The first test ends by killing it, as if its user had swiped it away, and Xcode
     /// reports a crash. The second picks up what the first one left on disk.
     @Suite struct LargeLibrary {
         private static let folder = URL.documentsDirectory.appending(component: "large library")
         private static let notes = folder.appending(component: "notes.txt")
+        private static let warnings = Mutex(0)
 
         @Test func aScan1IsCutShortInTheMiddle() async throws {
             let count = Fixtures.photos.identifiers().count
-            guard count >= 10_000 else { try Test.cancel("This is no large library: it has \(count) items.") }
+            guard count >= 50_000 else { try Test.cancel("This takes 50,000 items, and here are \(count).") }
             try? FileManager.default.removeItem(at: Self.folder)
             let (engine, _) = try await makeEngine()
             let clock = ContinuousClock()
@@ -33,7 +35,7 @@ extension OnADevice {
                     \(count) items read in \(read.formatted())
                     cut short after \(start.duration(to: clock.now).formatted()), \
                     with \(photos.done) of \(photos.all) photos done
-                    most memory until then: \(peakMemory()) MB
+                    most memory until then: \(peakMemory()) MB, \(warned())
                     """
                 try notes.write(to: Self.notes, atomically: true, encoding: .utf8)
                 TestRun.die()
@@ -56,12 +58,13 @@ extension OnADevice {
             #expect(photos.done == photos.all)
             let looks = analyzer.looks.withLock { $0 }
             #expect(looks < photos.all, "It started over.")
+            #expect(notes.contains("memory warnings: 0") && warned() == "memory warnings: 0")
             Attachment.record(
                 TestRun.report(
                     "A scan of a large library",
                     [
                         notes, "kept on disk: \(kept) photos", "went on for \(duration.formatted()) to the end",
-                        "looked at \(looks) photos in that time", "most memory: \(peakMemory()) MB",
+                        "looked at \(looks) photos in that time", "most memory: \(peakMemory()) MB, \(warned())",
                     ]),
                 named: "scan.txt")
             try FileManager.default.removeItem(at: Self.folder)
@@ -84,6 +87,10 @@ extension OnADevice {
         /// that nothing is under. The scan does all of its work and finds no group.
         private func makeEngine() async throws -> (ReviewEngine, CountingAnalyzer) {
             await MainActor.run { UIApplication.shared.isIdleTimerDisabled = true }
+            // It stays for as long as the app runs, which is one test.
+            _ = NotificationCenter.default.addObserver(
+                forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil
+            ) { _ in Self.warnings.withLock { $0 += 1 } }
             let folder = try DataFolder(in: Self.folder), analyzer = CountingAnalyzer()
             var gates = Gates()
             gates.levels = [.standard: 0]
@@ -96,6 +103,8 @@ extension OnADevice {
                     workspace: .temporaryDirectory.appending(component: UUID().uuidString)))
             return (engine, analyzer)
         }
+
+        private func warned() -> String { "memory warnings: \(Self.warnings.withLock { $0 })" }
 
         /// The number iOS goes by when it ends an app that takes too much.
         private func peakMemory() -> Int64 {

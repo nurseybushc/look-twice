@@ -3,7 +3,8 @@
 A person runs these before a gate opens, on an iPhone or iPad that is used for nothing else. The tests add copies to its
 library, and some of them delete from it. They refuse a Mac, and any library with an item in it that is no fixture.
 
-Go through the list once on each version of iOS the app supports. Commit first, because a gate names the commit.
+Go through the list on an iPhone, once on each version of iOS the app supports. On an iPad do the first launches, the
+deletes and the look at access once more. Commit first, because a gate names the commit.
 
 ## 1. Prepare the device
 
@@ -17,12 +18,12 @@ Make the fixtures on your Mac:
 
 ```sh
 swift Tests/Fixtures/MakeFixtures.swift SampleLibrary .build/fixtures
-swift Tests/Fixtures/MakeFixtures.swift SampleLibrary .build/many 20000
+swift Tests/Fixtures/MakeFixtures.swift SampleLibrary .build/many 50000
 ```
 
 Send the first folder to Photos on the device with AirDrop, all but the files of the two Live Photos, `fixture-ferry-1`
 and `fixture-fireworks-1`: they would arrive as a photo and a video each. The second folder makes the library a large
-one. Leave it until everything else is done, and then upload it at iCloud.com.
+one, and takes almost 3 GB. Leave it until everything else is done, and then upload it at iCloud.com.
 
 The rest no program can make. Each round of deletes takes one of a kind away, so have a few of everything.
 
@@ -83,6 +84,10 @@ The next ones ask iOS for deletes. Open the gate for real deletes first, as `Gat
 
 ## 4. Look for yourself
 
+- [ ] With full, limited, declined and restricted access every screen opens, and none is blank. For restricted access
+      delete the app. Then open Screen Time in Settings, go to Content & Privacy Restrictions, and set Photos to Don't
+      Allow Changes.
+
 After the deletes, with the reports beside you:
 
 - [ ] What a report calls gone is gone from Photos, and nothing else is. No half of a pair and no video of a Live Photo
@@ -97,19 +102,58 @@ scheme, and leave that change out of your commit.
 - [ ] A 1080p copy of a square, a 4:3 and a cropped video comes out, or the app says why not.
 - [ ] Go to the Home Screen, lock the device and turn on Low Power Mode during an export. The job waits and starts
       again, and is not listed as failed.
-- [ ] Turn on airplane mode. A Live Photo and a video that are only in iCloud say that they cannot be loaded.
+- [ ] Beside its copy, a Live Photo plays with its motion and its sound, also one that is only in iCloud.
+- [ ] Turn on airplane mode. A Live Photo and a video that are only in iCloud say that they cannot be loaded, and you
+      can still queue the original.
 - [ ] No photo is marked as edited that you never edited. Try Portrait, Night mode and a photographic style.
 - [ ] A hidden photo and one in a shared album never appear.
 - [ ] With limited access, add a photo to the selection and take one out, with the app open and with it closed. The app
       follows. Then swap the whole selection while it is closed. It must not say that this is another library.
 
-## 5. Where the results go
+## 5. The common tasks
+
+Do each of these with each of the settings, on an iPhone. The sample photos will do. To switch every part on for them,
+put `SAMPLE_GATES` into the scheme, with the words it has in `Tests/UITests/AppTestCase.swift`. With VoiceOver turn on
+Screen Curtain, and with Voice Control keep your hands off the device.
+
+| Task | VoiceOver | Voice Control | Text at 200% or more | Reduce Motion |
+| --- | :---: | :---: | :---: | :---: |
+| Choose an access level | | | | |
+| Review a group and change its keeper | | | | |
+| Compare two photos | | | | |
+| Queue an item from a list | | | | |
+| Make a smaller copy and compare it | | | | |
+| Go through a month | | | | |
+| Confirm a batch | | | | |
+| Read the result | | | | |
+
+## 6. On a Mac
+
+The tests refuse a Mac, because the library on it is as a rule somebody's own. So all of this is done by hand, in a user
+account made for it and never in your own.
+
+- [ ] Make a new user on an Apple silicon Mac and sign it in to the account for tests. Open Photos once and make sure
+      that its library holds nothing but fixtures.
+- [ ] As that user, run the scheme LookTwice in Xcode on My Mac (Designed for iPad).
+- [ ] Start with each answer to the question for access. `tccutil reset Photos io.github.nurseybushc.LookTwice` makes
+      the Mac ask again. Every screen opens each time.
+- [ ] Do the common tasks with the keyboard alone, and again with the pointer alone. `App/Parts/Keys.swift` lists the
+      keys.
+- [ ] Make the window as narrow as it gets, and as wide. A narrow one has the tabs of an iPhone, a wide one the sidebar
+      of an iPad, and nothing is cut off.
+- [ ] Delete one of each kind, once with iCloud Photos on and once with it off: a screenshot, a Live Photo, an edited
+      photo, a RAW photo, a RAW and JPEG pair, and some photos of a burst. RAW and burst photos can be queued once the
+      gates for them are open. Each delete removes what its badge says and nothing else.
+- [ ] Once the gate for copies is open, make one of a video and one of a Live Photo, and look at both as in section 4.
+
+## 7. Where the results go
 
 | Gate | Needs |
 | --- | --- |
 | `copy-jobs` | Kills, reading, sizes and copies, the edited original among the changes, and the looks at copies |
 | `raw-ios-…` | `aRAWPhoto` and `aRAWAndJPEGPair` in both rounds, on that version |
 | `burst-ios-…` | `somePhotosOfABurst` in both rounds, on that version, and the look at the rest of the burst |
+| `mac-availability` | All of section 6 |
 | None | Everything else. When something fails, open an issue and stop: real deletes stay closed until it is settled |
 
 RAW and burst photos stay locked in the app until their gates open. The test can delete them all the same, because it
