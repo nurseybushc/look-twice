@@ -7,55 +7,110 @@ struct ItemScreen: View {
     let source: DecisionSource
 
     @Environment(Session.self) private var session
-    @State private var original = Original()
-    @State private var zoom = Zoom()
-    @State private var height = 0.0
 
     var body: some View {
         if let row = session.index.rows[item] {
-            ScrollView {
-                VStack(spacing: 16) {
-                    ItemViewer(row: row, original: original, zoom: $zoom)
-                        .frame(height: height * 0.55)
-                    Group {
-                        OriginalButtons(row: row, original: original)
-                        ItemMarks(row: row)
-                        ItemFacts(row: row)
-                        MakeCopyButton(row: row).buttonStyle(.roomy)
-                    }
-                    .padding(.horizontal)
-                }
-                .padding(.bottom)
-            }
-            .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
-            .navigationTitle(Text(row.typeName))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem { ZoomButtons(zoom: $zoom) } }
-            .actionBar { DecisionButton(row: row, source: source, hasKeys: true) }
-            .onDisappear { original.close() }
+            ItemPage(row: row, source: source)
         } else {
-            ContentUnavailableView("This can’t be found in your library any more.", systemImage: "photo.badge.exclamationmark")
+            Missing(title: "This can’t be found in your library any more.")
         }
     }
 }
 
-/// What the index knows about an item, in words.
-struct ItemFacts: View {
-    let row: AssetRow
-    @Environment(Session.self) private var session
+/// What a screen shows once the thing it was about is out of view.
+struct Missing: View {
+    let title: LocalizedStringResource
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
-        VStack(spacing: 10) {
-            fact("Date", row.dateText)
-            fact("Size", "\(String(localized: row.size.text)) (\(String(localized: row.size.mark)))")
-            if row.media == .video { fact("Length", row.durationText) }
-            fact("Pixels", "\(row.pixelWidth.formatted(.number.grouping(.never))) × \(row.pixelHeight.formatted(.number.grouping(.never)))")
-            if let lock = session.locks(on: row).line { Text(lock).font(.footnote).frame(maxWidth: .infinity, alignment: .leading) }
+        ContentUnavailableView {
+            Label { Text(title) } icon: { Image(systemName: "photo.badge.exclamationmark") }
+        } actions: {
+            Button("Go back") { navigator.back() }.buttonStyle(.roomy).controlSize(.large)
         }
-        .frame(maxWidth: 560)
+        // It can take the place of a screen while the user is on it.
+        .onAppear { AccessibilityNotification.ScreenChanged().post() }
+    }
+}
+
+private struct ItemPage: View {
+    let row: AssetRow
+    let source: DecisionSource
+
+    @Environment(Session.self) private var session
+    @Environment(\.verticalSizeClass) private var height
+    @State private var original = Original()
+    @State private var zoom = Zoom()
+    @State private var space = CGSize.zero
+
+    var body: some View {
+        Group {
+            if height == .compact {
+                HStack(spacing: 0) {
+                    viewer
+                    ScrollView { details.padding(.vertical) }
+                }
+            } else {
+                ScrollView {
+                    VStack(spacing: 16) {
+                        viewer.frame(height: viewerHeight)
+                        details
+                    }
+                    .padding(.bottom)
+                }
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { space = $0 }
+            }
+        }
+        .navigationTitle(Text(row.typeName))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { if !original.isPlaying { ToolbarItem { ZoomButtons(zoom: $zoom) } } }
+        .actionBar { buttons }
+        // What was read is of the item as it was before.
+        .onChange(of: row.state.contentChangedAt) { original.close() }
+        .onDisappear { original.close() }
     }
 
-    private func fact(_ name: LocalizedStringResource, _ value: String) -> some View {
-        LabeledContent { Text(value).multilineTextAlignment(.trailing) } label: { Text(name) }
+    /// Room for the whole picture, and some of the facts still in sight.
+    private var viewerHeight: Double {
+        min(space.height * 0.6, max(space.height * 0.35, space.width / row.ratio))
+    }
+
+    private var viewer: some View { ItemViewer(row: row, original: original, zoom: $zoom) }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            OriginalButtons(row: row, original: original)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            ItemStanding(row: row)
+            ItemFacts(row: row)
+            ItemRelations(row: row, source: source)
+            MakeCopyButton(row: row).buttonStyle(.roomy)
+        }
+        .frame(maxWidth: 560)
+        .padding(.horizontal)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        let isStale = session.queue.decisions[row.id]?.stale != nil
+        DecisionButton(row: row, source: source, hasKeys: true)
+        // The way to let go of a decision that no longer stands.
+        if isStale {
+            Button("Keep", systemImage: "arrow.uturn.backward") { Task { await session.keep(row.id) } }
+                .keyboardShortcut(.keep)
+        }
+        if !isStale, !session.isQueued(row.id), !session.locks(on: row).isEmpty {
+            Label("Locked", systemImage: "lock.fill").foregroundStyle(.secondary).frame(minHeight: 44)
+        }
+    }
+}
+
+extension Original {
+    /// A film or a Live Photo is on screen, which no zoom reaches.
+    var isPlaying: Bool {
+        switch state {
+        case .film, .livePhoto: true
+        default: false
+        }
     }
 }
