@@ -1,0 +1,218 @@
+import Foundation
+import LookTwiceCore
+import LookTwiceFake
+import Testing
+
+@testable import LookTwice
+
+/// When the first screen comes up, and what it may say by then. One after the other, because most of them hold up a
+/// thread, and a build machine has three. So every test that holds back a library is in here.
+@Suite(.serialized, .timeLimit(.minutes(5))) struct FirstScreenTests {
+    private let months = URL(string: "looktwice://months")!
+
+    // MARK: The first launch
+
+    @Test(arguments: [PhotosAccess.limited, .full])
+    func itIsThereWhileTheLibraryIsRead(access: PhotosAccess) async throws {
+        let photos = try await OwnPhotos(access)
+        let library = HeldLibrary(photos.library)
+        defer { library.letGo() }
+        let model = photos.app(through: library)
+        try await inTime { await model.start() }
+        #expect(model.phase == .ready)
+        let session = try #require(model.session)
+        #expect(!session.isSample)
+        #expect(session.index.rows.isEmpty)
+        // And not that there is nothing in it.
+        #expect(session.isReading)
+        #expect(session.isGathering)
+
+        library.letGo()
+        try await until { !session.isGathering }
+        #expect(session.index.rows.count == photos.library.entries.count)
+        #expect(session.overview.report.library.count == photos.library.entries.count)
+    }
+
+    @Test(arguments: [PhotosAccess.notAsked, .declined, .restricted])
+    func theSamplePhotosAreAllThereAtOnce(access: PhotosAccess) async throws {
+        let model = AppModel(own: .inMemory(access), container: nil)
+        await model.start()
+        let session = try #require(model.session)
+        #expect(session.isSample)
+        #expect(!session.isGathering)
+        #expect(session.overview.report.library.count > 0)
+        #expect(session.overview.report.library.count == session.index.rows.count)
+    }
+
+    @Test func anEmptyLibraryIsSaidToBeEmptyOnceItWasRead() async throws {
+        let photos = try await OwnPhotos()
+        photos.library.remove(Set(photos.library.entries.keys))
+        let model = photos.app()
+        await model.start()
+        let session = try #require(model.session)
+        try await until { !session.isGathering }
+        #expect(session.index.rows.isEmpty)
+    }
+
+    // MARK: Later launches
+
+    /// Only what has changed since is read, so nobody is told to wait, and no number starts at zero.
+    @Test func afterTheFirstTimeItHasItsNumbersAtOnce() async throws {
+        let photos = try await OwnPhotos()
+        try await photos.readBefore()
+        let library = HeldLibrary(photos.library)
+        defer { library.letGo() }
+        let session = try await photos.session(through: library)
+        try await inTime { await session.start() }
+        #expect(!session.isReading)
+        #expect(!session.isGathering)
+        #expect(session.overview.report.library.count == photos.library.entries.count)
+        #expect(library.rounds == 0)
+    }
+
+    /// Photos has no history for the app at limited access, and one that ends at some time at full access. Then
+    /// everything is read again, and what is known from the last time is shown meanwhile.
+    @Test(arguments: [PhotosAccess.limited, .full])
+    func whatIsKnownIsShownWhileEverythingIsReadAgain(access: PhotosAccess) async throws {
+        let photos = try await OwnPhotos(access)
+        try await photos.readBefore()
+        photos.library.loseHistory()
+        photos.library.remove(["bench"])
+        let library = HeldLibrary(photos.library)
+        defer { library.letGo() }
+        let session = try await photos.session(through: library)
+        try await inTime { await session.start() }
+        let known = photos.library.entries.count + 1
+        #expect(session.index.rows.count == known)
+        #expect(session.overview.report.library.count == known)
+        // It is the same at every launch, so it is said from the start.
+        if access == .limited { #expect(session.isReading) }
+
+        library.letGo()
+        try await until { !session.isReading && !session.isStarting }
+        #expect(session.index.rows["bench"] == nil)
+        #expect(session.index.rows.count == known - 1)
+        #expect(library.rounds == 1)
+    }
+
+    /// The app was closed in the middle of its first read.
+    @Test func partOfALibraryIsNotTakenForTheWholeOfIt() async throws {
+        let photos = try await OwnPhotos()
+        try await photos.readBefore()
+        let some = try photos.store.rows().prefix(5)
+        try photos.store.erase()
+        try photos.store.save(rows: Array(some))
+        let library = HeldLibrary(photos.library)
+        defer { library.letGo() }
+        let session = try await photos.session(through: library)
+        try await inTime { await session.start() }
+        #expect(session.index.rows.count == 5)
+        #expect(session.isReading)
+
+        library.letGo()
+        try await until { !session.isGathering }
+        #expect(session.index.rows.count == photos.library.entries.count)
+    }
+
+    /// The app was killed while iOS asked, and by now the user lets it see less than before.
+    @Test func whatWasLeftUnfinishedIsSettledBeforeIt() async throws {
+        let photos = try await OwnPhotos()
+        photos.library.onPrompt { _ in .noAnswer(removing: false) }
+        let killed = try await photos.session()
+        await killed.start()
+        await killed.engine.finishWork()
+        await killed.delete("bench", from: .months)
+        guard case .opened(let list, _) = await killed.engine.openReview(of: ["bench"]) else {
+            Issue.record("The review did not open.")
+            return
+        }
+        Task { _ = await killed.engine.queue.confirm(list.id) }
+        try await until { killed.engine.queue.updates.value.unresolved != nil }
+        photos.library.holdNotices()
+        photos.library.setSelected(false, "cabin")
+        photos.library.setAccess(.limited)
+
+        let library = HeldLibrary(photos.library)
+        defer { library.letGo() }
+        let session = try await photos.session(through: library)
+        #expect(session.engine.queue.updates.value.unresolved != nil)
+        try await inTime { await session.start() }
+        #expect(session.queue.unresolved == nil)
+        #expect(!session.status.app.notices.isEmpty)
+        #expect(session.index.rows["cabin"] == nil)
+        #expect(session.index.rows["bench"] != nil)
+    }
+
+    // MARK: What can happen meanwhile
+
+    /// It is stored then. But no photo is compared for a library that nobody shows any more.
+    @Test func stoppingWaitsForTheReadAndForNothingElse() async throws {
+        var photos = try await OwnPhotos()
+        photos.analyzer = EndlessAnalyzer()
+        photos.gates.levels = [.standard: 1]
+        let library = HeldLibrary(photos.library)
+        defer { library.letGo() }
+        let session = try await photos.session(through: library)
+        try await inTime { await session.start() }
+        let stop = Task { await session.stop() }
+        try await Task.sleep(for: .milliseconds(100))
+        library.letGo()
+        try await inTime { await stop.value }
+        #expect(try photos.store.rows().count == photos.library.entries.count)
+        #expect(!session.engine.status.value.isAnalyzing)
+    }
+
+    /// iOS brings the app to the foreground at launch as well.
+    @Test func theLibraryIsReadOnce() async throws {
+        let photos = try await OwnPhotos(.limited)
+        let library = HeldLibrary(photos.library)
+        defer { library.letGo() }
+        let model = photos.app(through: library)
+        try await inTime { await model.start() }
+        try await inTime { await model.enterForeground() }
+        library.letGo()
+        try await until { model.library?.isStarting == false }
+        #expect(library.rounds == 1)
+        // From here on it is looked at each time.
+        await model.enterForeground()
+        #expect(library.rounds == 2)
+    }
+
+    @Test(arguments: PhotosAccess.allCases)
+    func aLinkThatStartsTheAppOpensItsScreenMeanwhile(access: PhotosAccess) async throws {
+        let photos = try await OwnPhotos(access)
+        let library = HeldLibrary(photos.library)
+        defer { library.letGo() }
+        let model = photos.app(through: library)
+        // iOS hands over the link while the app opens its library.
+        let start = Task { await model.start() }
+        try await inTime { await model.open(months) }
+        #expect(model.phase == .ready)
+        #expect(model.navigator.place == .months)
+        // The launch screen has seen access go from not known to what it is.
+        await model.accessChanged()
+        #expect(model.navigator.place == .months)
+
+        library.letGo()
+        await start.value
+        try await until { model.library?.isStarting == false }
+        await model.accessChanged()
+        #expect(model.navigator.place == .months)
+        #expect(model.session?.isSample == (access.reach == 0))
+    }
+
+    /// The user can go on at once, also with what the library is still read for.
+    @Test func anItemCanBeQueuedMeanwhile() async throws {
+        let photos = try await OwnPhotos(.limited)
+        try await photos.readBefore()
+        let library = HeldLibrary(photos.library)
+        defer { library.letGo() }
+        let session = try await photos.session(through: library)
+        try await inTime { await session.start() }
+        try await inTime { await session.delete("bench", from: .months) }
+        #expect(session.engine.queue.updates.value.decisions["bench"] != nil)
+        library.letGo()
+        try await until { !session.isStarting }
+        #expect(session.engine.queue.updates.value.decisions["bench"] != nil)
+    }
+}

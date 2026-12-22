@@ -13,14 +13,14 @@ struct HomeScreen: View {
         List {
             NoticeSection()
             LibraryBanner()
-            if session.isReading {
+            if session.isGathering {
                 Section { ReadingRow() }
             } else if session.index.rows.isEmpty {
                 EmptyLibrary()
             }
             // The lists can be used while the rest is still being read.
             if !session.index.rows.isEmpty {
-                if !session.isReading { Section { ScanRow() } }
+                if !session.isGathering { Section { ScanRow() } }
                 ReviewSection()
                 StorageSection()
             }
@@ -38,7 +38,10 @@ struct HomeScreen: View {
         }
         // Here and not in the rows, so that each is said once, also while the row is scrolled out of view.
         .onChange(of: session.overview.report.coverage.waiting > 0) { _, isWaiting in
-            if !isWaiting { announce("Photos compared") }
+            // Nothing waits either while everything is read again.
+            if !isWaiting, !session.isGathering, !session.engine.gates.offeredLevels.isEmpty {
+                announce("Photos compared")
+            }
         }
         .onChange(of: model.library?.status.app.notices.map(\.id)) { old, new in
             guard let known = new?.first(where: { old?.contains($0) != true }) else { return }

@@ -44,6 +44,9 @@ final class Session {
     @ObservationIgnored private var monthRuns: [MonthReview.Month.ID: MonthRun] = [:]
 
     private var reading: [Task<Void, Never>] = []
+    /// What of the engine's start is still to come, once the first screen is up.
+    private var starting: Task<Void, Never>?
+    private(set) var isStarting = false
     private var refreshing: Task<Void, Never>?
     private var isOutOfDate = false
 
@@ -53,7 +56,8 @@ final class Session {
         pictures = Pictures(media)
     }
 
-    /// Settles what was left unfinished, then keeps this session up to date until `stop`.
+    /// Settles what was left unfinished, then keeps this session up to date until `stop`. It returns once a screen
+    /// may show the library. The user's own can take a while to read, and that goes on while the screen is up.
     func start() async {
         reading = [
             follow(engine.queue.updates) { $0.queue = $1 },
@@ -62,19 +66,34 @@ final class Session {
             // Every batch of a scan publishes the whole index, which is more often than a screen can use.
             follow(engine.index.state, atMostEvery: .milliseconds(300)) { $0.index = $1 },
         ]
-        await engine.start()
-        // The readers can still be a moment behind, and the first screen goes by what is here now.
-        queue = engine.queue.updates.value
-        index = engine.index.state.value
-        status = engine.status.value
+        isStarting = true
+        starting = Task {
+            await engine.start()
+            catchUp()
+            index = engine.index.state.value
+            isStarting = false
+        }
+        if isSample {
+            // So few that they are read before anybody sees it.
+            await starting?.value
+        } else {
+            for await now in engine.status.values() where now.isReady { break }
+            catchUp()
+            index = engine.index.state.value
+        }
+        await workOut()
     }
 
     func stop() async {
-        for task in reading { task.cancel() }
-        refreshing?.cancel()
+        // Once the library is read, the engine starts to compare the photos. So it is stopped after that.
+        await starting?.value
         copyRunner.stop()
         samplePrompt?.answer(.dontAllow)
         await engine.stop()
+        await engine.finishWork()
+        // The readers go last, when nothing is on its way to them any more.
+        for task in reading { task.cancel() }
+        refreshing?.cancel()
     }
 
     private func follow<Value: Sendable>(
@@ -104,17 +123,19 @@ final class Session {
         refreshing = Task { [weak self] in
             while let self, isOutOfDate, !Task.isCancelled {
                 isOutOfDate = false
-                let time = await ContinuousClock().measure {
-                    // A library that is read again keeps the rows it has, so it is whole once none is missing.
-                    let isWhole = !isReading || index.reading.map { index.rows.count >= $0.total } ?? false
-                    overview = await Overview.of(index, queue, status, engine.copies.records, gates: engine.gates)
-                    hasWholeLibrary = isWhole
-                }
+                let time = await ContinuousClock().measure { await workOut() }
                 // A large library takes longer, and a scan changes it all the time.
                 try? await Task.sleep(for: max(.milliseconds(200), time * 3))
             }
             self?.refreshing = nil
         }
+    }
+
+    private func workOut() async {
+        // A library that is read again keeps the rows it has, so it is whole once none is missing.
+        let isWhole = !isReading || index.reading.map { index.rows.count >= $0.total } ?? false
+        overview = await Overview.of(index, queue, status, engine.copies.records, gates: engine.gates)
+        hasWholeLibrary = isWhole
     }
 
     func readFiles(inRAW row: AssetRow) async {
@@ -124,15 +145,21 @@ final class Session {
 
     // MARK: How much is known
 
-    /// The library is being read from the start, so numbers and lists still grow. The token is stored once the
-    /// whole index is, so without one a library with no items is not an empty one yet. The index can also come in here
-    /// a moment after the token does.
+    /// The library is being read from the start, so numbers and lists still grow.
     var isReading: Bool {
-        !status.isReady || index.reading != nil
-            || (index.rows.isEmpty && (status.app.historyToken == nil || !engine.index.state.value.rows.isEmpty))
+        if !status.isReady || index.reading != nil { return true }
+        // The token is stored once the whole index is, so without one a library with no items is not an empty one yet.
+        // The index can also come in here a moment after the token does.
+        let hasToken = status.app.historyToken != nil
+        if index.rows.isEmpty { return isStarting || !hasToken || !engine.index.state.value.rows.isEmpty }
+        // What is on screen at launch is from the last time. All of it is read again when that read was cut short, and
+        // at limited access every time.
+        return isStarting && (!hasToken || status.access == .limited)
     }
     /// Nothing can be said about the library yet: it is being read, or what was read is being worked out.
-    var isGathering: Bool { isReading || overview.lists.isEmpty }
+    var isGathering: Bool {
+        isReading || overview.lists.isEmpty || (overview.report.library.count == 0 && !index.rows.isEmpty)
+    }
     /// The lists and months hold every item, also while the library is read again. It changes together with the
     /// overview, so that nobody takes a part for the whole.
     private(set) var hasWholeLibrary = false

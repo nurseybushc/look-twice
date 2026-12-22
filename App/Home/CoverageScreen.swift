@@ -7,7 +7,8 @@ struct CoverageScreen: View {
 
     var body: some View {
         List {
-            Section { ScanProgress() }
+            // Photos are compared once they have all been read.
+            Section { if session.isReading { ReadingRow() } else { ScanProgress() } }
             // With nothing to compare for, no number here would mean anything.
             if !session.engine.gates.offeredLevels.isEmpty { CoverageNumbers() }
         }

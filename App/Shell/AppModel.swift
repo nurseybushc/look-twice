@@ -80,7 +80,8 @@ final class AppModel {
     }
 
     func enterForeground() async {
-        guard phase == .ready else { return }
+        // The launch brings the app to the foreground too, while its library is being read already.
+        guard phase == .ready, library?.isStarting != true else { return }
         await library?.engine.enterForeground()
         try? await openSampleIfNeeded()
     }
