@@ -168,6 +168,9 @@ BAD = {
     "contracts": [
         ("Tests/ContractTests/Contracts.swift", "@Suite struct S10Other {}", 1),
         ("Tests/ContractTests/Contracts.swift", "// Tests S1 to S7 and C1 to C7.", 1),
+        ("Tests/PropertyTests/A.swift", "import Testing\n@Test(.disabled()) func a() {}", 2),
+        ("Tests/PropertyTests/A.swift", "@Test(.enabled(if: isSlow)) func a() {}", 1),
+        ("Tests/ContractTests/A.swift", "@Test func a() throws { try Test.cancel() }", 1),
     ],
     "workflows": [
         (".github/workflows/a.yml", "steps:\n  - uses: actions/checkout@v7", 2),
@@ -224,7 +227,10 @@ FINE = {
         ("Config/Shared.xcconfig", "// DEVELOPMENT_TEAM = <your team ID>\nDEVELOPMENT_TEAM =\nCODE_SIGN_IDENTITY = -"),
         ("App/a.png", b"\x89PNG\xff\xfe"),
     ],
-    "contracts": [("App/A.swift", "")],
+    "contracts": [
+        ("App/A.swift", "Button(title).disabled(isBusy)"),
+        ("Tests/ContractTests/A.swift", "// Never .disabled(\n@Test func a() { #expect(session.isEnabled) }"),
+    ],
     "workflows": [
         (".github/workflows/a.yml",
          "# No secrets and no self-hosted runner.\n  - uses: actions/checkout@%s # v7" % COMMIT),
@@ -299,6 +305,17 @@ public struct SharedCounts {}
             for path, content in examples:
                 with self.subTest(rule, path=path, content=content):
                     self.assertEqual(self.findings(rule, path, content), [])
+
+    def testEveryFixedCaseIsMissed(self):
+        whole = rules.read(rules.CASES)
+        for case in rules.FIXED_CASES:
+            for change in ("", "// "):
+                # Gone, or no longer a test.
+                without = whole.replace("@Test(arguments: [1, 2])\nfunc %s(_: Int) {}\n" % case,
+                                        change and "%s@Test func %s() {}\n" % (change, case))
+                with self.subTest(case, change=change):
+                    self.assertEqual(self.findings("contracts", rules.CASES, without),
+                                     ["%s:1: the fixed case %s has no test" % (rules.CASES, case)])
 
     def testAFileGitIgnoresIsLeftOut(self):
         self.write(".gitignore", "Signing.local.xcconfig")

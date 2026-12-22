@@ -24,6 +24,8 @@ DELETER = "Core/Sources/PhotosDeleteAdapter/"
 # The one file that switches a feature on beside the real library, for a test that ends the app in a copy job.
 TEST_RUN = "App/Shell/TestRun.swift"
 
+CASES = "Tests/PropertyTests/FixedCases.swift"
+
 # Modules that open no connection for the code that uses them, or only through a name in CONNECTS. Look into another
 # one before it joins.
 OFFLINE = set("""
@@ -259,13 +261,32 @@ def secrets():
             yield at(path, line, "signing belongs in Config/Signing.local.xcconfig, which git ignores")
 
 
+# The cases that the reviews of the two contracts came up with, in the order of CLAUDE.md. One of them takes two tests.
+FIXED_CASES = """
+    aPairQueuedOneHalfAfterTheOther theRankingHasNoLoop aHundredLookAlikes aPhotoIsAddedAtTheStartOfTheSeries
+    accessCutDuringAnAttempt aKillRightAfterACopyIsSaved everyIdentifierChanged accessRevokedAndRestoredWithAPair
+    theKeeperIsQueuedAfterTheOthers theCopyIsTrimmedBeforeTheRecoveryCheck aPhotoIsHiddenDuringAnAttempt
+    aCaptureDateMovesAPhotoToAnotherRun aFailedStillCopyIsNotGroupedWithItsLivePhoto
+    aGroupDecisionAgainstACopyOfThePhoto theOriginalIsEditedAfterItsCopyPassed theKeeperIsEditedBeforeConfirm
+    aKeeperIsRemovedAfterItsBatchIsConfirmed theCopyIsEditedBeforeConfirm theOriginalIsEditedWhileItsCopyJobRuns
+""".split()
+
+
 def contracts():
-    """Every rule of both contracts has a suite of tests that carries its name, such as S4KeeperStays."""
+    """Every rule of both contracts has a suite of tests that carries its name, such as S4KeeperStays. Every fixed case
+    has its test, and none of these tests can be left out of a run."""
     tests = "\n".join(read(path) for path in swift_files() if path.startswith("Tests/"))
     named = set(re.findall(r"(?:\b(?:struct|class|enum|actor)\s+|@Suite\(\s*\")([SC]\d+)", tests))
     for rule in [contract + str(number) for contract in "SC" for number in range(1, 8)]:
         if rule not in named:
             yield at("Tests/ContractTests", 1, "no suite is named for rule %s" % rule)
+    run = {name for path, _, name in in_code(r"@Test\b[^{]*?\bfunc\s+(\w+)") if path == CASES}
+    for case in FIXED_CASES:
+        if case not in run:
+            yield at(CASES, 1, "the fixed case %s has no test" % case)
+    for path, line, way_out in in_code(r"\.(disabled|enabled)\s*\(|\bTest\.(cancel)\b"):
+        if path.startswith(("Tests/ContractTests/", "Tests/PropertyTests/")):
+            yield at(path, line, "a test of a contract always runs, so “%s” has no place in it" % way_out)
 
 
 def workflows():

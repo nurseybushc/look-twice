@@ -48,6 +48,28 @@ import Testing
         #expect(engine.decided == ["b": .stale(.regrouped), "c": .stale(.regrouped), "d": .waiting])
     }
 
+    /// Keep all is about these photos and no others.
+    @Test func aGroupKeptWholeIsListedAgainWhenAPhotoJoinsOrLeaves() async throws {
+        add("a", "b", "c")
+        let engine = try await bench.launch()
+        try await engine.queue.makeKeeper("b", in: #require(engine.group(of: "a")).id)
+        try await engine.queue.keepAll(in: #require(engine.group(of: "a")).id)
+        #expect(engine.group(of: "a")?.isReviewed == true)
+
+        add("d", at: 3)
+        show("d", look: 0, score: 0)
+        await engine.deliver(bench.library)
+        #expect(engine.group(of: "a")?.members == ["a", "b", "c", "d"])
+        #expect(engine.group(of: "a")?.isReviewed == false && engine.group(of: "a")?.keeper == "a")
+
+        try await engine.queue.keepAll(in: #require(engine.group(of: "a")).id)
+        #expect(engine.group(of: "a")?.isReviewed == true)
+        bench.library.remove(["d"])
+        await engine.deliver(bench.library)
+        #expect(engine.group(of: "a")?.members == ["a", "b", "c"])
+        #expect(engine.group(of: "a")?.isReviewed == false)
+    }
+
     /// The keeper leaves for another run. Both runs are grouped again, and only what was decided against it
     /// needs another look.
     @Test func aDateThatMovesAPhotoRegroupsBothRuns() async throws {

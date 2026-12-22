@@ -11,6 +11,7 @@ REPOSITORY = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__f
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(REPOSITORY, "Gates"))
 import gates  # noqa: E402
+import rules  # noqa: E402
 
 PROJECT = "LookTwice.xcodeproj/project.pbxproj"
 
@@ -27,6 +28,7 @@ def make(root):
     suites = ["S%dSuite" % rule for rule in range(1, 8)] + ["C%dSuite" % rule for rule in range(1, 7)]
     write(root, "Tests/ContractTests/Contracts.swift",
           "\n".join("@Suite struct %s {}" % suite for suite in suites) + '\n@Suite("C7: names") struct Names {}\n')
+    write(root, rules.CASES, "".join("@Test(arguments: [1, 2])\nfunc %s(_: Int) {}\n" % case for case in rules.FIXED_CASES))
 
 
 def write(root, path, content):
