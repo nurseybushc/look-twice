@@ -120,7 +120,7 @@ final class Session {
         counts?.follow(status)
         isOutOfDate = true
         // `start` works out the first one. Two at the same time could end with the older one on screen.
-        guard refreshing == nil, !reading.isEmpty else { return }
+        guard refreshing == nil, !isStarting || !reading.isEmpty else { return }
         refreshing = Task { [weak self] in
             while let self, isOutOfDate, !Task.isCancelled {
                 isOutOfDate = false
