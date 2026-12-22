@@ -50,8 +50,8 @@ class PhotosTestCase: XCTestCase {
         return contents
     }
 
-    /// The app asks this in its welcome, which these tests leave out. Then it asks once, as soon as it is open, and that
-    /// can be before the library is read. Until there is an answer nothing else can be tapped.
+    /// The app asks this in its welcome, which these tests leave out. Then it asks once, as soon as it is open, and
+    /// that can be before the library is read. Until there is an answer nothing else can be tapped.
     private func answerAboutSharedLibrary(file: StaticString, line: UInt) {
         let isEither = NSCompoundPredicate(
             orPredicateWithSubpredicates: [.label(startsWith: "Months, "), NSPredicate(format: "label == 'No'")])
