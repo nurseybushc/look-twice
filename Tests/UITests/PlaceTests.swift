@@ -7,12 +7,12 @@ final class PlaceTests: AppTestCase {
         go(to: .similar)
         tap("Photo", within: 20)
         find("Make keeper")
-        go(to: .months)
+        choose(.months)
         tap("July")
         find("Undo")
-        comeBack(to: .similar)
+        choose(.similar)
         find("Make keeper")
-        comeBack(to: .months)
+        choose(.months)
         find("Undo")
     }
 
@@ -23,14 +23,15 @@ final class PlaceTests: AppTestCase {
         open()
         go(to: .livePhotos)
         tap("Delete")
+        find("Keep")
         go(to: .screenshots)
         tap("Screenshot")
         find(notYetRead)
-        go(to: .queue)
+        choose(.queue)
         tap("Live Photo")
         tap("Full quality")
         waitUntilGone(notYetRead)
-        comeBack(to: .screenshots)
+        choose(.screenshots)
         find("Screenshot")
         find(notYetRead)
     }
@@ -43,13 +44,13 @@ final class PlaceTests: AppTestCase {
         tap("Queue the others")
         tap("Delete")
         find("message")
-        comeBack(to: .queue)
+        choose(.queue)
         find("message")
         waitUntilGone("message", within: 30)
     }
 
     /// Chooses a place and stays on whatever is open there.
-    private func comeBack(to place: Place) {
+    private func choose(_ place: Place) {
         let tabs = app.tabBars.firstMatch
         if tabs.exists {
             // A place without a tab stays open in the one of Home.
