@@ -421,7 +421,9 @@ public actor CopyMaker {
         let named = CopyPairs(namedIn: sameDate + known.values + [seen]).originals(of: copyID)
         let originals = library.items(unchecked.map { [$0.original] } ?? named)
         guard let (originalID, before) = originals.first else { throw .noOriginal }
-        if let refusal = CheckAgainRefusal(name, originals: originals.values.map(ItemState.init)) { throw refusal }
+        if let refusal = CheckAgainRefusal(name, seen.traits, originals: originals.values.map(ItemState.init)) {
+            throw refusal
+        }
 
         let isOwnSize = (seen.pixelWidth, seen.pixelHeight) == (before.pixelWidth, before.pixelHeight)
         let kind: CopyKind = seen.media == .photo ? .still : isOwnSize ? .videoOwnSize : .video1080
@@ -533,6 +535,8 @@ public enum CheckAgainRefusal: Error, Hashable, Sendable {
     case unavailable
     /// Nothing in view has the file its name gives.
     case noOriginal
+    /// It only carries the name of a copy. This app makes videos and stills.
+    case livePhoto
     /// Its name fits more than one item.
     case ambiguous
     case madeFromEdited
@@ -544,8 +548,10 @@ public enum CheckAgainRefusal: Error, Hashable, Sendable {
     case journalFailed
 
     /// Why a copy with this name cannot be compared with the items it may have been made from. nil when it can.
-    init?(_ name: String, originals: [ItemState]) {
-        if originals.count > 1 {
+    init?(_ name: String, _ traits: LibraryItem.Traits, originals: [ItemState]) {
+        if traits.contains(.live) {
+            self = .livePhoto
+        } else if originals.count > 1 {
             self = .ambiguous
         } else if CopyName(name)?.madeFromEdited != false {
             self = .madeFromEdited

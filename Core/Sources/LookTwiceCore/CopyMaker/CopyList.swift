@@ -43,7 +43,7 @@ extension CopyListEntry {
             } else if let copy {
                 status = .pair(record.standing(original: original.state, copy: copy.state))
                 if status == .pair(.notChecked), let name = record.file?.name {
-                    refusal = CheckAgainRefusal(name, originals: [original.state])
+                    refusal = CheckAgainRefusal(name, copy.traits, originals: [original.state])
                 }
             } else if let end = record.end {
                 status = .ended(end)
@@ -63,7 +63,7 @@ extension CopyListEntry {
                 (copy.capturedAt ?? .distantPast, CopyListEntry(
                     id: copy.id.rawValue, status: originals.isEmpty ? .onlyVersion : .pair(.notChecked),
                     originals: originals, copy: copy.id, record: nil,
-                    checkRefusal: originals.isEmpty ? nil : CheckAgainRefusal(name, originals: states))))
+                    checkRefusal: originals.isEmpty ? nil : CheckAgainRefusal(name, copy.traits, originals: states))))
         }
         return entries.sorted { ($1.date, $0.entry.id) < ($0.date, $1.entry.id) }.map(\.entry)
     }

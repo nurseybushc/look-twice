@@ -1331,6 +1331,9 @@
         }
       }
     },
+    "It is a Live Photo, so it is not a copy this app made." : {
+
+    },
     "It is deleted only while this copy stays. So the copy can’t be deleted for as long as the original is in the queue." : {
 
     },

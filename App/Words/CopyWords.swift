@@ -174,6 +174,7 @@ nonisolated extension CheckAgainRefusal {
         case .alreadyChecked: "This copy has been checked already."
         case .unavailable: "This copy can’t be found any more."
         case .noOriginal: "Its original can’t be found."
+        case .livePhoto: "It is a Live Photo, so it is not a copy this app made."
         case .ambiguous: "Its name fits more than one item, so its original is not certain."
         case .madeFromEdited: "It was made from an edited original, and there is nothing to check it against."
         case .originalEdited: "Its original has been edited."

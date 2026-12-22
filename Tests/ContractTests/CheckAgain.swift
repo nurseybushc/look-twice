@@ -141,6 +141,18 @@ import Testing
         #expect(!entry.offersCheckAgain)
     }
 
+    /// The marker is only a part of a name, so an item from elsewhere can carry it. Nothing is said to have changed.
+    @Test func aLivePhotoWithTheNameOfACopyIsNoCopy() async throws {
+        bench.library.add(.live("original"), content: .file)
+        var other = LibraryItem.live("other")
+        other.files[0].name = "looktwice-copy--original.HEIC.heic"
+        bench.library.add(other, content: .file)
+        let (_, maker, _) = try await bench.launchWithCopies()
+        #expect(try listed().checkRefusal == .livePhoto)
+        await #expect(throws: CheckAgainRefusal.livePhoto) { try await maker.checkAgain("other") }
+        #expect(maker.records.isEmpty)
+    }
+
     @Test(arguments: Gap.allCases)
     func theListOffersToCheckAnUntouchedPair(gap: Gap) async throws {
         let (_, maker) = try await launch(.video1080, without: gap)
