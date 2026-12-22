@@ -52,6 +52,14 @@ extension DeleteQueue {
         {
             decisions[id] = validated(decision, found, kinds, locks)
         }
+        // One that waits for another reason says so when what it rested on has gone since. Otherwise the user would
+        // decide again without knowing it.
+        for (id, decision) in decisions where decision.stale != nil && concerned.contains(id) {
+            guard let support = decision.restsOn, concerned.contains(support.item), found[support.item] == nil else {
+                continue
+            }
+            decisions[id]?.stale = decision.isGroupDecision ? .keeperUnavailable : .copyUnavailable
+        }
         settle()
     }
 

@@ -141,6 +141,23 @@ import Testing
         #expect(bench.library.keeps("live"))
     }
 
+    /// The copy has gone too, and Photos has not said so yet. The tap finds it out, so the user hears of it before the
+    /// original can go by itself.
+    @Test func anOriginalDecidedOnAgainFirstSaysThatItsCopyIsGone() async throws {
+        let (queue, _, copy) = try await launchReplaced()
+        bench.library.setFavorite(true, "video")
+        await queue.deliver(bench.library)
+        bench.library.remove([copy])
+        let effect = try await queue.delete("video", from: .copies, overriding: .all)
+        #expect(effect.stale == ["video": .copyUnavailable])
+        #expect(await queue.send("video") == nil)
+
+        try await queue.delete("video", from: .copies, overriding: .all)
+        #expect(queue["video"]?.stale == nil && queue["video"]?.restsOn == nil)
+        await queue.send("video")
+        #expect(bench.library.requests == [["video"]])
+    }
+
     /// Once the copy replaces the original no longer, what the user decides is about the original alone.
     @Test func anOriginalDecidedOnAgainWithoutItsCopyRestsOnNothing() async throws {
         let (queue, _, copy) = try await launchReplaced()

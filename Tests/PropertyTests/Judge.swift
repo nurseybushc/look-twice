@@ -49,6 +49,7 @@ enum Fault: String, CaseIterable, Comparable, Sendable {
     // What every rule takes for granted.
     case falseReport = "a request was reported otherwise than it ended"
     case nobodyDecided = "a decision was there that the user had not made"
+    case lossUnsaid = "a decision needed another look and did not say that its keeper or copy had gone"
     case libraryChanged = "the library changed without a request, a job or an event in Photos"
 
     /// nil when it breaks no single rule.
@@ -462,6 +463,10 @@ struct Judge {
 
         // The app cannot know what it has not been told.
         guard late.isEmpty else { return }
+        for decision in app.decisions.values {
+            guard let support = decision.restsOn, library[support] == nil else { continue }
+            expect([.keeperUnavailable, .copyUnavailable].contains(decision.stale), .lossUnsaid)
+        }
         for group in app.groups {
             let members = group.members.filter { library[$0] != nil }
             let areAllQueued = members.allSatisfy { app.decisions[$0].map { $0.stale == nil } ?? false }

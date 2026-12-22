@@ -101,6 +101,35 @@ import Testing
         #expect(await queue.confirm(list.id).summary?.removed == 1)
     }
 
+    /// A photo waits because it was marked as a favorite, and then the keeper or the copy it was queued against goes as
+    /// well. That is what the user has to hear before deciding again.
+    @Test(arguments: [true, false], Change.outOfView)
+    func whatADecisionRestsOnGoesWhileItWaitsForAnotherReason(restsOnCopy: Bool, change: Change) async throws {
+        let (queue, _, copy) = try await bench.launchWithCopy(of: .live("live"), as: .still)
+        bench.library.add(.photo("keeper", at: 1))
+        if change == .deselected { bench.library.setAccess(.limited) }
+        await queue.deliver(bench.library)
+        await queue.update(groups: [.of("keeper", "live")])
+        if restsOnCopy {
+            try await queue.deleteOriginal(replacedBy: copy)
+        } else {
+            try await queue.queueOthers(in: PhotoGroup.of("keeper", "live").id)
+        }
+        // A notice about the one it does not rest on says nothing about the other.
+        for touched in ["live", restsOnCopy ? "keeper" : copy] {
+            bench.library.setFavorite(true, touched)
+            await queue.deliver(bench.library)
+            #expect(queue["live"]?.stale == .favorited)
+        }
+
+        change.happen(to: restsOnCopy ? copy : "keeper", in: bench.library)
+        await queue.deliver(bench.library)
+        #expect(queue["live"]?.stale == (restsOnCopy ? .copyUnavailable : .keeperUnavailable))
+        // Now the user knows, and decides on the photo by itself.
+        try await queue.delete("live", from: .months, overriding: .all)
+        #expect(queue["live"] != nil && queue["live"]?.stale == nil && queue["live"]?.restsOn == nil)
+    }
+
     // MARK: Photos that are gone
 
     /// The queue says how many decisions it dropped, until the user has seen the number.

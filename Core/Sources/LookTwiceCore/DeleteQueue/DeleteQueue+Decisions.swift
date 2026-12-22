@@ -73,24 +73,29 @@ extension DeleteQueue {
             throw .needsOverride(state.protections)
         }
         var effect = DecisionEffect()
+        let tie = replacedBy.map { ($0, nil) } ?? tie(of: decisions[id], to: item)
         record(
             Decision(
-                item: id, replacedBy: replacedBy ?? tie(of: decisions[id], to: item), state: state, source: source,
-                overridden: state.protections.intersection(overridden), decidedAt: now()),
+                item: id, replacedBy: tie?.copy, state: state, source: source,
+                overridden: state.protections.intersection(overridden), decidedAt: now(), stale: tie?.stale),
             seen.pairs, &effect)
         return effect
     }
 
-    /// An original queued as replaced stays tied to its copy when it is decided on again, while that copy replaces it.
-    /// One that is being read again may still do so, unless that is what the user has just been told about.
-    private func tie(of earlier: Decision?, to original: LibraryItem) -> Support? {
-        guard let earlier, let copy = earlier.replacedBy?.item, let item = read([copy])[copy] else { return nil }
-        switch standing(of: item, toward: original) {
+    /// An original queued as replaced stays tied to its copy when it is decided on again. Only a user who has been told
+    /// that the copy is gone or changed decides on the original alone. One who has not, because the decision waited for
+    /// another reason, is told now.
+    private func tie(of earlier: Decision?, to original: LibraryItem) -> (copy: Support, stale: StaleReason?)? {
+        guard let earlier, let support = earlier.replacedBy else { return nil }
+        let wasTold = earlier.stale == .copyUnavailable || earlier.stale == .copyChanged
+        guard let copy = read([support.item])[support.item] else { return wasTold ? nil : (support, .copyUnavailable) }
+        switch standing(of: copy, toward: original) {
         case .replacement: break
-        case .awaitingDigest where earlier.stale != .copyChanged && earlier.stale != .copyUnavailable: break
+        case .awaitingDigest where !wasTold: break
+        // The final review names a copy that is there and is no tested replacement.
         default: return nil
         }
-        return Support(item: copy, state: ItemState(item))
+        return (Support(item: copy.id, state: ItemState(copy)), nil)
     }
 
     /// Queues every photo of a group except its keeper, against that keeper.
