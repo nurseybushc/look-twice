@@ -5,6 +5,11 @@ struct LaunchView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        // Outside of what it replaces: losing access takes the session on screen away in the same moment.
+        screen.onChange(of: model.access) { Task { await model.accessChanged() } }
+    }
+
+    @ViewBuilder private var screen: some View {
         switch model.phase {
         case .opening:
             ProgressView()
@@ -24,7 +29,6 @@ struct LaunchView: View {
                     // Another library is another set of screens. Nothing of one is left in the other.
                     .id(ObjectIdentifier(session))
                     .fullScreenCover(isPresented: Bindable(model).showsWelcome) { WelcomeScreen() }
-                    .onChange(of: model.access) { Task { await model.accessChanged() } }
             } else {
                 ProgressView()
             }
