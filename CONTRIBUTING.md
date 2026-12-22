@@ -85,7 +85,7 @@ them should change, describe it in an issue.
 The checks guard nothing by themselves. These settings on GitHub do, and only the owner can make them:
 
 - A ruleset for `main`: changes come in by pull request only, nobody can force a push or delete the branch, and these
-  checks have to pass: `rules`, `core`, `app (iphone)`, `app (ipad)`, `photos`, `device` and `protected`. `reference`
+  checks have to pass: `rules`, `core`, the four that begin with `app`, `photos`, `device` and `protected`. `reference`
   joins them once `Reference/` is there. `protected` is always run as it is on `main`, so it starts to work with the
   first merge.
 - Pages, from the branch `main` and the folder `/docs`. That is the support page the App Store asks for.
