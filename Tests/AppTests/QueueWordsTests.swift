@@ -9,6 +9,105 @@ import Testing
 @Suite struct QueueWordsTests {
     private func words(_ line: LocalizedStringResource) -> String { String(localized: line) }
 
+    // MARK: What came of a request
+
+    /// A request for `removed + present + notCheckable` items, and the sentences the result has to show about it.
+    struct Case {
+        var outcome = AttemptSummary.Outcome.removed
+        var removed = 0, present = 0, notCheckable = 0
+        var failure: DeleteFailure?
+        /// How many items of the list are in the queue afterwards.
+        var queued = 0
+        let title: String
+        let lines: [String]
+
+        func result() throws -> BatchResult {
+            // Core makes a summary only from a request, and reads one back only from its journal.
+            let stored = """
+                {"id": "\(UUID().uuidString)", "startedAt": 0, "closedAt": 1, "outcome": "\(outcome.rawValue)", \
+                "removed": \(removed), "present": \(present), "notCheckable": \(notCheckable), "missingSupports": 0}
+                """
+            let summary = try JSONDecoder().decode(AttemptSummary.self, from: Data(stored.utf8))
+            return BatchResult(summary: summary, failure: failure, noun: .photos, queued: queued)
+        }
+    }
+
+    nonisolated private static let unchecked = """
+        %lld items could not be checked. They may be deleted, hidden or out of this app’s reach. Look in Photos, under \
+        Recently Deleted and Hidden.
+        """
+
+    /// A sentence is known by its key, which is the same whatever number is in it.
+    @Test(arguments: [
+        Case(removed: 3, title: "Removed %lld photos", lines: []),
+        Case(
+            removed: 1, present: 2, queued: 2, title: "Removed %lld photos",
+            lines: ["%lld others on the list are still in your library, and in the queue."]),
+        Case(
+            outcome: .refused, present: 3, queued: 3, title: "Nothing was deleted",
+            lines: ["Everything on the list is still in your library, and in the queue."]),
+        // Another keeper or another level took a decision away while Photos was asked.
+        Case(
+            outcome: .refused, present: 3, queued: 2, title: "Nothing was deleted",
+            lines: ["Everything on the list is still in your library."]),
+        Case(
+            removed: 1, present: 2, queued: 1, title: "Removed %lld photos",
+            lines: ["%lld others on the list are still in your library."]),
+        // One was hidden or deleted elsewhere meanwhile. Then the app cannot say that nothing was deleted.
+        Case(
+            outcome: .refused, present: 2, notCheckable: 2, queued: 2, title: "Not everything could be checked",
+            lines: [unchecked, "%lld others on the list are still in your library, and in the queue."]),
+        Case(
+            outcome: .failed, present: 2, failure: .notDeletable(["a", "b"]), queued: 2,
+            title: "This list could not be sent",
+            lines: [
+                "Everything on the list is still in your library, and in the queue.",
+                "The list holds %lld items that this app can’t delete, so nothing was sent.",
+            ]),
+        Case(
+            outcome: .failed, notCheckable: 3, failure: .noAccess, title: "This list could not be sent",
+            lines: [
+                """
+                This app has no access to your photos any more, so nothing was sent. You can allow access again in the \
+                Settings app.
+                """
+            ]),
+        Case(
+            outcome: .failed, present: 3, failure: .error(about: ["a", "b"]), queued: 3,
+            title: "Photos could not do this",
+            lines: [
+                "Everything on the list is still in your library, and in the queue.",
+                "Photos answered with an error about %lld items on the list.",
+            ]),
+        Case(
+            outcome: .failed, present: 3, failure: .error(about: []), queued: 3, title: "Photos could not do this",
+            lines: [
+                "Everything on the list is still in your library, and in the queue.",
+                "Photos answered with an error. It may work when you try again.",
+            ]),
+    ])
+    func aResultSaysWhatBecameOfTheListAndNoMore(_ example: Case) throws {
+        let result = try example.result()
+        #expect(result.title.key == example.title)
+        #expect(result.lines.map(\.key) == example.lines)
+    }
+
+    /// So that the user can go on without them.
+    @Test func theItemsAFailureNamesAreShown() throws {
+        for failure in [DeleteFailure.notDeletable(["a"]), .error(about: ["a"])] {
+            let example = Case(outcome: .failed, present: 2, failure: failure, title: "", lines: [])
+            #expect(try example.result().named == ["a"])
+        }
+    }
+
+    @Test func theTourSaysWhatKindOfSamplesItRemoved() {
+        #expect(words(ItemNoun.photos.samples(1)).hasPrefix("This was a sample photo."))
+        #expect(words(ItemNoun.photos.samples(2)).hasPrefix("These were sample photos."))
+        #expect(words(ItemNoun.videos.samples(1)).hasPrefix("This was a sample video."))
+        #expect(words(ItemNoun.videos.samples(2)).hasPrefix("These were sample videos."))
+        #expect(words(ItemNoun.items.samples(2)).hasPrefix("These were sample items."))
+    }
+
     // MARK: Why an item was held back
 
     /// A reason stays with a decision when its cause is gone again: the favorite mark was taken off, the keeper came

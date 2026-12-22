@@ -34,6 +34,8 @@ extension KeyboardShortcut {
         KeyboardShortcut(KeyEquivalent(Character("\(number % 10)")))
     }
 
+    /// And back in, once all are out.
+    static let leaveAllOut = KeyboardShortcut("l", modifiers: [])
     static let review = KeyboardShortcut(.return)
     /// Not plain Return: nobody should confirm a delete by leaning on a key.
     static let confirm = KeyboardShortcut(.return, modifiers: [.command, .shift])

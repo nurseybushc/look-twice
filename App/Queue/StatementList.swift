@@ -4,10 +4,12 @@ import SwiftUI
 /// Every statement that holds for the list, in full and in order.
 struct StatementList: View {
     let review: FinalReview
+    @Environment(Session.self) private var session
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text("What deleting means").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            if session.isSample { Text("These are only samples. For your own photos and videos, this is what holds:") }
             ForEach(review.statements, id: \.self) { StatementView(statement: $0, review: review) }
             Text("Confirm sends this list to Photos once. iOS then asks you again.")
         }

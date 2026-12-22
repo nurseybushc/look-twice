@@ -37,6 +37,17 @@ nonisolated enum ItemNoun {
         case .items: "Removed \(count) items"
         }
     }
+
+    /// What was removed in the sample tour. No form says a number, so one and several are all a language needs.
+    func samples(_ count: Int) -> LocalizedStringResource {
+        switch self {
+        case .photos where count == 1: "This was a sample photo. Nothing in your own library was touched."
+        case .photos: "These were sample photos. Nothing in your own library was touched."
+        case .videos where count == 1: "This was a sample video. Nothing in your own library was touched."
+        case .videos: "These were sample videos. Nothing in your own library was touched."
+        case .items: "These were sample items. Nothing in your own library was touched."
+        }
+    }
 }
 
 nonisolated extension Attempt {

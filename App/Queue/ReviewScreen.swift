@@ -93,8 +93,8 @@ struct ReviewScreen: View {
             Outcome(title: "Nothing was sent", symbol: "hand.raised", lines: [refusal.line]) {
                 LeaveButton(name: "Back to the queue", review: review)
             }
-        case .answered(let summary, _):
-            ResultScreen(review: review, summary: summary)
+        case .answered(let summary, let failure):
+            ResultScreen(review: review, summary: summary, failure: failure)
         case .settledEarlier:
             Outcome(
                 title: "This could not be checked", symbol: "questionmark.circle",

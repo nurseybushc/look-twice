@@ -69,6 +69,10 @@ final class AccessTests: AppTestCase {
         tap("Confirm")
         if !isOwn { answer("Delete") }
         find("Removed 1 photo")
+        find(
+            isOwn
+                ? "What you removed may still take up space"
+                : "This was a sample photo. Nothing in your own library was touched.")
         tap("Done")
         find("Home")
     }

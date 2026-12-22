@@ -116,7 +116,9 @@ class ScreenTests: AppTestCase {
         find("Waiting for Photos")
         visit("The question of Photos")
         answer("Delete")
-        find("They may still take up space")
+        find("These were sample photos. Nothing in your own library was touched.")
+        // Whoever followed the steps into Recently Deleted after the tour would erase photos of their own.
+        XCTAssertFalse(app.staticTexts.matching(named("What you removed may still take up space")).firstMatch.exists)
         visit("The result")
         tap("Done")
         find("Needs another look")
