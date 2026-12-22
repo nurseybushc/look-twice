@@ -117,6 +117,8 @@ scheme, and leave that change out of your commit.
 - [ ] Fill the device. A copy ends with the line that there is not enough space.
 - [ ] Add a caption and a keyword to a video in Photos, and note whether its copy has them.
 - [ ] Put a new copy into an album while the app still checks it. It is not listed as failed.
+- [ ] Hide a new copy in Photos while the app still checks it. The app says that the copy could not be checked. Show it
+      again. It is listed once, and Check again passes.
 - [ ] After a scan, no photo that is only in iCloud is counted as one that could not be read.
 - [ ] No photo is marked as edited that you never edited. Try Portrait, Night mode and a photographic style.
 - [ ] A hidden photo and one in a shared album never appear.

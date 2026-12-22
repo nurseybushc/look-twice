@@ -76,7 +76,7 @@ public struct CopyRecord: Identifiable, Hashable, Codable, Sendable {
 
     /// The job still holds its original's lock.
     public var isRunning: Bool { end == nil && check == nil }
-    /// The save request got as far as naming the new item.
+    /// The new item, unless the job ended without finding it.
     public var pairedCopy: ItemID? { end == nil ? copy : nil }
 
     /// Whether the original was edited or reverted since the job started, as far as the app can tell.

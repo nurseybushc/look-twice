@@ -30,6 +30,15 @@ import Testing
         #expect(try engine.copyList(bench).map(\.status) == [.pair(.replacement)])
     }
 
+    @Test(arguments: ["save", "commit"])
+    func aJobThatCameToNothingCanBeDismissed(call: String) async throws {
+        try await kill(before: call)
+        let engine = try await bench.launch()
+        await engine.copies.dismiss(try #require(engine.copies.records.first).id)
+        #expect(try engine.copyList(bench).isEmpty)
+        #expect(!bench.copyStorage.names("original"))
+    }
+
     /// Until the job is settled its original stays locked, so a relaunch leaves no gap.
     @Test func theOriginalIsLockedUntilTheJobIsSettled() async throws {
         try await kill(before: "saved")
@@ -183,7 +192,8 @@ import Testing
         await engine.deliver(bench.library)
         #expect(try engine.copyList(bench).map(\.status) == [.pair(.notChecked)])
 
-        // Its job did not come to nothing, so the next one does not take its place.
+        // Its job came to something, so its record outlasts a Dismiss that comes too late, and the next job.
+        await engine.copies.dismiss(try #require(engine.copies.records.first).id)
         #expect(try await engine.copies.make(.video1080, of: "original").check == .passed)
         #expect(Set(engine.copies.records.map(\.copy)) == ["copy-1", "copy-2"])
     }

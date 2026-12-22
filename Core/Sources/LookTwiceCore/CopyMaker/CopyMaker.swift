@@ -82,9 +82,9 @@ public actor CopyMaker {
         guard try await offer(for: original).kinds.contains(kind) else { throw .notOffered }
         let record = try await queue.beginCopy(
             of: original, as: kind, originalLength: await length(of: original), overriding: overriding)
-        // Running a job again takes the place of the attempt that came to nothing. If its copy is back, it did not.
-        let ended = journal.records.filter { $0.end != nil && $0.original == original && $0.kind == kind }
-        journal.drop(Set(ended.filter { $0.copy.map { !isInView($0) } ?? true }.map(\.id)))
+        // Running a job again takes the place of the attempt that came to nothing.
+        let earlier = journal.records.filter { $0.original == original && $0.kind == kind && cameToNothing($0) }
+        journal.drop(Set(earlier.map(\.id)))
         report(record, .preparing)
 
         // A task of its own, so that settling the job can stop it too.
@@ -187,6 +187,11 @@ public actor CopyMaker {
     private var hasFullAccess: Bool { library.access() == .full || !rules.hold(.oneJobWithFullAccess) }
 
     private func isInView(_ item: ItemID) -> Bool { library.items([item])[item] != nil }
+
+    /// A job can end while its copy is out of view. Once the copy is back, the job has come to something after all.
+    private func cameToNothing(_ record: CopyRecord) -> Bool {
+        record.end != nil && record.copy.map(isInView) != true
+    }
 
     /// Writes the file. When work has to pause, or iOS cuts the export short, it starts again from the beginning.
     private func export(_ record: CopyRecord, _ file: URL) async throws {
@@ -490,9 +495,9 @@ public actor CopyMaker {
         return record
     }
 
-    /// Takes a job that ended with nothing saved off the list.
+    /// Takes a job that came to nothing off the list.
     public func dismiss(_ id: UUID) {
-        if journal[id]?.end != nil { journal.drop([id]) }
+        if let record = journal[id], cameToNothing(record) { journal.drop([id]) }
     }
 }
 
