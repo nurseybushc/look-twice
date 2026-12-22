@@ -10,11 +10,12 @@ struct CopiesUnderWay: View {
         Section {
             if let job = runner.current { RunningRow(job: job) }
             ForEach(runner.waiting) { job in
+                let name = session.index.rows[job.item]?.spokenName
                 Reflow(spacing: 12) {
                     JobSubject(item: job.item, kind: job.kind).frame(maxWidth: .infinity, alignment: .leading)
                     Button("Take out") { runner.takeOut(job.item) }
                         .buttonStyle(.roomy)
-                        .accessibilityLabel(Text("Take out, \(session.index.rows[job.item]?.spokenName ?? "")"))
+                        .accessibilityLabel(name.map { Text("Take out, \($0)") } ?? Text("Take out"))
                 }
             }
         } header: {
@@ -24,9 +25,12 @@ struct CopiesUnderWay: View {
                 if !runner.waiting.isEmpty {
                     Text("\(runner.waiting.count) more wait their turn. They are forgotten when the app quits.")
                 }
-                Text(
-                    "Work pauses when you leave the app, in Low Power Mode and when this device gets hot. A copy that was cut short starts again from the beginning."
-                )
+                // Nothing pauses a copy of a sample.
+                if !session.isSample {
+                    Text(
+                        "Work pauses when you lock this device or leave the app, in Low Power Mode and when the device gets hot. A copy that was cut short starts again from the beginning."
+                    )
+                }
             }
         }
     }
@@ -35,30 +39,46 @@ struct CopiesUnderWay: View {
 private struct RunningRow: View {
     let job: CopyRunner.Job
     @Environment(Session.self) private var session
+    /// Photos is usually done with a save within seconds.
+    @State private var takesLong = false
 
     var body: some View {
-        let step = session.copying?.original == job.item ? session.copying?.step ?? .preparing : .preparing
+        let runner = session.copyRunner
+        // None for a moment before the first one, and after the last one.
+        let step = session.copying.flatMap { $0.original == job.item ? $0.step : nil }
+        let canStop = step?.canStop ?? true
         VStack(alignment: .leading, spacing: 10) {
             JobSubject(item: job.item, kind: job.kind)
-            ProgressView(value: step.done) {
-                Text(session.copyRunner.isCancelling ? "Stopping" : step.line).font(.subheadline)
+            ProgressView(value: step?.done ?? 0) {
+                Text(runner.isCancelling && canStop ? "Stopping" : step?.line ?? "Just a moment").font(.subheadline)
             }
-            PauseLine()
-            if step.canStop {
-                Button("Cancel") { session.copyRunner.cancel() }
-                    .buttonStyle(.roomy)
-                    .disabled(session.copyRunner.isCancelling)
+            if step?.waitsForPower == true { PauseLine() }
+            if takesLong {
+                Text(
+                    "Photos has not answered yet. If no answer comes, restart this device. Look Twice looks for the copy when it next opens."
+                )
+                .font(.subheadline)
             }
+            // It stays in its place, or the rows below would move up when the copy is on its way to Photos.
+            Button("Cancel", action: runner.cancel)
+                .buttonStyle(.roomy)
+                .disabled(runner.isCancelling || !canStop)
+        }
+        .task(id: step == .saving) {
+            takesLong = false
+            if step == .saving, (try? await Task.sleep(for: .seconds(20))) != nil { takesLong = true }
         }
     }
 }
 
 nonisolated extension CopyProgress.Step {
-    /// How far along it is. nil for a step that can't be measured.
-    fileprivate var done: Double? {
+    /// How much of the file is here, from 0 to 1. The steps that follow can't be measured. A spinner for them would be
+    /// higher than the bar, and move the rows below it.
+    fileprivate var done: Double {
         switch self {
+        case .preparing: 0
         case .downloading(let done), .exporting(let done): done
-        case .preparing, .checking, .saving, .verifying: nil
+        case .checking, .saving, .verifying: 1
         }
     }
 
@@ -67,6 +87,14 @@ nonisolated extension CopyProgress.Step {
         switch self {
         case .preparing, .downloading, .exporting, .checking: true
         case .saving, .verifying: false
+        }
+    }
+
+    /// Core pauses only the writing of the file.
+    fileprivate var waitsForPower: Bool {
+        switch self {
+        case .preparing, .downloading, .exporting: true
+        case .checking, .saving, .verifying: false
         }
     }
 }

@@ -29,7 +29,7 @@ struct CopiesScreen: View {
             if !ended.isEmpty || !runner.refused.isEmpty {
                 Section("Not made") {
                     ForEach(runner.refused) { refused in
-                        UnmadeRow(item: refused.job.item, kind: refused.job.kind, line: refused.reason.line) {
+                        UnmadeRow(item: refused.job.item, kind: refused.job.kind, lines: [refused.reason.line]) {
                             tryAgain(refused.job.item)
                         } dismiss: {
                             runner.dismiss(refused.id)
@@ -37,7 +37,7 @@ struct CopiesScreen: View {
                     }
                     ForEach(ended) { entry in
                         if let record = entry.record, let end = record.end {
-                            UnmadeRow(item: record.original, kind: record.kind, name: end.name, line: end.line) {
+                            UnmadeRow(item: record.original, kind: record.kind, name: end.name, lines: end.lines) {
                                 tryAgain(record.original)
                             } dismiss: {
                                 Task { await session.dismissCopyJob(record.id) }

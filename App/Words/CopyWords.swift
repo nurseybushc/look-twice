@@ -142,13 +142,20 @@ nonisolated extension CopyRecord.End {
         }
     }
 
-    var line: LocalizedStringResource {
+    var lines: [LocalizedStringResource] {
         switch self {
         // The app closed, or it lost access to the whole library. If Photos saved the copy just before, the user has
         // hidden or deleted it since.
-        case .interrupted: "It was cut off before it was done, and no copy from it can be found."
-        case .cancelled: "You stopped it. Nothing was saved."
-        case .failed(let faults): faults.first?.line ?? "Nothing was saved."
+        case .interrupted: ["It was cut off before it was done, and no copy from it can be found."]
+        case .cancelled: ["You stopped it. Nothing was saved."]
+        case .failed(let faults):
+            switch faults.first {
+            // Photos was not asked for the name of a copy that it never got.
+            case .fileName: [CopyExclusion.unnamed.line]
+            case .duration, .pixelSize, .frameRate, .hdr, .audio, .cameraTags, .stillBytes:
+                ["The new file does not match the original, so it was not saved."] + faults.prefix(1).map(\.line)
+            case let fault: [fault?.line ?? "Nothing was saved."]
+            }
         }
     }
 }
@@ -178,7 +185,7 @@ nonisolated extension CheckAgainRefusal {
         case .ambiguous: "Its name fits more than one item, so its original is not certain."
         case .madeFromEdited: "It was made from an edited original, and there is nothing to check it against."
         case .originalEdited: "Its original has been edited."
-        case .notOnDevice: "One of the two files is not on this device, and a check never downloads."
+        case .notOnDevice: "One of the two files is not on this device, and a check never downloads. Open both in Photos first."
         case .unreadable: "One of the two files could not be read."
         case .changedMeanwhile: "Something changed while it was read. Try again."
         case .journalFailed: "The result could not be written down on this device."

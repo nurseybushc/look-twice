@@ -65,17 +65,19 @@ struct UnmadeRow: View {
     let item: ItemID
     let kind: CopyKind
     var name: LocalizedStringResource = "Not started"
-    let line: LocalizedStringResource
+    let lines: [LocalizedStringResource]
     let tryAgain: () -> Void
     let dismiss: () -> Void
     @Environment(Session.self) private var session
 
     var body: some View {
+        let isInView = session.index.rows[item] != nil
         VStack(alignment: .leading, spacing: 10) {
             JobSubject(item: item, kind: kind)
-            Standing(name: name, symbol: "xmark.circle", lines: [line])
+            // Where the item is gone, that is said in the place of its name.
+            Standing(name: name, symbol: "xmark.circle", lines: isInView ? lines : [])
             FlowLayout {
-                if session.index.rows[item] != nil { Button("Try again", action: tryAgain) }
+                if isInView { Button("Try again", action: tryAgain) }
                 Button("Dismiss", action: dismiss)
             }
             .buttonStyle(.roomy)
@@ -151,6 +153,8 @@ struct OtherCopyRow: View {
                     Button("Check again", systemImage: "arrow.clockwise") { check(copy) }
                         .key(hasKey ? .checkAgain : nil)
                         .disabled(isChecking)
+                        // The style that a label has in a list cuts a word off when the text is large.
+                        .labelStyle(.titleAndIcon)
                         .buttonStyle(.roomy)
                 }
             }

@@ -65,7 +65,10 @@ final class CopyRunner {
             }
             making = task
             do {
-                session.say(try await task.value.outcome)
+                let record = try await task.value
+                var lines = record.outcome(await standing(of: record, in: session))
+                if isCancelling, record.check != nil { lines.insert("It was too late to cancel.", at: 0) }
+                session.say(lines)
             } catch {
                 let reason = error as? CopyRefusal ?? .unavailable
                 refused.append(Refused(job: job, reason: reason))
@@ -76,19 +79,32 @@ final class CopyRunner {
             isCancelling = false
         }
     }
+
+    /// How a copy stands toward its original now. nil when one of them can't be found.
+    private func standing(of record: CopyRecord, in session: Session) async -> CopyStanding? {
+        guard let copy = record.copy, let saved = await session.engine.item(copy),
+            let original = await session.engine.item(record.original)
+        else { return nil }
+        return record.standing(original: ItemState(original), copy: ItemState(saved))
+    }
 }
 
 nonisolated extension CopyRecord {
     /// What came of a job, for the moment it ends. The copies screen says more.
-    var outcome: [LocalizedStringResource] {
+    /// - Parameter standing: how the copy stands by then. Photos can touch a new item at once, and one that passed its
+    ///   check can't be compared until its file was read again.
+    func outcome(_ standing: CopyStanding?) -> [LocalizedStringResource] {
         switch (end, check) {
         // The copy or its original left the library, or access was cut, and Photos may have been saving the copy at that
         // moment.
         case (.interrupted, _) where copy != nil, (nil, nil):
             ["The copy could not be checked. If it was saved, you will find it in Photos."]
         case (.cancelled, _): ["Cancelled. Nothing was saved."]
-        case (.some(let end), _): ["No smaller copy was made.", end.line]
-        case (nil, .passed): ["A smaller copy is ready to compare with its original."]
+        case (.some(let end), _): ["No smaller copy was made."] + end.lines
+        case (nil, .passed):
+            standing == .replacement
+                ? ["A smaller copy is ready to compare with its original."]
+                : ["A smaller copy was saved.", standing?.line].compactMap(\.self)
         case (nil, .failed): ["A smaller copy failed its check. It stays in your library."]
         case (nil, .unread): ["The copy’s file could not be read, so it has not been checked."]
         }
