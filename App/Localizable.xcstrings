@@ -204,28 +204,6 @@
         }
       }
     },
-    "%lld items in the delete queue" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld item in the delete queue"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld items in the delete queue"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld items kept" : {
       "localizations" : {
         "en" : {
@@ -292,7 +270,7 @@
         }
       }
     },
-    "%lld items need another look in the queue" : {
+    "%lld items queued for deletion" : {
       "localizations" : {
         "en" : {
           "variations" : {
@@ -300,13 +278,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld item needs another look in the queue"
+                  "value" : "%lld item queued for deletion"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld items need another look in the queue"
+                  "value" : "%lld items queued for deletion"
                 }
               }
             }
@@ -563,16 +541,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld of %2$lld left"
-          }
-        }
-      }
-    },
-    "%lld of %lld measured" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld of %2$lld measured"
           }
         }
       }
@@ -1610,6 +1578,16 @@
     "Measured" : {
 
     },
+    "Measuring, %lld of %lld done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Measuring, %1$lld of %2$lld done"
+          }
+        }
+      }
+    },
     "Months" : {
 
     },
@@ -2450,7 +2428,7 @@
     "They say what was queued and what was sent, so nothing is shown or deleted without them. This can pass once the device is unlocked or has some space left." : {
 
     },
-    "This app sees only the photos you selected." : {
+    "This app sees only the photos you choose." : {
 
     },
     "This can’t be found in your library any more." : {
