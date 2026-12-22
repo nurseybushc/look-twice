@@ -15,6 +15,13 @@ final class FirstLaunchTests: PhotosTestCase {
         XCTAssertTrue(app.words("Reading your library").waitForNonExistence(timeout: 300), "The scan did not end.")
         XCTAssertFalse(app.words("Only the photos you chose").exists)
         show(app, "Home")
+        // What the row says depends on whether this build has an open grouping level.
+        let scan = NSCompoundPredicate(
+            orPredicateWithSubpredicates: ["Look-alike groups are switched off, ", "Photos compared, "].map {
+                .label(startsWith: $0)
+            })
+        look(at: app.buttons.matching(scan).firstMatch, in: app, until: "Compared photos", as: "Compared photos")
+        look(at: app.buttons["settings"], in: app, until: "Photos access", as: "Settings")
 
         // The first and the last are always there. iOS does not mark every seeded screenshot as one.
         for (list, kind, isSure) in [
@@ -28,12 +35,32 @@ final class FirstLaunchTests: PhotosTestCase {
             row.tapOnceThere()
             XCTAssertTrue(app.button(kind + ", ").waitForExistence(timeout: 60), "The list \(list) is empty.")
             show(app, list)
+            if list == "Videos" { look(at: app.button("Video, "), in: app, until: "Length", as: "A video") }
             app.navigationBars.buttons.firstMatch.tap()
         }
         for tab in ["Similar", "Months", "Queue"] {
             app.buttons[tab].firstMatch.tapOnceThere()
             show(app, tab)
+            if tab == "Similar" {
+                // The burst is there whichever gates are open.
+                look(at: app.button("Burst photo, "), in: app, until: "Make keeper", as: "A group") {
+                    look(at: app.buttons["Compare"], in: app, until: "Second picture: next photo", as: "Compare")
+                }
+            } else if tab == "Months" {
+                look(at: app.button("August, "), in: app, until: "Undo", as: "A month")
+            }
         }
+    }
+
+    /// Goes one screen further, takes a picture of it, and comes back.
+    @MainActor private func look(
+        at way: XCUIElement, in app: XCUIApplication, until words: String, as name: String, then goOn: () -> Void = {}
+    ) {
+        app.scroll(to: way).tapOnceThere()
+        XCTAssertTrue(app.words(words).waitForExistence(timeout: 60), "“\(name)” did not come.")
+        show(app, name)
+        goOn()
+        app.navigationBars.buttons.firstMatch.tapOnceThere()
     }
 
     /// The app goes straight to the library it has access to, and a final review goes up to Confirm.

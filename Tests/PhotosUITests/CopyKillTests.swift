@@ -56,6 +56,11 @@ final class CopyKillTests: PhotosTestCase {
         }
         XCTAssertEqual(ready.count, contents.copies)
         show(next, "After a kill at \(moment)")
+        if isSaved {
+            ready.firstMatch.tap()
+            XCTAssertTrue(next.words("Original and copy").waitForExistence(timeout: 60), "The two can’t be compared.")
+            show(next, "A copy beside its original")
+        }
 
         next.buttons["Queue"].firstMatch.tap()
         XCTAssertTrue(next.words("Nothing is queued").waitForExistence(timeout: 60))
