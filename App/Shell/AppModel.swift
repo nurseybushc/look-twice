@@ -85,9 +85,11 @@ final class AppModel {
 
     /// The user tapped Continue. Only now does iOS ask for access.
     func askForAccess(sharesLibrary: Bool) async {
+        // Stored first, so that Home does not ask again while the library is read.
+        await library?.engine.setSharesLibrary(sharesLibrary)
         await own.askForAccess()
         await library?.engine.enterForeground()
-        // The answer is stored with the library's own settings, which a first scan starts anew.
+        // And once more, because what the app had stored is erased when this turns out to be another library.
         await library?.engine.setSharesLibrary(sharesLibrary)
         isTouring = false
     }
