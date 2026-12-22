@@ -47,7 +47,7 @@ final class Navigator {
     /// The place on top of Home in the narrow layout. It stays there while another tab is on screen.
     private var onHome: Place?
     /// The photo on screen in an open group. The two layouts have no view in common, so a view alone would forget it
-    /// when a phone is turned.
+    /// when a window is resized.
     var photoInGroup: [PhotoGroup.ID: ItemID] = [:]
     /// The final review covers everything else, and what comes up then belongs to it.
     var isCovered = false

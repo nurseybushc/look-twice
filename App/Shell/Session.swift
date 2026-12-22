@@ -38,7 +38,7 @@ final class Session {
     /// A protected item the user wants to queue, until they have confirmed it.
     var override: Override?
     /// The final review on screen, or the request it sent. It is here and not in the queue screen because
-    /// turning a phone can swap the whole layout, and a request has to outlive that.
+    /// resizing a window can swap the whole layout, and a request has to outlive that.
     var review: FinalReview?
     /// How far the user has come in the months opened so far.
     @ObservationIgnored private var monthRuns: [MonthReview.Month.ID: MonthRun] = [:]

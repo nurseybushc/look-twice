@@ -1,7 +1,7 @@
 import XCTest
 
-/// Turning the device in the middle of something loses neither the place nor the list. A large iPhone changes from
-/// tabs to the sidebar on its side, so the whole layout is another one.
+/// Turning the device in the middle of something loses neither the place nor the list. An iPhone keeps its tabs, also a
+/// large one, and an iPad its sidebar.
 final class RotationTests: AppTestCase {
     private var turned: UIDeviceOrientation { isPad ? .portrait : .landscapeLeft }
     private var upright: UIDeviceOrientation { isPad ? .landscapeLeft : .portrait }

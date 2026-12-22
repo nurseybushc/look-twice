@@ -4,9 +4,18 @@ import SwiftUI
 /// The layout: tabs in a narrow window, a sidebar in a wide one.
 struct RootView: View {
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
-        if width == .compact { TabLayout() } else { SidebarLayout() }
+        if Self.hasTabs(width) { TabLayout() } else { SidebarLayout(isFull: navigator.needsFullWidth) }
+    }
+
+    /// A phone has tabs whichever way it is held. A large one on its side counts as wide, and would change from one
+    /// layout to the other each time it is turned.
+    static func hasTabs(
+        _ width: UserInterfaceSizeClass?, on device: UIUserInterfaceIdiom = UIDevice.current.userInterfaceIdiom
+    ) -> Bool {
+        width == .compact || device == .phone
     }
 }
 
@@ -37,7 +46,10 @@ private struct TabLayout: View {
 private struct SidebarLayout: View {
     @Environment(Navigator.self) private var navigator
     @Environment(Session.self) private var session
-    @State private var columns = NavigationSplitViewVisibility.automatic
+    @State private var columns: NavigationSplitViewVisibility
+
+    /// - Parameter isFull: the screen that is open needs all of the window, which has just become wide.
+    init(isFull: Bool) { _columns = State(initialValue: isFull ? .detailOnly : .automatic) }
 
     var body: some View {
         @Bindable var navigator = navigator
@@ -59,14 +71,32 @@ private struct SidebarLayout: View {
             }
             .navigationTitle("Look Twice")
         } detail: {
-            NavigationStack(path: $navigator.path) {
-                PlaceScreen(place: navigator.place).modifier(OnTop(step: nil))
-                    .navigationDestination(for: Step.self) { StepScreen(step: $0).modifier(OnTop(step: $0)) }
-            }
             // Each place is a screen of its own, so nothing of one is left in the next.
-            .id(navigator.place)
+            PlaceStack(place: navigator.place).id(navigator.place)
         }
         .onChange(of: navigator.needsFullWidth) { columns = navigator.needsFullWidth ? .detailOnly : .automatic }
+    }
+}
+
+/// The screens of one place in the wide layout.
+private struct PlaceStack: View {
+    let place: Place
+    @Environment(Navigator.self) private var navigator
+    @State private var isUp = false
+
+    var body: some View {
+        if isUp {
+            // The split view empties the path of a stack that goes away, and by then the path is that of another place.
+            let path = Binding { navigator.path } set: { if navigator.place == place { navigator.path = $0 } }
+            NavigationStack(path: path) {
+                PlaceScreen(place: place).modifier(OnTop(step: nil))
+                    .navigationDestination(for: Step.self) { StepScreen(step: $0).modifier(OnTop(step: $0)) }
+            }
+        } else {
+            // The stack of the last place goes first. If both change at once, the screen that comes up is told that it
+            // has gone too, and what it has begun is cancelled.
+            Color.clear.onAppear { isUp = true }
+        }
     }
 }
 
