@@ -32,7 +32,9 @@ struct ResultScreen: View {
 
     /// Back to where the review came up. An empty queue has nothing more to offer, so from there it goes Home.
     private func leave() {
-        if navigator.place == .queue, session.queue.decisions.isEmpty { navigator.go(to: .home) }
+        if navigator.place == .queue, navigator.path.isEmpty, session.queue.decisions.isEmpty {
+            navigator.go(to: .home)
+        }
         Task { await review.leave() }
     }
 }
