@@ -32,6 +32,8 @@ extension Mark {
     static var locked: Mark { Mark(name: "Locked", symbol: "lock.fill") }
     /// The still and its video are one item, so they go together.
     static var live: Mark { Mark(name: "With its video", symbol: "livephoto") }
+    /// This app made it. In a list it can stand beside its original, which has the same date and length.
+    static var copy: Mark { Mark(name: "Smaller copy", symbol: Place.copies.symbol) }
     static func protected(_ protection: Protection) -> Mark { Mark(name: protection.name, symbol: protection.symbol) }
     /// Deleting a RAW photo removes every file in it, so its mark names them.
     static func raw(_ files: [String]) -> Mark {
@@ -50,6 +52,7 @@ extension Mark {
             marks.append(protection == .raw ? .raw(session.filesInRAW[row.id] ?? []) : .protected(protection))
         }
         if row.traits.contains(.live) { marks.append(.live) }
+        if row.markedName != nil { marks.append(.copy) }
         return marks
     }
 }
