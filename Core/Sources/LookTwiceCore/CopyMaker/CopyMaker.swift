@@ -100,8 +100,7 @@ public actor CopyMaker {
         }
         let done = journal[record.id] ?? record
         await queue.copyChanged(done)
-        // The queue forgets a job whose original has left the library. The user still hears how it ended.
-        return journal[record.id] ?? done
+        return done
     }
 
     private func run(_ record: CopyRecord) async {
@@ -172,7 +171,7 @@ public actor CopyMaker {
         await Task {
             await checkSaved(record.id)
             // Photos may have touched the new item while its file was read.
-            await rereadTouchedCopies()
+            await rereadIfTouched(record.id)
         }.value
     }
 
@@ -287,10 +286,9 @@ public actor CopyMaker {
         if isAnother || copy.isEdited { faults.append(.content) }
         if (journal[id] ?? record).showsEarlierVersion(of: original) { faults.append(.originalChanged) }
         journal.note(id) {
-            guard $0.isRunning else { return }
             // A file that cannot be read now may be the right one.
             $0.check = !faults.isEmpty ? .failed(faults) : content == nil ? .unread : .passed
-            $0.copyState = content?.state ?? ItemState(copy)
+            $0.copyState = content?.state
         }
         await breakOnPurpose(id, copyID)
     }
@@ -376,26 +374,28 @@ public actor CopyMaker {
     /// Reads a copy's file again when its modification date has moved. Until then the copy is no
     /// replacement, and afterwards it is one only if the file still has the checked digest.
     public func rereadTouchedCopies() async {
-        for record in journal.records where record.check == .passed {
-            guard let copyID = record.pairedCopy, let file = record.file else { continue }
-            let items = library.items([record.original, copyID])
-            guard let copy = items[copyID], let original = items[record.original],
-                record.standing(original: ItemState(original), copy: ItemState(copy)) == .awaitingDigest,
-                // What cannot be read now is not known, so the copy goes on waiting.
-                let content = try? await content(of: copyID),
-                // The file is read once more for a later touch, and that read may have ended already.
-                library.items([copyID])[copyID]?.modifiedAt == content.state.modifiedAt
-            else { continue }
-            journal.note(record.id) {
-                if content.digest == FileDigest(length: file.length, digest: file.digest) {
-                    $0.copyState = content.state
-                    $0.copyChangedAt = nil
-                } else {
-                    $0.copyChangedAt = content.state
-                }
+        for record in journal.records { await rereadIfTouched(record.id) }
+    }
+
+    private func rereadIfTouched(_ id: UUID) async {
+        guard let record = journal[id], let copyID = record.pairedCopy, let file = record.file else { return }
+        let items = library.items([record.original, copyID])
+        guard let copy = items[copyID], let original = items[record.original],
+            record.standing(original: ItemState(original), copy: ItemState(copy)) == .awaitingDigest,
+            // What cannot be read now is not known, so the copy goes on waiting.
+            let content = try? await content(of: copyID),
+            // The file is read once more for a later touch, and that read may have ended already.
+            library.items([copyID])[copyID]?.modifiedAt == content.state.modifiedAt
+        else { return }
+        journal.note(id) {
+            if content.digest == FileDigest(length: file.length, digest: file.digest) {
+                $0.copyState = content.state
+                $0.copyChangedAt = nil
+            } else {
+                $0.copyChangedAt = content.state
             }
-            await queue.copyChanged(record)
         }
+        await queue.copyChanged(record)
     }
 
     // MARK: Check again

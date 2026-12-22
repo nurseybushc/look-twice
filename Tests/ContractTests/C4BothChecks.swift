@@ -173,8 +173,8 @@ import Testing
         try await expectNoReplacement(queue)
     }
 
-    /// A favorite mark or an album gives the new item another date while its file is read. That is no change of the
-    /// file, so it is read again, and nothing rests on the copy before a read has found it at rest.
+    /// An album can give the new item another date while its file is read. That is no change of the file, so it is read
+    /// again, and nothing rests on the copy before a read has found it at rest.
     @Test(arguments: [1, 2, 50])
     func aCopyTouchedWhileItIsReadIsReadAgain(times: Int) async throws {
         let (engine, outside) = try await launchOutside()
@@ -191,6 +191,16 @@ import Testing
             await engine.deliver(library)
         }
         try await engine.queue.deleteOriginal(replacedBy: "copy-1")
+    }
+
+    /// Another copy can wait to be read as well. Its file may be a long one, and no job has to wait for that.
+    @Test func aJobReadsNoCopyButItsOwn() async throws {
+        let (engine, outside) = try await launchOutside()
+        #expect(try await engine.copies.make(.video1080, of: "original").check == .passed)
+        outside.bench.library.touch("copy-1")
+        outside.startCounting()
+        #expect(try await engine.copies.make(.videoOwnSize, of: "original").check == .passed)
+        #expect(outside.calls.count { $0 == "digest" } == 1)
     }
 
     /// Of two reads of one copy, the one that began first can end last. By then its result is out of date.
