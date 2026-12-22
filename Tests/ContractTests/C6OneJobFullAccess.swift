@@ -53,6 +53,37 @@ import Testing
         #expect(bench.library.entries.count == 4)
     }
 
+    /// A cut in access settles the first job while its copy is read, and then access is back. That read ends with the
+    /// next job at work, and takes neither its file nor its progress away.
+    @Test func aJobThatEndsLateLeavesTheNextOneAlone() async throws {
+        let bench = EngineBench(), outside = Outside(bench), screen = Screen()
+        for id in ["first", "second"] as [ItemID] { bench.library.add(.video(id), content: .file) }
+        bench.library.holdNotices()
+        let engine = try await outside.launch(conditions: screen)
+        let gate = AsyncStream.makeStream(of: Void.self)
+        let second = Task {
+            _ = await gate.stream.first { true }
+            return try await engine.copies.make(.video1080, of: "second")
+        }
+        outside.before(.named("digest")) {
+            bench.library.setAccess(.limited)
+        } then: {
+            await engine.deliver(bench.library)
+            bench.library.setAccess(.full)
+            await engine.deliver(bench.library)
+            // The next job gets as far as the folder for its file.
+            screen.isOn.send(false)
+            gate.continuation.yield()
+            while !FileManager.default.fileExists(atPath: bench.workspace.path()) { await Task.yield() }
+        }
+        _ = try await engine.copies.make(.video1080, of: "first")
+        #expect(engine.copies.progress.value?.original == "second")
+        screen.isOn.send(true)
+        #expect(try await second.value.check == .passed)
+        #expect(engine.copies.progress.value == nil)
+        #expect(!FileManager.default.fileExists(atPath: bench.workspace.path()))
+    }
+
     /// iOS takes the app off the screen, so the export stops. Back on screen it starts from the beginning.
     @Test func aJobWaitsWhileTheAppIsAway() async throws {
         let bench = EngineBench()

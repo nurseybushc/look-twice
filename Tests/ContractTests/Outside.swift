@@ -229,12 +229,13 @@ extension Outside: CopySaver, CopyExporter, ItemFiles {
         return bench.library.placements(of: items)
     }
 
-    func facts(of item: ItemID) async -> MediaFacts? {
+    func facts(of item: ItemID) async throws(ItemFileError) -> MediaFacts {
         await wait("facts of an item")
-        return await bench.exporter.facts(of: item)
+        return try await bench.exporter.facts(of: item)
     }
     func write(
-        _ kind: CopyKind, of original: ItemID, to file: URL, progress: @escaping @Sendable (Double) -> Void
+        _ kind: CopyKind, of original: ItemID, to file: URL,
+        progress: @escaping @Sendable (CopyProgress.Step) -> Void
     ) async throws {
         await wait("write")
         if isDead { throw Killed() }

@@ -927,6 +927,9 @@
     "Another copy is being made. One runs at a time." : {
 
     },
+    "Back" : {
+
+    },
     "Back to my photos" : {
 
     },
@@ -1138,6 +1141,9 @@
 
     },
     "Done" : {
+
+    },
+    "Downloading the original from iCloud" : {
 
     },
     "Edited" : {
@@ -2360,6 +2366,9 @@
     "The original changed while the copy was made." : {
 
     },
+    "The original could not be downloaded from iCloud." : {
+
+    },
     "The original could not be loaded. It may be in iCloud and out of reach right now." : {
 
     },
@@ -2688,6 +2697,9 @@
 
     },
     "You picked this photo in its burst." : {
+
+    },
+    "You queued it although it is protected, and it has changed in Photos since." : {
 
     },
     "You see the whole list first. Then iOS asks once more." : {

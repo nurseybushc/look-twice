@@ -105,8 +105,13 @@ scheme, and leave that change out of your commit.
 - [ ] Go to the Home Screen, lock the device and turn on Low Power Mode during an export. The job waits and starts
       again, and is not listed as failed.
 - [ ] Beside its copy, a Live Photo plays with its motion and its sound, also one that is only in iCloud.
+- [ ] On a slow network, make a still of a Live Photo that is only in iCloud. A bar shows the download, and Cancel ends
+      the job at once.
+- [ ] Make copies of a Live Photo and a video that are only in iCloud. The app says that it downloads each before it
+      says that it writes the copy, and both copies pass. For two that are on the device it never speaks of a download.
 - [ ] Turn on airplane mode. A Live Photo and a video that are only in iCloud say that they cannot be loaded, and you
-      can still queue the original.
+      can still queue the original. A copy of either ends with the line that its original could not be downloaded.
+- [ ] Fill the device. A copy ends with the line that there is not enough space.
 - [ ] After a scan, no photo that is only in iCloud is counted as one that could not be read.
 - [ ] No photo is marked as edited that you never edited. Try Portrait, Night mode and a photographic style.
 - [ ] A hidden photo and one in a shared album never appear.

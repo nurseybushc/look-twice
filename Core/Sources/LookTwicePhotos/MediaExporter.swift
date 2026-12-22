@@ -2,24 +2,33 @@
 import AVFoundation
 import LookTwiceCore
 import Photos
+import Synchronization
 
 /// Writes smaller copies to a temporary file, and reads what a copy and its original hold.
 public struct MediaExporter: CopyExporter {
     public init() {}
 
-    public func facts(of item: ItemID) async -> MediaFacts? {
-        guard let video = try? await PHAsset.inView(item)?.video(.current, mayDownload: false) else { return nil }
-        return try? await MediaFacts(of: video.asset)
+    public func facts(of item: ItemID) async throws(ItemFileError) -> MediaFacts {
+        guard let asset = PHAsset.inView(item) else { throw .unavailable }
+        do { return try await MediaFacts(of: asset.video(.current).asset) } catch { throw ItemFileError(error) }
     }
 
     public func write(
-        _ kind: CopyKind, of original: ItemID, to file: URL, progress: @escaping @Sendable (Double) -> Void
+        _ kind: CopyKind, of original: ItemID, to file: URL,
+        progress: @escaping @Sendable (CopyProgress.Step) -> Void
     ) async throws {
         guard let asset = PHAsset.inView(original) else { throw ItemFileError.unavailable }
-        switch kind {
-        case .video1080: try await export(asset, AVAssetExportPresetHEVC1920x1080, to: file, progress)
-        case .videoOwnSize: try await export(asset, AVAssetExportPresetHEVCHighestQuality, to: file, progress)
-        case .still: try await writeStill(of: asset, to: file)
+        do {
+            switch kind {
+            case .video1080: try await export(asset, AVAssetExportPresetHEVC1920x1080, to: file, progress)
+            case .videoOwnSize: try await export(asset, AVAssetExportPresetHEVCHighestQuality, to: file, progress)
+            case .still: try await writeStill(of: asset, to: file, progress)
+            }
+        } catch AVError.operationInterrupted {
+            throw ExportInterrupted()
+        } catch {
+            try Task.checkCancellation()
+            throw ItemFileError(error)
         }
     }
 
@@ -42,13 +51,19 @@ public struct MediaExporter: CopyExporter {
 
     /// Exports the video as Photos shows it, edits included.
     private func export(
-        _ asset: PHAsset, _ preset: String, to file: URL, _ progress: @escaping @Sendable (Double) -> Void
+        _ asset: PHAsset, _ preset: String, to file: URL, _ progress: @escaping @Sendable (CopyProgress.Step) -> Void
     ) async throws {
-        let video = try await asset.video(.current, mayDownload: true)
-        // Without facts about the original its copy could not be checked, so there is no point in making one.
-        guard try await MediaFacts(of: video.asset).dynamicRange.canBeCopied else {
-            throw ItemFileError.failed("A smaller copy cannot hold Log or RAW video.")
+        let video: Video
+        do {
+            video = try await asset.video(.current) { progress(.downloading($0)) }
+        } catch {
+            // The headers name no error for a video that could not be downloaded. But the video is still only in iCloud
+            // then, and a request that may not download says so.
+            if ItemFileError(error) != .noSpace { _ = try await asset.video(.current) }
+            throw error
         }
+        // Without facts about the original its copy could not be checked, so there is no point in making one.
+        guard try await MediaFacts(of: video.asset).dynamicRange.canBeCopied else { throw ItemFileError.logOrRAW }
         guard let session = AVAssetExportSession(asset: video.asset, presetName: preset) else {
             throw ItemFileError.failed("This video cannot be exported.")
         }
@@ -64,26 +79,31 @@ public struct MediaExporter: CopyExporter {
         let states = session.states(updateInterval: 0.25)
         // A child of this call ends with it, so no progress is reported after the export is over.
         async let _: Void = {
-            for await case .exporting(let done) in states { progress(done.fractionCompleted) }
+            for await case .exporting(let done) in states { progress(.exporting(done.fractionCompleted)) }
         }()
-        do {
-            // Cancelling the task cancels the export, which then throws `CancellationError`.
-            try await session.export(to: file, as: .mov)
-        } catch AVError.operationInterrupted {
-            throw ExportInterrupted()
-        }
+        // Cancelling the task cancels the export.
+        try await session.export(to: file, as: .mov)
     }
 
-    /// Writes the Live Photo's original photo file, byte for byte.
-    private func writeStill(of asset: PHAsset, to file: URL) async throws {
+    /// Writes the Live Photo's original photo file, byte for byte. Photos can write it by itself, but not cancel that.
+    private func writeStill(
+        of asset: PHAsset, to file: URL, _ progress: @escaping @Sendable (CopyProgress.Step) -> Void
+    ) async throws {
         guard let still = PHAssetResource.assetResources(for: asset).first(where: { $0.type == .photo }) else {
             throw ItemFileError.unavailable
         }
-        let options = PHAssetResourceRequestOptions()
-        options.isNetworkAccessAllowed = true
-        // Photos has no way to cancel this write, so a cancelled job waits for it and stops then.
-        try await PHAssetResourceManager.default().writeData(for: still, toFile: file, options: options)
-        try Task.checkCancellation()
+        try Data().write(to: file)
+        let output = Mutex<FileHandle?>(try FileHandle(forWritingTo: file))
+        // Photos may hand over another piece after a cancel, and by then the file is closed.
+        defer {
+            output.withLock {
+                try? $0?.close()
+                $0 = nil
+            }
+        }
+        try await still.read(download: { progress(.downloading($0)) }) { piece in
+            try output.withLock { try $0?.write(contentsOf: piece) }
+        }
     }
 }
 #endif

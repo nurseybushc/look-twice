@@ -1,4 +1,5 @@
 #if os(iOS)
+import AVFoundation
 import LookTwiceCore
 import Photos
 import Synchronization
@@ -70,24 +71,27 @@ final class PhotosRequest<Answer: Sendable>: Sendable {
 }
 
 extension ItemFileError {
-    /// Photos answers a request made with network access off this way when the file is only in iCloud.
+    /// What Photos, AVFoundation or the file system says went wrong. For a file that is only in iCloud Photos asks for
+    /// network access when it has none, and reports a network error when the download fails.
     init(_ error: any Error) {
         self =
             switch error {
             case let error as ItemFileError: error
-            case PHPhotosError.networkAccessRequired: .notOnDevice
+            case PHPhotosError.networkAccessRequired, PHPhotosError.networkError: .notOnDevice
+            case PHPhotosError.notEnoughSpace, AVError.diskFull, CocoaError.fileWriteOutOfSpace, POSIXError.ENOSPC:
+                .noSpace
             default: .failed(error.localizedDescription)
             }
     }
 
     /// Why a request for a picture or a video came back with none.
     init(_ info: [AnyHashable: Any]?) {
-        if info?[PHImageResultIsInCloudKey] as? Bool == true {
+        let error = (info?[PHImageErrorKey] as? any Error).map { ItemFileError($0) }
+        // A download that ran out of space leaves the file in iCloud too.
+        if info?[PHImageResultIsInCloudKey] as? Bool == true, error != .noSpace {
             self = .notOnDevice
-        } else if let error = info?[PHImageErrorKey] as? any Error {
-            self.init(error)
         } else {
-            self = .unavailable
+            self = error ?? .unavailable
         }
     }
 }

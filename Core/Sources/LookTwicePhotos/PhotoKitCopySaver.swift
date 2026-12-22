@@ -23,7 +23,13 @@ public struct PhotoKitCopySaver: CopySaver {
                 refusal.withLock { $0 = found }
             } completionHandler: { @Sendable isSaved, error in
                 let answer: SaveAnswer =
-                    isSaved ? .saved : .failed(error?.localizedDescription ?? "Photos gave no reason.")
+                    if isSaved {
+                        .saved
+                    } else if let error, ItemFileError(error) == .noSpace {
+                        .noSpace
+                    } else {
+                        .failed(error?.localizedDescription ?? "Photos gave no reason.")
+                    }
                 waiting.resume(returning: refusal.withLock { $0 } ?? answer)
             }
         }

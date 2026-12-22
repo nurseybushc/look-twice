@@ -111,7 +111,8 @@ extension World: CopySaver, CopyExporter {
     func meet(_ trouble: Trouble) { self.trouble.withLock { $0 = trouble } }
 
     public func write(
-        _ kind: CopyKind, of original: ItemID, to file: URL, progress: @escaping @Sendable (Double) -> Void
+        _ kind: CopyKind, of original: ItemID, to file: URL,
+        progress: @escaping @Sendable (CopyProgress.Step) -> Void
     ) async throws {
         switch trouble.withLock({ $0 }) {
         case .pause(let pause):
@@ -155,7 +156,9 @@ extension World: CopySaver, CopyExporter {
     }
 
     public func placements(of items: Set<ItemID>) -> [ItemID: Placement] { library.placements(of: items) }
-    public func facts(of item: ItemID) async -> MediaFacts? { await exporter.facts(of: item) }
+    public func facts(of item: ItemID) async throws(ItemFileError) -> MediaFacts {
+        try await exporter.facts(of: item)
+    }
     public func facts(ofFile file: URL) async throws -> MediaFacts { try await exporter.facts(ofFile: file) }
     public func digest(ofFile file: URL) async throws -> FileDigest { try await exporter.digest(ofFile: file) }
 }

@@ -33,7 +33,7 @@ public struct PhotoKitFiles: ItemFiles {
         guard let asset = PHAsset.inView(video) else { throw .unavailable }
         do {
             var lengths: [Int64] = []
-            let movie = try await asset.video(.original, mayDownload: false).asset
+            let movie = try await asset.video(.original).asset
             for track in try await movie.load(.tracks) { lengths.append(try await track.load(.totalSampleDataLength)) }
             // AVFoundation gives 0 for a length it does not know.
             return lengths.isEmpty || lengths.contains(0) ? nil : lengths.reduce(0, +)
@@ -54,20 +54,29 @@ public struct PhotoKitFiles: ItemFiles {
         return digest.withLock { $0.result }
     }
 
-    /// Passes a file through `take`, piece by piece and in order, and keeps nothing of it. Photos answers
-    /// once it has handed over the last piece.
     private func read(_ file: PHAssetResource, _ take: @escaping @Sendable (Data) -> Void) async throws(ItemFileError) {
+        do { try await file.read(take) } catch { throw ItemFileError(error) }
+    }
+}
+
+extension PHAssetResource {
+    /// Passes the file through `take`, piece by piece and in order, and keeps nothing of it. Photos answers once it has
+    /// handed over the last piece. A piece that cannot be taken ends the read.
+    /// - Parameter download: hears how much of a download from iCloud is done, from 0 to 1. Without it Photos may not
+    ///   download.
+    func read(
+        download: (@Sendable (Double) -> Void)? = nil, _ take: @escaping @Sendable (Data) throws -> Void
+    ) async throws {
         let options = PHAssetResourceRequestOptions()
-        options.isNetworkAccessAllowed = false
+        options.isNetworkAccessAllowed = download != nil
+        options.progressHandler = download
         let manager = PHAssetResourceManager.default()
-        do {
-            try await PhotosRequest<Void>.answer(cancel: manager.cancelDataRequest) { answer in
-                manager.requestData(for: file, options: options, dataReceivedHandler: take) { @Sendable error in
-                    answer(error.map(Result.failure) ?? .success(()))
-                }
+        try await PhotosRequest<Void>.answer(cancel: manager.cancelDataRequest) { answer in
+            manager.requestData(for: self, options: options) { @Sendable piece in
+                do { try take(piece) } catch { answer(.failure(error)) }
+            } completionHandler: { @Sendable error in
+                answer(error.map(Result.failure) ?? .success(()))
             }
-        } catch {
-            throw ItemFileError(error)
         }
     }
 }

@@ -16,7 +16,7 @@ import Testing
         func arrange(_ bench: QueueBench) {
             switch self {
             case .passed: break
-            case .failedOnTheFile: bench.exporter.onWrite { $0.error = "No codec." }
+            case .failedOnTheFile: bench.exporter.onWrite { $0.error = .failed("No codec.") }
             case .failedInTheRequest: bench.library.onSave(SaveBehavior(error: "Photos is busy."))
             case .failedInTheLibrary: bench.library.onSave(SaveBehavior(alter: { $0.item.capturedAt = nil }))
             }

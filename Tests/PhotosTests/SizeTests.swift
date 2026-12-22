@@ -53,7 +53,11 @@ extension OnFixtures {
                     _ = try await photos.measuredLength(of: item.id)
                 } catch {
                     #expect(error == .notOnDevice, "\(item.fileName ?? "")")
-                    if item.media == .video { #expect(await MediaExporter().facts(of: item.id) == nil) }
+                    if item.media == .video {
+                        await #expect(throws: ItemFileError.notOnDevice) {
+                            try await MediaExporter().facts(of: item.id)
+                        }
+                    }
                     #expect(await PhotoKitImages().thumbnail(of: item.id, longEdge: 512) != nil)
                     // Neither of the two has downloaded it.
                     await #expect(throws: ItemFileError.notOnDevice) { try await photos.measuredLength(of: item.id) }

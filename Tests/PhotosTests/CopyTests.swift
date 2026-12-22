@@ -25,7 +25,7 @@ extension OnFixtures {
 
             func isOne(_ item: LibraryItem) async -> Bool {
                 guard item.media == .video else { return self == .livePhoto && item.isLive }
-                let facts = await MediaExporter().facts(of: item.id)
+                let facts = try? await MediaExporter().facts(of: item.id)
                 return switch self {
                 case .livePhoto: false
                 case .video:
@@ -198,7 +198,7 @@ extension OnFixtures {
                 ("file name", item.fileName ?? "none"), ("pixels", "\(item.pixelWidth) x \(item.pixelHeight)"),
                 ("HDR photo, depth", "\(item.traits.contains(.hdr)), \(item.traits.contains(.depth))"),
             ]
-            if item.media == .video, let facts = await MediaExporter().facts(of: item.id) {
+            if item.media == .video, let facts = try? await MediaExporter().facts(of: item.id) {
                 rows += [
                     ("duration", "\(facts.duration) s"), ("frames a second", "\(facts.frameRate)"),
                     ("dynamic range", facts.dynamicRange.rawValue), ("HEVC", "\(facts.isHEVC)"),

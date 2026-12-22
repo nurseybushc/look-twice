@@ -79,13 +79,14 @@ private struct HeldExporter: CopyExporter {
     init(until hold: @escaping @Sendable () async -> Void) { self.hold = hold }
 
     func write(
-        _ kind: CopyKind, of original: ItemID, to file: URL, progress: @escaping @Sendable (Double) -> Void
+        _ kind: CopyKind, of original: ItemID, to file: URL,
+        progress: @escaping @Sendable (CopyProgress.Step) -> Void
     ) async throws {
         try await exporter.write(kind, of: original, to: file, progress: progress)
         await hold()
     }
 
-    func facts(of item: ItemID) async -> MediaFacts? { await exporter.facts(of: item) }
+    func facts(of item: ItemID) async throws(ItemFileError) -> MediaFacts { try await exporter.facts(of: item) }
     func facts(ofFile file: URL) async throws -> MediaFacts { try await exporter.facts(ofFile: file) }
     func digest(ofFile file: URL) async throws -> FileDigest { try await exporter.digest(ofFile: file) }
 }

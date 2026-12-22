@@ -97,7 +97,8 @@ public struct CopyRecord: Identifiable, Hashable, Codable, Sendable {
 /// A property a copy did not keep, or a step that failed.
 public enum CopyFault: String, Codable, Sendable, CaseIterable {
     // On the file, before anything is saved.
-    case exportFailed, noSpace, notSmaller, duration, pixelSize, frameRate, hdr, audio, cameraTags, stillBytes
+    case notDownloaded, logOrRAW, exportFailed, noSpace
+    case notSmaller, duration, pixelSize, frameRate, hdr, audio, cameraTags, stillBytes
     // While saving.
     case originalUnavailable, journalWriteFailed, saveFailed
     // In the library, after saving.

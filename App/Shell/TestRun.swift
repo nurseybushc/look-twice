@@ -173,13 +173,14 @@ private final nonisolated class MortalParts: CopyExporter, CopySaver, ItemFiles 
     private func comes(_ moment: TestRun.Moment) { if moment == self.moment { TestRun.die() } }
 
     func write(
-        _ kind: CopyKind, of original: ItemID, to file: URL, progress: @escaping @Sendable (Double) -> Void
+        _ kind: CopyKind, of original: ItemID, to file: URL,
+        progress: @escaping @Sendable (CopyProgress.Step) -> Void
     ) async throws {
-        try await exporter.write(kind, of: original, to: file) { [self] done in
+        try await exporter.write(kind, of: original, to: file) { [self] step in
             // Not before there is something on disk for the next launch to remove.
             let folder = file.deletingLastPathComponent()
             if FileManager.default.subpaths(atPath: folder.path)?.isEmpty == false { comes(.exporting) }
-            progress(done)
+            progress(step)
         }
         comes(.exporting)
     }
@@ -204,7 +205,7 @@ private final nonisolated class MortalParts: CopyExporter, CopySaver, ItemFiles 
         return try await files.digest(of: item)
     }
 
-    func facts(of item: ItemID) async -> MediaFacts? { await exporter.facts(of: item) }
+    func facts(of item: ItemID) async throws(ItemFileError) -> MediaFacts { try await exporter.facts(of: item) }
     func facts(ofFile file: URL) async throws -> MediaFacts { try await exporter.facts(ofFile: file) }
     func digest(ofFile file: URL) async throws -> FileDigest { try await exporter.digest(ofFile: file) }
     func placements(of items: Set<ItemID>) -> [ItemID: Placement] { saver.placements(of: items) }

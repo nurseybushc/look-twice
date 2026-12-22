@@ -114,6 +114,21 @@ import Testing
         #expect(bench.library.entries.count == (isMade ? 2 : 1))
     }
 
+    /// iOS reports no length for most videos. The estimate in the lists has to do then, and a job without the room for
+    /// it ends before anything is downloaded.
+    @Test(arguments: [true, false])
+    func aJobOfUnknownSizeNeedsRoomForItsEstimate(hasRoom: Bool) async throws {
+        let bench = EngineBench(), video = LibraryItem.video("video")
+        bench.library.add(video, content: .file)
+        bench.library.setOnDevice(false, "video")
+        let needed = StartingValues.spareSpace + SizeProvider.size(of: video).bytes
+        var parts = bench.parts()
+        parts.freeSpace = { hasRoom ? needed : needed - 1 }
+        let record = try await bench.launch(parts).copies.make(.video1080, of: "video")
+        #expect(record.end == (hasRoom ? nil : .failed([.noSpace])))
+        #expect(bench.library["video"]?.isOnDevice == hasRoom)
+    }
+
     /// A copy is a video like any other. The new one names the copy, and the first original is no part of that pair.
     @Test func aCopyCanBeCopied() async throws {
         bench.library.add(.video("video"), content: .file)
@@ -137,7 +152,7 @@ import Testing
     @Test func aJobThatRunsAgainReplacesItsOldEntry() async throws {
         bench.library.add(.video("video"), content: .file)
         let (_, maker, journal) = try await bench.launchWithCopies()
-        bench.exporter.onWrite { $0.error = "No codec." }
+        bench.exporter.onWrite { $0.error = .failed("No codec.") }
         for _ in 1...2 { #expect(try await maker.make(.video1080, of: "video").end == .failed([.exportFailed])) }
         #expect(journal.records.count == 1)
         bench.exporter.onWrite { $0.error = nil }

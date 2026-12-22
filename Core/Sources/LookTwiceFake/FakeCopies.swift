@@ -18,12 +18,18 @@ public struct SaveBehavior: Sendable {
     public var stop: Stop?
     /// The commit fails.
     public var error: String?
+    /// The commit fails because the device is full.
+    public var isFull: Bool
     /// Runs on the new item just before it lands in the library, to lose or change something.
     public var alter: (@Sendable (inout FakeLibrary.Entry) -> Void)?
 
-    public init(stop: Stop? = nil, error: String? = nil, alter: (@Sendable (inout FakeLibrary.Entry) -> Void)? = nil) {
+    public init(
+        stop: Stop? = nil, error: String? = nil, isFull: Bool = false,
+        alter: (@Sendable (inout FakeLibrary.Entry) -> Void)? = nil
+    ) {
         self.stop = stop
         self.error = error
+        self.isFull = isFull
         self.alter = alter
     }
 }
@@ -45,6 +51,7 @@ extension FakeLibrary: CopySaver {
         do { try willSave(id) } catch { return .journalWriteFailed }
         if behavior.stop == .beforeCommit { return await forever() }
         if let error = behavior.error { return .failed(error) }
+        if behavior.isFull { return .noSpace }
 
         let still = copy.kind == .still
         let size = copy.kind == .video1080 ? original.fitted1080 : (original.pixelWidth, original.pixelHeight)
@@ -116,7 +123,7 @@ extension FakeLibrary: ItemFiles {
         Int64(try file(of: video).content.count) * 9 / 10
     }
 
-    private func file(of item: ItemID) throws(ItemFileError) -> Entry {
+    fileprivate func file(of item: ItemID) throws(ItemFileError) -> Entry {
         guard items([item])[item] != nil, let entry = self[item] else { throw .unavailable }
         guard entry.isOnDevice else { throw .notOnDevice }
         return entry
@@ -137,7 +144,7 @@ public final class FakeExporter: CopyExporter, Sendable {
         public var share = 0.4
         /// The app is killed while the file is being written.
         public var stops = false
-        public var error: String?
+        public var error: ItemFileError?
         /// How often iOS cuts the export short before one goes through.
         public var cuts = 0
         /// Changes what the written file reports, to lose something on the way.
@@ -165,8 +172,8 @@ public final class FakeExporter: CopyExporter, Sendable {
     /// Says that an item holds what another one does, as the same item does under a new identifier.
     public func set(_ item: ItemID, like other: ItemID) { facts.withLock { $0[item] = $0[other] } }
 
-    public func facts(of id: ItemID) async -> MediaFacts? {
-        guard let item = library.items([id])[id], library[id]?.isOnDevice == true else { return nil }
+    public func facts(of id: ItemID) async throws(ItemFileError) -> MediaFacts {
+        let item = try library.file(of: id).item
         return facts.withLock { $0[id] }
             ?? MediaFacts(
                 duration: item.duration, pixelWidth: item.pixelWidth, pixelHeight: item.pixelHeight, frameRate: 30,
@@ -174,7 +181,8 @@ public final class FakeExporter: CopyExporter, Sendable {
     }
 
     public func write(
-        _ kind: CopyKind, of original: ItemID, to file: URL, progress: @escaping @Sendable (Double) -> Void
+        _ kind: CopyKind, of original: ItemID, to file: URL,
+        progress: @escaping @Sendable (CopyProgress.Step) -> Void
     ) async throws {
         let behavior = behavior.withLock {
             defer { $0.cuts -= $0.cuts > 0 ? 1 : 0 }
@@ -185,21 +193,24 @@ public final class FakeExporter: CopyExporter, Sendable {
             throw ItemFileError.unavailable
         }
         // Writing a copy is a read the user asked for, so it may download the original.
-        library.setOnDevice(true, original)
-        guard var facts = await facts(of: original) else { throw ItemFileError.unavailable }
+        if !entry.isOnDevice {
+            progress(.downloading(0.5))
+            library.setOnDevice(true, original)
+        }
+        var facts = try await facts(of: original)
         if behavior.stops {
             try Data("half".utf8).write(to: file)
             return await library.forever()
         }
-        if let error = behavior.error { throw ItemFileError.failed(error) }
+        if let error = behavior.error { throw error }
         try Task.checkCancellation()
         if behavior.pace > .zero {
             for step in 1..<20 {
                 try await Task.sleep(for: behavior.pace / 20)
-                progress(Double(step) / 20)
+                progress(.exporting(Double(step) / 20))
             }
         } else {
-            progress(0.5)
+            progress(.exporting(0.5))
         }
         var content = entry.content
         if kind.isVideo {
@@ -210,7 +221,7 @@ public final class FakeExporter: CopyExporter, Sendable {
         try (behavior.content?(kind, item) ?? content).write(to: file)
         behavior.alter?(&facts)
         written.withLock { [facts] in $0[file] = facts }
-        progress(1)
+        progress(.exporting(1))
         behavior.afterwards?()
     }
 

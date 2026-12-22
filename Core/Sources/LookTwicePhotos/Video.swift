@@ -11,13 +11,18 @@ struct Video: @unchecked Sendable {
 }
 
 extension PHAsset {
-    /// The video itself, at full quality. Without `mayDownload` it has to be on this device.
-    func video(_ version: PHVideoRequestOptionsVersion, mayDownload: Bool) async throws -> Video {
+    /// The video itself, at full quality.
+    /// - Parameter download: hears how much of a download from iCloud is done, from 0 to 1. Without it the video has to
+    ///   be on this device.
+    func video(
+        _ version: PHVideoRequestOptionsVersion, download: (@Sendable (Double) -> Void)? = nil
+    ) async throws -> Video {
         guard mediaType == .video else { throw ItemFileError.unavailable }
         let options = PHVideoRequestOptions()
         options.version = version
         options.deliveryMode = .highQualityFormat
-        options.isNetworkAccessAllowed = mayDownload
+        options.isNetworkAccessAllowed = download != nil
+        if let download { options.progressHandler = { @Sendable done, _, _, _ in download(done) } }
         let manager = PHImageManager.default()
         return try await PhotosRequest.answer(cancel: manager.cancelImageRequest) { answer in
             manager.requestAVAsset(forVideo: self, options: options) { @Sendable asset, audioMix, info in

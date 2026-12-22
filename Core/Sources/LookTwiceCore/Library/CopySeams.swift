@@ -30,6 +30,7 @@ public enum SaveAnswer: Hashable, Sendable {
     case saved
     case originalUnavailable
     case journalWriteFailed
+    case noSpace
     case failed(String)
 }
 
@@ -67,13 +68,15 @@ public struct Placement: Hashable, Sendable {
 
 /// Reads an original and writes a copy to a temporary file.
 public protocol CopyExporter: Sendable {
-    /// What an item's file holds. nil when the file is not on this device: this never downloads.
-    func facts(of item: ItemID) async -> MediaFacts?
-    /// Writes the copy. This is one of the two reads that may make iOS download from iCloud, because the
-    /// user asked for it. Throws `CancellationError` when its task is cancelled, and `ExportInterrupted` when
-    /// iOS cut it short.
-    func write(_ kind: CopyKind, of original: ItemID, to file: URL, progress: @escaping @Sendable (Double) -> Void)
-        async throws
+    /// What an item's file holds, if that is on this device: this never downloads.
+    func facts(of item: ItemID) async throws(ItemFileError) -> MediaFacts
+    /// Writes the copy, and reports the download and the export on the way. This is one of the two reads that may
+    /// make iOS download from iCloud, because the user asked for it. Throws `CancellationError` when its task is
+    /// cancelled, `ExportInterrupted` when iOS cut it short, and else an `ItemFileError`.
+    func write(
+        _ kind: CopyKind, of original: ItemID, to file: URL,
+        progress: @escaping @Sendable (CopyProgress.Step) -> Void
+    ) async throws
     /// What the written file holds.
     func facts(ofFile file: URL) async throws -> MediaFacts
     /// The length and digest of the written file.
@@ -146,11 +149,14 @@ public protocol ItemFiles: Sendable {
 }
 
 public enum ItemFileError: Error, Hashable, Sendable {
-    /// Photos said the network is needed, so the file is not on this device.
+    /// The file is only in iCloud, and Photos may not download it for this read or could not.
     case notOnDevice
     case unavailable
     /// A copy that Photos now holds as more than one file.
     case notOneFile
+    case noSpace
+    /// A smaller copy cannot hold Log or RAW footage.
+    case logOrRAW
     case failed(String)
 }
 

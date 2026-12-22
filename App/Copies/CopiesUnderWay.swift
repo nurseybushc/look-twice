@@ -54,13 +54,18 @@ private struct RunningRow: View {
 }
 
 nonisolated extension CopyProgress.Step {
-    /// How far along it is. nil where only writing the file can be measured.
-    fileprivate var done: Double? { if case .exporting(let done) = self { done } else { nil } }
+    /// How far along it is. nil for a step that can't be measured.
+    fileprivate var done: Double? {
+        switch self {
+        case .downloading(let done), .exporting(let done): done
+        case .preparing, .checking, .saving, .verifying: nil
+        }
+    }
 
     /// Until the file is on its way to Photos.
     fileprivate var canStop: Bool {
         switch self {
-        case .preparing, .exporting, .checking: true
+        case .preparing, .downloading, .exporting, .checking: true
         case .saving, .verifying: false
         }
     }

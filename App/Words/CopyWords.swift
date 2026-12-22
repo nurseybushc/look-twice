@@ -92,6 +92,8 @@ nonisolated extension CopyFault {
     /// What a copy did not keep, or what went wrong.
     var line: LocalizedStringResource {
         switch self {
+        case .notDownloaded: "The original could not be downloaded from iCloud."
+        case .logOrRAW: CopyExclusion.logOrRAW.line
         case .exportFailed: "The file could not be written."
         case .noSpace: "There is not enough space on this device."
         case .notSmaller: "The copy would save too little."
@@ -141,6 +143,7 @@ nonisolated extension CopyProgress.Step {
     var line: LocalizedStringResource {
         switch self {
         case .preparing: "Getting ready"
+        case .downloading: "Downloading the original from iCloud"
         case .exporting: "Writing the copy"
         case .checking: "Checking the file"
         case .saving: "Saving it to Photos"

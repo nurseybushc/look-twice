@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// Makes smaller copies, one at a time.
 ///
@@ -56,7 +57,7 @@ public actor CopyMaker {
         guard library.access() == .full || !rules.hold(.oneJobWithFullAccess) else { throw .needsFullAccess }
         guard let item = library.items([id])[id] else { throw .unavailable }
         return CopyOffer(
-            item, facts: item.media == .video ? await exporter.facts(of: id) : nil,
+            item, facts: item.media == .video ? (try? await exporter.facts(of: id)) : nil,
             albums: saver.placements(of: [id])[id]?.albums ?? [], locks: queue.updates.value.locks.on(item))
     }
 
@@ -81,10 +82,15 @@ public actor CopyMaker {
         await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
         if running == work { running = nil }
 
-        clearWorkspace()
-        progress.send(nil)
-        await queue.copyChanged(journal[record.id] ?? record)
-        return journal[record.id] ?? record
+        // A job that a cut in access settled can end late, while the next one is at work.
+        if running == nil {
+            clearWorkspace()
+            progress.send(nil)
+        }
+        let done = journal[record.id] ?? record
+        await queue.copyChanged(done)
+        // The queue forgets a job whose original has left the library. The user still hears how it ended.
+        return journal[record.id] ?? done
     }
 
     private func run(_ record: CopyRecord) async {
@@ -92,7 +98,8 @@ public actor CopyMaker {
             return end(record, .failed([.originalUnavailable]))
         }
         guard let planned = fileName(for: item, record) else { return end(record, .failed([.fileName])) }
-        if let free = freeSpace(), free < (record.originalLength ?? 0) + StartingValues.spareSpace {
+        let length = record.originalLength ?? SizeProvider.size(of: item).bytes
+        if let free = freeSpace(), free < length + StartingValues.spareSpace {
             return end(record, .failed([.noSpace]))
         }
 
@@ -103,7 +110,10 @@ public actor CopyMaker {
             try FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
             try await export(record, file)
         } catch {
-            return end(record, Task.isCancelled ? .cancelled : .failed([.exportFailed]))
+            if Task.isCancelled { return end(record, .cancelled) }
+            // Only the library can say that the original is gone. Photos may give nothing for one that is there.
+            let isInView = library.items([record.original])[record.original] != nil
+            return end(record, .failed([isInView ? CopyFault(error) : .originalUnavailable]))
         }
 
         report(record, .checking)
@@ -140,10 +150,10 @@ public actor CopyMaker {
         case .saved: break
         case .originalUnavailable: return end(record, .failed([.originalUnavailable]))
         case .journalWriteFailed: return end(record, .failed([.journalWriteFailed]))
-        case .failed:
+        case .noSpace, .failed:
             // Believe the library, not the error: if the item is there, it was saved.
             guard let copy = journal[record.id]?.copy, !hasFullAccess || library.items([copy])[copy] != nil else {
-                return end(record, .failed([.saveFailed]))
+                return end(record, .failed([answer == .noSpace ? .noSpace : .saveFailed]))
             }
         }
         report(record, .verifying)
@@ -163,14 +173,17 @@ public actor CopyMaker {
 
     /// Writes the file. When work has to pause, or iOS cuts the export short, it starts again from the beginning.
     private func export(_ record: CopyRecord, _ file: URL) async throws {
+        // Photos may report a download once more after its request was cancelled.
+        let isOver = Mutex(false)
+        defer { isOver.withLock { $0 = true } }
         while true {
             try await conditions.waitUntilAllowed()
             try? FileManager.default.removeItem(at: file)
             let finished = try await withThrowingTaskGroup(of: Bool.self) { group in
                 group.addTask { [exporter, progress] in
                     do {
-                        try await exporter.write(record.kind, of: record.original, to: file) {
-                            progress.send(CopyProgress(record, .exporting($0)))
+                        try await exporter.write(record.kind, of: record.original, to: file) { step in
+                            isOver.withLock { if !$0 { progress.send(CopyProgress(record, step)) } }
                         }
                         return true
                     } catch is ExportInterrupted {
@@ -202,7 +215,7 @@ public actor CopyMaker {
             let still = try? await files.stillDigest(of: record.original)
             return (still == digest ? [] : [.stillBytes], digest, whole)
         }
-        guard let original = await exporter.facts(of: record.original),
+        guard let original = try? await exporter.facts(of: record.original),
             let copy = try? await exporter.facts(ofFile: file)
         else { return ([.exportFailed], digest, whole) }
         var faults = FidelityCheck.video(record.kind, original: original, copy: copy)
@@ -397,7 +410,8 @@ public actor CopyMaker {
         let whole = await length(of: originalID, measuring: true)
         var faults: [CopyFault] = []
         if kind.isVideo {
-            guard let from = await exporter.facts(of: originalID), let to = await exporter.facts(of: copyID), let whole
+            guard let from = try? await exporter.facts(of: originalID),
+                let to = try? await exporter.facts(of: copyID), let whole
             else { throw .notOnDevice }
             faults = FidelityCheck.video(kind, original: from, copy: to)
             if !FidelityCheck.isSmallEnough(content.digest.length, original: whole) { faults.append(.notSmaller) }
@@ -445,6 +459,8 @@ public actor CopyMaker {
 public struct CopyProgress: Hashable, Sendable {
     public enum Step: Hashable, Sendable {
         case preparing
+        /// iOS brings the original from iCloud. 0 to 1.
+        case downloading(Double)
         /// 0 to 1.
         case exporting(Double)
         case checking, saving, verifying
@@ -479,4 +495,17 @@ public enum CheckAgainRefusal: Error, Hashable, Sendable {
     case notOnDevice
     case changedMeanwhile
     case journalFailed
+}
+
+extension CopyFault {
+    /// Why no file was written.
+    fileprivate init(_ error: any Error) {
+        self =
+            switch error as? ItemFileError {
+            case .notOnDevice: .notDownloaded
+            case .noSpace: .noSpace
+            case .logOrRAW: .logOrRAW
+            case .unavailable, .notOneFile, .failed, nil: .exportFailed
+            }
+    }
 }
