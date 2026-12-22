@@ -63,7 +63,8 @@ private struct NoticeSection: View {
             ForEach(library.status.app.notices.sorted { $0.rank < $1.rank }) { notice in
                 Section {
                     Banner(title: notice.title, line: notice.line, symbol: notice.symbol, tint: .orange) {
-                        Button("OK") { Task { await library.engine.dismiss(notice) } }
+                        // The next notice comes up in the place of this one, and nothing tells of it again.
+                        Button("OK") { library.taps.take { Task { await library.engine.dismiss(notice) } } }
                     }
                 }
             }
