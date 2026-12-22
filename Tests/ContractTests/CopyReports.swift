@@ -10,7 +10,7 @@ import Testing
 
     /// The user reads why there is no file, before starting the same download again.
     @Test(arguments: [
-        (.notOnDevice, .notDownloaded), (.noSpace, .noSpace), (.logOrRAW, .logOrRAW),
+        (.notOnDevice, .notDownloaded), (.noSpace, .noSpace), (.logOrRAW, .logOrRAW), (.unreadable, .unreadable),
         (.unavailable, .exportFailed), (.failed("No codec."), .exportFailed),
     ] as [(ItemFileError, CopyFault)])
     func aJobWithoutAFileSaysWhy(error: ItemFileError, fault: CopyFault) async throws {

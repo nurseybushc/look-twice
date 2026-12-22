@@ -63,7 +63,8 @@ public struct MediaExporter: CopyExporter {
             throw error
         }
         // Without facts about the original its copy could not be checked, so there is no point in making one.
-        guard try await MediaFacts(of: video.asset).dynamicRange.canBeCopied else { throw ItemFileError.logOrRAW }
+        guard let facts = try? await MediaFacts(of: video.asset) else { throw ItemFileError.unreadable }
+        guard facts.dynamicRange.canBeCopied else { throw ItemFileError.logOrRAW }
         guard let session = AVAssetExportSession(asset: video.asset, presetName: preset) else {
             throw ItemFileError.failed("This video cannot be exported.")
         }

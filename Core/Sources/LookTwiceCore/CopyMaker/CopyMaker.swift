@@ -560,6 +560,7 @@ extension CopyFault {
             case .notOnDevice: .notDownloaded
             case .noSpace: .noSpace
             case .logOrRAW: .logOrRAW
+            case .unreadable: .unreadable
             case .unavailable, .notOneFile, .failed, nil: .exportFailed
             }
     }

@@ -948,9 +948,6 @@
     "Being made" : {
 
     },
-    "Being read again" : {
-
-    },
     "Burst of %lld photos" : {
       "localizations" : {
         "en" : {
@@ -2231,7 +2228,7 @@
     "Something in this list changed, so nothing was sent. The photos are back in the queue." : {
 
     },
-    "Something touched this copy, so its file is read again before it counts." : {
+    "Something touched this copy, so its file is read again before it counts. If it is only in iCloud, open it in Photos first." : {
 
     },
     "Sorted by estimated size" : {
@@ -2390,6 +2387,9 @@
     "The original could not be read again, so the copy could not be checked." : {
 
     },
+    "The original could not be read, so it can’t be measured." : {
+
+    },
     "The original is in the delete queue" : {
 
     },
@@ -2471,7 +2471,7 @@
     "This copy could not be checked after it was saved." : {
 
     },
-    "This copy did not keep everything, so it does not replace its original." : {
+    "This copy failed its check, so it does not replace its original." : {
 
     },
     "This copy has been checked already." : {
@@ -2528,7 +2528,7 @@
     "This one can’t be shown right now." : {
 
     },
-    "This pair is known from the copy’s file name only. The copy has not been checked." : {
+    "This pair is known from the copy’s file name only. No check of the copy is on record." : {
 
     },
     "This version can’t delete from your library yet. Nothing was sent." : {
@@ -2586,6 +2586,9 @@
 
     },
     "Waiting for Photos" : {
+
+    },
+    "Waiting to be read again" : {
 
     },
     "What deleting means" : {

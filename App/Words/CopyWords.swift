@@ -24,7 +24,7 @@ nonisolated extension CopyStanding {
     var name: LocalizedStringResource {
         switch self {
         case .replacement: "Checked"
-        case .awaitingDigest: "Being read again"
+        case .awaitingDigest: "Waiting to be read again"
         case .notChecked: "Not checked"
         case .failed: "Failed its check"
         case .changed: "Changed since its check"
@@ -36,9 +36,9 @@ nonisolated extension CopyStanding {
     var line: LocalizedStringResource {
         switch self {
         case .replacement: "This copy passed both checks."
-        case .awaitingDigest: "Something touched this copy, so its file is read again before it counts."
-        case .notChecked: "This pair is known from the copy’s file name only. The copy has not been checked."
-        case .failed: "This copy did not keep everything, so it does not replace its original."
+        case .awaitingDigest: "Something touched this copy, so its file is read again before it counts. If it is only in iCloud, open it in Photos first."
+        case .notChecked: "This pair is known from the copy’s file name only. No check of the copy is on record."
+        case .failed: "This copy failed its check, so it does not replace its original."
         case .changed: "This copy changed after its check, so it does not replace its original."
         case .fromEarlierVersion: "The original changed after this copy was made."
         case .unfinished: "This copy is still being made."
@@ -105,6 +105,7 @@ nonisolated extension CopyFault {
         switch self {
         case .notDownloaded: "The original could not be downloaded from iCloud."
         case .logOrRAW: CopyExclusion.logOrRAW.line
+        case .unreadable: CopyExclusion.unreadable.line
         case .exportFailed: "The file could not be written."
         case .noSpace: "There is not enough space on this device."
         case .originalUnread: "The original could not be read again, so the copy could not be checked."

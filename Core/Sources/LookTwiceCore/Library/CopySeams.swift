@@ -160,6 +160,8 @@ public enum ItemFileError: Error, Hashable, Sendable {
     case noSpace
     /// A smaller copy cannot hold Log or RAW footage.
     case logOrRAW
+    /// A video that is here, and still the app cannot tell what a copy of it has to keep.
+    case unreadable
     case failed(String)
 }
 

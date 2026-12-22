@@ -253,18 +253,25 @@ private struct CopyDecisionNote: View {
 private struct UnknownSaving: View {
     let original: AssetRow
     @Environment(Session.self) private var session
-    @State private var failed = false
+    @State private var failure: ItemFileError?
 
     var body: some View {
         Text("The size of the original is an estimate, so what the copy saves is not known yet.")
         Button("Measure", systemImage: "ruler") {
             Task {
-                do { try await session.engine.measure(original.id) } catch { failed = true }
+                do throws(ItemFileError) { try await session.engine.measure(original.id) } catch { failure = error }
             }
         }
         .key(.measure)
         .buttonStyle(.roomy)
-        if failed { Text("The original is not on this device, so it can’t be measured.").font(.footnote) }
+        if let failure {
+            Text(
+                failure == .notOnDevice
+                    ? "The original is not on this device, so it can’t be measured."
+                    : "The original could not be read, so it can’t be measured."
+            )
+            .font(.footnote)
+        }
     }
 }
 
