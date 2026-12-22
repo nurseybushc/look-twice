@@ -82,6 +82,12 @@ final class Session {
         }
     }
 
+    /// Takes over what the engine says now. The readers can be a moment behind it.
+    func catchUp() {
+        queue = engine.queue.updates.value
+        status = engine.status.value
+    }
+
     /// Works the overview out again, one round at a time. Changes that come in meanwhile share the next round.
     private func refresh() {
         counts?.follow(status)
@@ -91,7 +97,10 @@ final class Session {
             while let self, isOutOfDate, !Task.isCancelled {
                 isOutOfDate = false
                 let time = await ContinuousClock().measure {
+                    // A library that is read again keeps the rows it has, so it is whole once none is missing.
+                    let isWhole = !isReading || index.reading.map { index.rows.count >= $0.total } ?? false
                     overview = await Overview.of(index, queue, status, engine.copies.records, gates: engine.gates)
+                    isGathering = !isWhole
                 }
                 // A large library takes longer, and a scan changes it all the time.
                 try? await Task.sleep(for: max(.milliseconds(200), time * 3))
@@ -108,12 +117,15 @@ final class Session {
     // MARK: How much is known
 
     /// The library is being read from the start, so numbers and lists still grow. The token is stored once the
-    /// whole index is, so without one a library with no items is not an empty one yet.
+    /// whole index is, so without one a library with no items is not an empty one yet. The index can also come in here
+    /// a moment after the token does.
     var isReading: Bool {
-        !status.isReady || index.reading != nil || (index.rows.isEmpty && status.app.historyToken == nil)
+        !status.isReady || index.reading != nil
+            || (index.rows.isEmpty && (status.app.historyToken == nil || !engine.index.state.value.rows.isEmpty))
     }
-    /// Nothing can be said about the library yet: it is being read, or what was read is being worked out.
-    var isGathering: Bool { isReading || overview.lists.isEmpty }
+    /// The lists and months are not whole yet: part of the library is still to be read, or what was read is being
+    /// worked out. It changes together with the overview, so that nobody takes a part for the whole.
+    private(set) var isGathering = true
 
     // MARK: What this build offers
 

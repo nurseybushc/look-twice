@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Reads the files of items whose size is an estimate, one after another. It never downloads.
 ///
-/// It ends with the screen that owns it.
+/// It ends with the screen that owns it, also when a window that is resized gets the other layout. What it has measured
+/// by then stays.
 @Observable
 final class Measuring {
     struct Progress: Equatable {

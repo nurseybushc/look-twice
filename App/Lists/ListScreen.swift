@@ -6,27 +6,32 @@ struct ListScreen: View {
     let place: Place
 
     @Environment(Session.self) private var session
+    @State private var rows = ListRows()
     @State private var measuring = Measuring()
-    /// The order from before Measure began. Rows that moved with every new size would slip away under a finger.
-    @State private var heldOrder: [ItemID]?
     @State private var visible = VisibleRows()
 
     var body: some View {
         content
             .navigationTitle(Text(place.name))
             .navigationBarTitleDisplayMode(.inline)
-            .onChange(of: measuring.progress == nil) { if measuring.progress == nil { heldOrder = nil } }
+            .onChange(of: session.isGathering ? nil : list?.items, initial: true) { _, items in
+                if let items { rows.takeIn(items) }
+            }
+            .onChange(of: measuring.progress == nil) { _, hasEnded in
+                if hasEnded, let kind { Task { await rows.sortAnew(kind, in: session) } }
+            }
     }
 
     @ViewBuilder private var content: some View {
-        if let list, !list.items.isEmpty {
-            rows(of: list)
-        } else if session.isGathering {
-            ProgressView()
+        let items = items
+        if let list, !items.isEmpty {
+            table(of: items, in: list)
+        } else if rows.order == nil || session.isGathering {
+            GatheringView()
         } else {
             ContentUnavailableView {
                 Label {
-                    Text(TriageList.Kind(place)?.emptyName ?? place.name)
+                    Text(kind?.emptyName ?? place.name)
                 } icon: {
                     Image(systemName: place.symbol)
                 }
@@ -34,19 +39,20 @@ struct ListScreen: View {
                 if place == .utility, session.status.isAnalyzing {
                     Text("Your photos are still being looked at.")
                 } else if session.status.access == .limited {
-                    Text("This app sees only the photos you selected.")
+                    Text("This app sees only the photos you choose.")
                 }
             }
         }
     }
 
-    private var list: TriageList? { TriageList.Kind(place).flatMap { session.overview.lists[$0] } }
+    private var kind: TriageList.Kind? { TriageList.Kind(place) }
+    private var list: TriageList? { kind.flatMap { session.overview.lists[$0] } }
+    private var items: [ItemID] { (rows.order?.ids ?? []).filter { session.index.rows[$0] != nil } }
 
-    private func rows(of list: TriageList) -> some View {
-        let items = heldOrder?.filter { session.index.rows[$0] != nil } ?? list.items
-        return ScrollViewReader { scroller in
+    private func table(of items: [ItemID], in list: TriageList) -> some View {
+        ScrollViewReader { scroller in
             List {
-                ListSummary(list: list, outcome: measuring.outcome)
+                ListSummary(list: list, items: items, outcome: measuring.outcome)
                     .listRowSeparator(.hidden)
                     .onScrollVisibilityChange(threshold: 0.1) { visible.showsTop = $0 }
                     .onDisappear { visible.showsTop = false }
@@ -58,8 +64,8 @@ struct ListScreen: View {
                 }
             }
             .readableRows()
-            .onChange(of: items) { before, _ in
-                if let first = visible.first(in: before) { scroller.scrollTo(first, anchor: .top) }
+            .onChange(of: items) { before, now in
+                if let row = visible.anchor(from: before, to: now) { scroller.scrollTo(row, anchor: .top) }
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -77,9 +83,10 @@ struct ListScreen: View {
         if measuring.progress != nil {
             Button("Stop") { measuring.stop() }.key(.measure)
         } else if list.isRankedByEstimate {
+            // The rows are looked up when it is pressed: its key goes on using the button as it was first drawn.
             Button("Measure") {
-                heldOrder = list.items
-                measuring.start(list.items.filter { session.index.rows[$0]?.size.isEstimate == true }, in: session)
+                let rows = session.index.rows
+                measuring.start(items.filter { rows[$0]?.size.isEstimate == true }, in: session)
             }
             .key(.measure)
         }
@@ -97,19 +104,6 @@ private struct ListRow: View {
             if let row = session.index.rows[item] { ItemRow(row: row, source: source) }
         }
     }
-}
-
-/// Which rows are on screen, so that a new order can leave the user where they are.
-private final class VisibleRows {
-    var showsTop = true
-    private var items: Set<ItemID> = []
-
-    func note(_ item: ItemID, isVisible: Bool) {
-        if isVisible { items.insert(item) } else { items.remove(item) }
-    }
-
-    /// The uppermost row on screen. nil at the start of the list, which stays its start.
-    func first(in order: [ItemID]) -> ItemID? { showsTop ? nil : order.first(where: items.contains) }
 }
 
 /// The title of a list that is sorted by a guess.
@@ -132,6 +126,8 @@ private struct EstimatedTitle: View {
 /// What the list holds in all, and how far its sizes can be trusted.
 private struct ListSummary: View {
     let list: TriageList
+    /// The rows below it. The list itself can be a moment ahead of them.
+    let items: [ItemID]
     let outcome: Measuring.Outcome?
 
     @Environment(Session.self) private var session
@@ -139,7 +135,7 @@ private struct ListSummary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             FlowLayout(spacing: 8) {
-                Text(list.kind.countName(list.items.count)).font(.title3.bold())
+                Text(list.kind.countName(items.count)).font(.title3.bold())
                 Text("\(String(localized: total.text)) in all").font(.title3).foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
@@ -158,7 +154,7 @@ private struct ListSummary: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var total: ItemSize { SizeTotal(list.items.compactMap { session.index.rows[$0]?.size }).size }
+    private var total: ItemSize { SizeTotal(items.compactMap { session.index.rows[$0]?.size }).size }
 }
 
 private struct MeasuringBar: View {
@@ -166,7 +162,8 @@ private struct MeasuringBar: View {
 
     var body: some View {
         ProgressView(value: Double(progress.done), total: Double(progress.total)) {
-            Text("\(progress.done) of \(progress.total) measured").font(.subheadline).monospacedDigit()
+            // Some of them are not on this device, so not every one that is done was measured.
+            Text("Measuring, \(progress.done) of \(progress.total) done").font(.subheadline).monospacedDigit()
         }
         .padding(.horizontal)
         .padding(.vertical, 10)

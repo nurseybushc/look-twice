@@ -4,14 +4,23 @@ import SwiftUI
 /// The library month by month, newest first.
 struct MonthsScreen: View {
     @Environment(Session.self) private var session
+    /// Until the months were whole once, a number here could be that of half a month.
+    @State private var wereWhole = false
 
     var body: some View {
-        content.title(of: .months)
+        content
+            .title(of: .months)
+            .onChange(of: session.isGathering, initial: true) { _, isGathering in
+                if !isGathering { wereWhole = true }
+            }
     }
 
     @ViewBuilder private var content: some View {
         let review = session.overview.months
-        if !review.months.isEmpty || review.undated > 0 {
+        let isEmpty = review.months.isEmpty && review.undated == 0
+        if session.isGathering, isEmpty || !wereWhole {
+            GatheringView()
+        } else if !isEmpty {
             List {
                 ForEach(Year.all(review.months)) { year in
                     Section {
@@ -28,14 +37,12 @@ struct MonthsScreen: View {
                 }
             }
             .readableRows()
-        } else if session.isGathering {
-            ProgressView()
         } else {
             ContentUnavailableView {
                 Label("No months yet", systemImage: Place.months.symbol)
             } description: {
                 if session.status.access == .limited {
-                    Text("This app sees only the photos you selected.")
+                    Text("This app sees only the photos you choose.")
                 } else {
                     Text("Your photos will be listed here by the month they were taken in.")
                 }
