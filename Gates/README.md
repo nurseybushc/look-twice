@@ -79,7 +79,11 @@ passed again, take out the link and the flag.
 RAW and burst photos stay locked on a version that has no gate. To add one, add the version to `VERSIONS` in `gates.py`
 and make its two files, closed.
 
+Copy jobs have one gate for all versions, so they stay on. Run their tests on the new version, and close the gate if one
+of them fails.
+
 ## Mac availability
 
-The switch itself is in App Store Connect. The file is the record of the tests it rests on, so open the gate first and
-flip the switch after. When `check` says that the gate is out of date, the switch has to go off by hand.
+The switch itself is in App Store Connect. Apple has it on by default, so it has to go off before the first release. The
+file is the record of the tests it rests on, so open the gate first and flip the switch after. When `check` says that
+the gate is out of date, the switch has to go off by hand.

@@ -58,6 +58,13 @@ extension OnADevice {
             #expect(photos.done == photos.all)
             let looks = analyzer.looks.withLock { $0 }
             #expect(looks < photos.all, "It started over.")
+            let rows = Array(engine.index.state.value.rows.values)
+            let store = try SwiftDataStore(file: Self.folder.appending(component: "again"))
+            let storing = try ContinuousClock().measure {
+                for start in stride(from: 0, to: rows.count, by: 500) {
+                    try store.save(rows: Array(rows[start..<min(start + 500, rows.count)]))
+                }
+            }
             #expect(notes.contains("memory warnings: 0") && warned() == "memory warnings: 0")
             Attachment.record(
                 TestRun.report(
@@ -65,6 +72,7 @@ extension OnADevice {
                     [
                         notes, "kept on disk: \(kept) photos", "went on for \(duration.formatted()) to the end",
                         "looked at \(looks) photos in that time", "most memory: \(peakMemory()) MB, \(warned())",
+                        "storing every item once more, 500 at a time: \(storing.formatted())",
                     ]),
                 named: "scan.txt")
             try FileManager.default.removeItem(at: Self.folder)

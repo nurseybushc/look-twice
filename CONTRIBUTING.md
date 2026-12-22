@@ -93,6 +93,15 @@ The checks guard nothing by themselves. These settings on GitHub do, and only th
 
 ## A release
 
+Two things come before the first one:
+
+- In App Store Connect, turn off availability on Apple silicon Macs. Apple turns it on by default, and it stays off
+  until the gate `mac-availability` is open.
+- Read the texts in `App/Safety.xcstrings` that are not in `.github/rules/approved-statements.json` yet, and add those
+  you approve.
+
+Then, for every release:
+
 1. Raise `CURRENT_PROJECT_VERSION` in `Config/Shared.xcconfig`, and `MARKETING_VERSION` with every new version.
 2. When that is merged and every check has passed, tag the commit with both numbers, as in `v1.0-7`.
 3. Check out the tag and archive it. Nothing else goes to the App Store, so anybody can see what a build was made from.
@@ -117,8 +126,8 @@ The checks guard nothing by themselves. These settings on GitHub do, and only th
   request leaves them as they are.
 - No other text says "freed", "recover" or "30 days", and a check looks for that. No text promises that a photo or
   space comes back, calls two photos identical, or claims that nothing would be lost.
-- A new language needs somebody who speaks it fluently and has checked every safety statement in it. Open an issue
-  before you start.
+- A new language needs somebody who speaks it fluently and has checked every safety statement in it. That person
+  approves the pull request, and it names them. Open an issue before you start.
 
 ## With a coding agent
 

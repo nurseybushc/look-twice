@@ -77,6 +77,19 @@ photos, the others do not appear either.
 
 A copy and its original are never in the queue together. When you queue one, the other one leaves the queue.
 
+## Why can't I make a smaller copy?
+
+The app makes copies of videos and stills of Live Photos, and it names the reason when it cannot. It leaves out:
+
+- slow-motion, cinematic and spatial videos, and Log and RAW footage
+- Live Photos with an effect such as Loop, and Live Photos that were edited
+- videos where a copy would save little or nothing
+- videos that it cannot read
+- items that Photos gives no file name for, or one that is too long
+- items that are being deleted or copied right now
+
+For now, smaller copies are switched off altogether, until a test on a device has passed.
+
 ## What does "Needs another look" mean?
 
 Something has changed since you put the item into the queue, so your decision may no longer fit. The app says what it

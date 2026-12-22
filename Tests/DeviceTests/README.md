@@ -184,11 +184,19 @@ account made for it and never in your own.
 
 | Gate | Needs |
 | --- | --- |
-| `copy-jobs` | Kills, reading, sizes and copies, the edited original among the changes, and the looks at copies |
+| `copy-jobs` | Kills, reading, sizes and copies, the edited original among the changes, and the looks at copies, on every version of iOS the app supports |
 | `raw-ios-…` | `aRAWPhoto` and `aRAWAndJPEGPair` in both rounds, on that version |
 | `burst-ios-…` | `somePhotosOfABurst` in both rounds, on that version, and the look at the rest of the burst |
 | `mac-availability` | All of section 6 |
 | None | Everything else. When something fails, open an issue and stop: real deletes stay closed until it is settled |
+
+Before `copy-jobs` opens, settle three things with the report on the copies:
+
+- A version of iOS that does not report the file name of a copy keeps the gate closed, because it is one gate for all
+  versions.
+- A kind of video that loses a sound track or a channel is left out from then on, with a case of its own in
+  `CopyOffer.swift`. Camera details that get lost become a loss the app names beforehand.
+- The three tolerances in `StartingValues.swift` fit the numbers in the report, or a person changes them.
 
 RAW and burst photos stay locked in the app until their gates open. The test can delete them all the same, because it
 runs an engine of its own with these two gates open. That engine is only in the test bundle, so no build that anybody
