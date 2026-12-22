@@ -1,0 +1,131 @@
+import LookTwiceCore
+import SwiftUI
+
+/// What opens on top of the list.
+enum ReviewStep: Hashable {
+    case item(ItemID)
+    case gaps
+}
+
+/// The final review: the list, the wait for Photos, and what came of it.
+struct ReviewScreen: View {
+    let review: FinalReview
+    @State private var path: [ReviewStep] = []
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            stage.navigationDestination(for: ReviewStep.self) { step in
+                switch step {
+                case .item(let id):
+                    if let entry = review.list.entries.first(where: { $0.item.id == id }) {
+                        ReviewItemScreen(review: review, entry: entry)
+                    }
+                case .gaps: GapsScreen(review: review)
+                }
+            }
+        }
+        // A list that is no longer open must not hide behind one of its photos.
+        .onChange(of: isReading) { path = [] }
+        .task { await review.follow() }
+    }
+
+    private var isReading: Bool { if case .reading = review.stage { true } else { false } }
+
+    @ViewBuilder private var stage: some View {
+        switch review.stage {
+        case .reading:
+            ReviewList(review: review)
+        case .sending:
+            Outcome(
+                title: "Waiting for Photos", symbol: "hourglass",
+                lines: ["iOS asks once more before anything is deleted. Until Photos answers, nothing else is sent and these items can’t be changed."]
+            ) {
+                LeaveButton(name: "Close", review: review)
+            }
+        case .void:
+            Outcome(
+                title: "This list is out of date", symbol: "arrow.trianglehead.2.clockwise",
+                lines: ["Something in it changed, here or in Photos, so it can’t be confirmed any more. Nothing was sent. Go back to the queue and review it again."]
+            ) {
+                LeaveButton(name: "Back to the queue", review: review)
+            }
+        case .restated(let statements):
+            Outcome(
+                title: "Something about this list changed", symbol: "arrow.trianglehead.2.clockwise",
+                lines: [
+                    statements.isEmpty
+                        ? "One of the statements you were shown no longer holds. Nothing was sent. Go back to the queue and review the list again."
+                        : "This was not on the list when you opened it. Nothing was sent. Go back to the queue and review the list again."
+                ]
+            ) {
+                LeaveButton(name: "Back to the queue", review: review)
+            } details: {
+                ForEach(statements, id: \.self) { StatementView(statement: $0, review: review) }
+            }
+        case .notSent(let refusal):
+            Outcome(title: "Nothing was sent", symbol: "hand.raised", lines: [refusal.line]) {
+                LeaveButton(name: "Back to the queue", review: review)
+            }
+        case .answered(let summary, let error):
+            ResultScreen(review: review, summary: summary, error: error)
+        case .settledEarlier:
+            Outcome(
+                title: "This could not be checked", symbol: "questionmark.circle",
+                lines: ["Access to your library changed before Photos answered. Look in Photos, under Recently Deleted and Hidden, to see what became of these items."]
+            ) {
+                LeaveButton(name: "Done", review: review)
+            }
+        }
+    }
+}
+
+/// Leaves the final review, whatever came of it. Escape does the same on every one of its screens.
+struct LeaveButton: View {
+    let name: LocalizedStringResource
+    let review: FinalReview
+
+    var body: some View {
+        Button { Task { await review.leave() } } label: { Text(name) }
+            .keyboardShortcut(.cancelAction)
+    }
+}
+
+/// One thing that came of the review, with the one thing to do next. VoiceOver moves to its title, which
+/// is how it is read out once.
+struct Outcome<Buttons: View, Details: View>: View {
+    let title: LocalizedStringResource
+    let symbol: String
+    let lines: [LocalizedStringResource]
+    @ViewBuilder let buttons: Buttons
+    @ViewBuilder let details: Details
+
+    @AccessibilityFocusState private var isOnTitle: Bool
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Image(systemName: symbol).font(.largeTitle).foregroundStyle(.secondary).accessibilityHidden(true)
+                Text(title)
+                    .font(.title.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($isOnTitle)
+                ForEach(lines, id: \.key) { Text($0) }
+                details
+            }
+            .frame(maxWidth: 700, alignment: .leading)
+            .padding()
+            .frame(maxWidth: .infinity)
+        }
+        .actionBar { buttons }
+        .task { isOnTitle = true }
+    }
+}
+
+extension Outcome where Details == EmptyView {
+    init(
+        title: LocalizedStringResource, symbol: String, lines: [LocalizedStringResource],
+        @ViewBuilder buttons: () -> Buttons
+    ) {
+        self.init(title: title, symbol: symbol, lines: lines, buttons: buttons) { EmptyView() }
+    }
+}

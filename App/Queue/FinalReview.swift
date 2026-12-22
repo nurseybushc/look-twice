@@ -1,0 +1,153 @@
+import LookTwiceCore
+import SwiftUI
+
+/// One final review, from the frozen list to what came of it.
+///
+/// It decides nothing about what may be sent: the delete queue does that again when the user confirms. It
+/// makes sure that what the user read is what is confirmed.
+@Observable
+final class FinalReview: Identifiable {
+    enum Stage {
+        case reading
+        /// Confirmed. Photos has been asked and has not answered yet.
+        case sending
+        /// Something in the list, or that it rests on, was touched.
+        case void
+        /// The list still stands, but these statements hold now and were not on screen when it opened.
+        case restated([ReviewStatement])
+        case notSent(SendRefusal)
+        case answered(AttemptSummary, error: String?)
+        /// The request was closed before Photos answered, because access was cut or the library replaced.
+        case settledEarlier
+    }
+
+    let list: Snapshot
+    /// What the user has queued and this list leaves out.
+    let held: [ItemID: HoldReason]
+    let statements: [ReviewStatement]
+    private(set) var gaps: MemoryGaps
+    private(set) var stage = Stage.reading
+    /// The Shared Library statement.
+    var isTicked = false
+    /// Every statement has been on screen, down to its last line.
+    var hasRead = false
+    private let session: Session
+
+    /// - Parameter gaps: worked out before the list is shown, so nothing moves under the user's finger.
+    init(_ list: Snapshot, held: [ItemID: HoldReason], gaps: MemoryGaps, in session: Session) {
+        self.list = list
+        self.held = held
+        self.gaps = gaps
+        self.session = session
+        statements = Self.statements(for: list, in: session)
+    }
+
+    // MARK: Staying true
+
+    /// Follows the library and the queue while the list is on screen.
+    func follow() async {
+        async let queue: Void = followQueue()
+        for await index in session.engine.index.state.values() {
+            check()
+            gaps = await MemoryGaps.left(by: list.items, in: index.rows)
+            // A scan publishes more often than anyone can read.
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        await queue
+    }
+
+    private func followQueue() async {
+        for await _ in session.engine.queue.updates.values() { check() }
+    }
+
+    /// Reads what the engine published last and not what the session shows, which can be a moment behind.
+    private func check() {
+        guard case .reading = stage else { return }
+        guard session.engine.queue.updates.value.openReview == list.id else { return stage = .void }
+        let now = Self.statements(for: list, in: session)
+        if now != statements { stage = .restated(now.filter { !statements.contains($0) }) }
+    }
+
+    private static func statements(for list: Snapshot, in session: Session) -> [ReviewStatement] {
+        ReviewStatement.all(
+            for: list, rows: session.engine.index.state.value.rows, pairs: session.engine.queue.updates.value.pairs)
+    }
+
+    // MARK: Confirm
+
+    /// Why Confirm has to wait, or nil.
+    var obstacle: LocalizedStringResource? {
+        if session.queue.unresolved != nil { return SendRefusal.attemptUnresolved.line }
+        if !hasRead { return "The statements come first. Confirm waits until you have seen them all." }
+        if list.needsSharedLibraryTick, !isTicked { return SendRefusal.needsSharedLibraryTick.line }
+        return nil
+    }
+
+    /// Sends the list. The stage changes before anything is awaited, so a second tap finds nothing to confirm.
+    func confirm() {
+        check()
+        guard case .reading = stage, obstacle == nil else { return }
+        stage = .sending
+        Task {
+            switch await session.engine.queue.confirm(list.id, sharedLibraryTicked: isTicked) {
+            case .notSent(.attemptUnresolved), .notSent(.needsSharedLibraryTick):
+                // The list was not touched and can still be confirmed later.
+                stage = .reading
+                check()
+            case .notSent(let refusal):
+                stage = .notSent(refusal)
+            case .answered(let summary, let error):
+                stage = .answered(summary, error: error)
+                // The user may have closed the wait. What came of a delete is shown all the same.
+                session.review = self
+            case .settledEarlier:
+                stage = .settledEarlier
+            }
+        }
+    }
+
+    /// Takes the review off the screen. A list that was not confirmed is given up first, so that closing it
+    /// can never reach a list that is opened after it.
+    func leave() async {
+        if case .sending = stage {} else { await session.engine.queue.closeReview() }
+        if session.review === self { session.review = nil }
+    }
+
+    // MARK: The items
+
+    /// The present facts about an item of the list. The index can be a moment behind, and no item of the
+    /// list is ever left out for that.
+    func row(of entry: Snapshot.Entry) -> AssetRow {
+        session.index.rows[entry.item.id] ?? AssetRow(entry.item, size: ItemSize(bytes: 0, source: .estimate))
+    }
+
+    var noun: ItemNoun { ItemNoun(list.entries.map(\.item.media)) }
+}
+
+nonisolated extension MemoryGaps {
+    /// Away from the screen, because it goes through the whole library.
+    @concurrent static func left(by items: [ItemID], in rows: [ItemID: AssetRow]) async -> MemoryGaps {
+        MemoryGaps(removing: items, rows: rows, calendar: .current)
+    }
+}
+
+/// Shows the final review over everything else. It sits outside the two layouts, so it stays when they swap.
+struct ReviewCover: ViewModifier {
+    @Bindable var session: Session
+    @Environment(Navigator.self) private var navigator
+
+    func body(content: Content) -> some View {
+        content
+            .fullScreenCover(item: $session.review) { review in
+                ReviewScreen(review: review).modifier(Questions(session: session, isOnCover: true))
+                    .environment(navigator)
+                    .environment(session)
+            }
+            .onChange(of: session.review == nil, initial: true) { navigator.isCovered = session.review != nil }
+            // Another library took the place of this one. Its list is not brought back with it.
+            .onDisappear {
+                session.review = nil
+                navigator.isCovered = false
+            }
+    }
+}
