@@ -50,7 +50,13 @@ public struct MediaExporter: CopyExporter {
         guard let session = AVAssetExportSession(asset: video.asset, presetName: preset) else {
             throw ItemFileError.failed("This video cannot be exported.")
         }
-        session.audioMix = video.audioMix
+        // A phone keeps spatial sound as an alternate of the stereo track, and an export drops alternates
+        // unless it is told not to. It takes that or an audio mix, and raises an exception for both.
+        if let audioMix = video.audioMix {
+            session.audioMix = audioMix
+        } else {
+            session.audioTrackGroupHandling = .preserveAlternateTracks
+        }
         // Whatever the export writes on the side goes when the job's own folder does.
         session.directoryForTemporaryFiles = file.deletingLastPathComponent()
         let states = session.states(updateInterval: 0.25)
