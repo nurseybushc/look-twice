@@ -137,7 +137,7 @@ A held-out set is good for one choice of numbers. Once you have seen what came o
 ## Once a gate is open
 
 CI runs `evaluate check` on every commit. It judges each open level again on the held-out set, at the numbers in its
-gate, and fails when one no longer passes or a file is missing. The gates also cover this folder, so a change to it
+gate, and fails when one no longer passes or a file is missing. The gates also cover the held-out set, so a change to it
 closes them until you have judged again.
 
 ## What may be in here

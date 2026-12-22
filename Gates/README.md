@@ -6,6 +6,9 @@ missing, damaged or out of date means closed, and a debug build is no exception.
 
 Only a person opens a gate, after running its test. A coding agent never does.
 
+Copy jobs have to be tested before their gate can open. `App/Shell/TestRun.swift` switches them on for that, in a debug
+build and on a library that holds nothing but fixtures.
+
 | Gate | What it opens | The test behind it |
 | --- | --- | --- |
 | `real-deletes` | Deletes in the user's own library | The contract tests, passing in CI |

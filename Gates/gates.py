@@ -44,8 +44,8 @@ class Gate(NamedTuple):
     version: Optional[int] = None
 
 
-# What a labeled photo set was judged on: the numbers Vision gives, the picture it sees, and the sets themselves.
-SCORED = (PHOTOS + "VisionAnalyzer.swift", PHOTOS + "PhotoKitImages.swift", "Evaluation")
+# What a labeled photo set was judged on: the numbers Vision gives, the picture it sees, and the set itself.
+SCORED = (PHOTOS + "VisionAnalyzer.swift", PHOTOS + "PhotoKitImages.swift", "Evaluation/held-out")
 GROUPED = (CORE + "Similarity", CORE + "Model/StartingValues.swift") + SCORED
 # The delete matrix: which photos are RAW or part of a burst, what locks them, and the request itself.
 DELETED = (ADAPTER, CORE + "DeleteQueue", PHOTOS + "InView.swift", PHOTOS + "LibraryItem+Photos.swift",

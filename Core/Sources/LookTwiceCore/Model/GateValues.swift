@@ -3,9 +3,12 @@ import Foundation
 extension Gates {
     /// The gates that were open when this app was built, on the iOS version it runs on.
     ///
-    /// The build works them out from the files under `Gates/`. Nothing else opens a gate for the real library:
-    /// no setting, no launch argument and no debug build. A file that is missing, damaged or in a form this
-    /// code does not know leaves every gate closed.
+    /// The build works them out from the files under `Gates/`. Nothing else opens a gate for the user's own library:
+    /// no setting, no launch argument and no debug build. A file that is missing, damaged or in a form this code does
+    /// not know leaves every gate closed.
+    ///
+    /// Copy jobs have to be tested before a person can open their gate. For that a debug build has `TestRun`, which
+    /// works only on a library of fixtures.
     /// - Parameters:
     ///   - file: `Gates.json` in the app's bundle.
     ///   - iOS: the major version. RAW and burst queueing open only on a version that was tested.

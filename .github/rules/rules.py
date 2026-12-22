@@ -183,7 +183,8 @@ def is_for_debug_only(lines):
 def gates():
     """The gates hold, the link to the delete adapter fits them, and the real library takes them from the build.
 
-    There is one exception. Copy jobs are tested before their gate is open, and only a person opens that gate. So
+    Besides the sample tour, no part of the app sets a gate. There is one exception. Copy jobs are tested before their
+    gate is open, and only a person opens that gate. So
     TEST_RUN may switch them on, and nothing else, while all of it stands in #if DEBUG. No build that ships has that
     file then, and product.py looks for it in the app itself."""
     for command in ("check", "adapter"):
@@ -192,11 +193,13 @@ def gates():
         if run.returncode:
             yield from (run.stderr.strip() or "gates.py %s fails" % command).splitlines()
     beside_photos = {path for path, _, module in in_code(IMPORT) if module == "LookTwicePhotos"}
-    for path, line, _ in in_code(r"\bgates:(?!\s*Gates\(builtIn:\s*Bundle\.main\.url\(forResource:)"
-                                 r"|\bgates\b[\w.\[\]]*\s*=(?!=)"):
-        if path in beside_photos and not path.startswith("Tests/") and not switches_copies_on_for_a_test(path, line):
-            yield at(path, line, "where the Photos library is, write gates: Gates(builtIn: Bundle.main.url("
-                                 "forResource: …)) and nothing else, so that no build can open one by hand")
+    handed_over = r"\bgates:(?!\s*Gates\(builtIn:\s*Bundle\.main\.url\(forResource:)"
+    for path, line, code in in_code(handed_over + r"|\bgates\b[\w.\[\]]*\s*=(?!=)"):
+        in_reach = path in beside_photos and not path.startswith("Tests/")
+        is_set = code.endswith("=") and path.startswith("App/") and not path.startswith("App/Sample/")
+        if (in_reach or is_set) and not switches_copies_on_for_a_test(path, line):
+            yield at(path, line, "the gates come from the build, so that nobody can open one by hand. Where the Photos "
+                                 "library is, write gates: Gates(builtIn: Bundle.main.url(forResource: …))")
 
 
 def packages():

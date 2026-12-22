@@ -115,6 +115,7 @@ BAD = {
         ("App/A.swift", photos("parts.gates.copyJobs = true"), 2),
         ("App/A.swift", photos("parts.gates.levels[.strict] = 1"), 2),
         ("App/A.swift", photos("parts.gates = opened"), 2),
+        ("App/A.swift", "import LookTwiceCore\nfunc open(_ gates: inout Gates) { gates.realDeletes = true }", 2),
         # The one exception is one line, in one file, in a debug build.
         ("App/A.swift", debug("parts.gates.copyJobs = true"), 3),
         (rules.TEST_RUN, photos("parts.gates.copyJobs = true"), 2),
@@ -208,6 +209,7 @@ FINE = {
         ("App/A.swift", photos('Parts(gates: Gates(\n    builtIn: Bundle.main.url(forResource: "Gates", withExtension: '
                                '"json")))').replace("(\n    ", "(")),
         ("App/A.swift", photos("if engine.gates.copyJobs == true {}")),
+        ("App/A.swift", "import LookTwiceCore\nlet lines = Lines(gates: engine.gates)"),
         ("App/Sample/A.swift", "import LookTwiceFake\nvar gates = Gates()\ngates.copyJobs = true"),
         (rules.TEST_RUN, "// A test.\n" + debug("#if A\n#else\n#endif\nparts.gates.copyJobs = true // On")),
     ],
