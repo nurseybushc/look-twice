@@ -197,10 +197,10 @@ public actor CopyMaker {
             try await conditions.waitUntilAllowed()
             try? FileManager.default.removeItem(at: file)
             let finished = try await withThrowingTaskGroup(of: Bool.self) { group in
-                group.addTask { [exporter, progress] in
+                group.addTask { [self] in
                     do {
                         try await exporter.write(record.kind, of: record.original, to: file) { step in
-                            isOver.withLock { if !$0 { progress.send(CopyProgress(record, step)) } }
+                            isOver.withLock { if !$0 { self.report(record, step) } }
                         }
                         return true
                     } catch is ExportInterrupted {
@@ -259,8 +259,9 @@ public actor CopyMaker {
         journal.note(record.id) { if $0.isRunning { $0.end = end } }
     }
 
-    private func report(_ record: CopyRecord, _ step: CopyProgress.Step) {
-        progress.send(CopyProgress(record, step))
+    /// A job that was settled while it waited for Photos has nothing more to say. The next one may be at work.
+    private nonisolated func report(_ record: CopyRecord, _ step: CopyProgress.Step) {
+        if journal[record.id]?.isRunning == true { progress.send(CopyProgress(record, step)) }
     }
 
     // MARK: The library check

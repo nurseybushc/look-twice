@@ -53,7 +53,7 @@ import Testing
     }
 
     /// The download can be the longest part of a job, so it shows before the export begins. A last word about it that
-    /// comes late does not bring a job back that is over.
+    /// comes late does not bring back a step that is over, or a job.
     @Test func aDownloadShowsWhileItRuns() async throws {
         let bench = EngineBench()
         bench.library.add(.video("video"), content: .file)
@@ -67,6 +67,10 @@ import Testing
         #expect(copies.progress.value?.step == .downloading(0.25))
         report(.exporting(0.5))
         #expect(copies.progress.value?.step == .exporting(0.5))
+        bench.library.onSave(SaveBehavior { _ in
+            report(.downloading(1))
+            #expect(copies.progress.value?.step == .saving)
+        })
         exporter.goOn()
         #expect(try await job.value.check == .passed)
         report(.downloading(1))

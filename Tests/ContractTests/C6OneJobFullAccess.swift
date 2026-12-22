@@ -53,9 +53,10 @@ import Testing
         #expect(bench.library.entries.count == 4)
     }
 
-    /// A cut in access settles the first job while its copy is read, and then access is back. That read ends with the
-    /// next job at work, and takes neither its file nor its progress away.
-    @Test func aJobThatEndsLateLeavesTheNextOneAlone() async throws {
+    /// A cut in access settles the first job while its copy is saved or read, and then access is back. The job ends with
+    /// the next one at work, and takes neither its file nor its progress away.
+    @Test(arguments: ["saved", "digest"])
+    func aJobThatEndsLateLeavesTheNextOneAlone(call: String) async throws {
         let bench = EngineBench(), outside = Outside(bench), screen = Screen()
         for id in ["first", "second"] as [ItemID] { bench.library.add(.video(id), content: .file) }
         bench.library.holdNotices()
@@ -65,7 +66,7 @@ import Testing
             _ = await gate.stream.first { true }
             return try await engine.copies.make(.video1080, of: "second")
         }
-        outside.before(.named("digest")) {
+        outside.before(.named(call)) {
             bench.library.setAccess(.limited)
         } then: {
             await engine.deliver(bench.library)
