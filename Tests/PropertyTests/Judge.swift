@@ -48,7 +48,6 @@ enum Fault: String, CaseIterable, Comparable, Sendable {
     case falseReport = "a request was reported otherwise than it ended"
     case nobodyDecided = "a decision was there that the user had not made"
     case libraryChanged = "the library changed without a request, a job or an event in Photos"
-    case changeMissed = "the app went by an item as it was before a change whose notice a kill had cut off"
 
     /// nil when it breaks no single rule.
     var rule: ContractRule? { ContractRule(rawValue: String(rawValue.prefix(2))) }
@@ -73,8 +72,6 @@ struct Judge {
     private var untold: [ItemID: Int] = [:]
     /// The items with a notice held back.
     private var late: Set<ItemID> = []
-    /// Those whose notice was still held back at a kill, until they change again.
-    private var missed: Set<ItemID> = []
 
     /// The decisions, also while the app is killed.
     private var decisions: [ItemID: Step.Decision] = [:]
@@ -150,10 +147,6 @@ struct Judge {
     }
 
     private mutating func expect(_ holds: Bool, _ fault: Fault) { if !holds { faults.insert(fault) } }
-    /// For what the app reads from its index, which can have missed a change to these items.
-    private mutating func expect(_ holds: Bool, _ fault: Fault, knowing items: [ItemID]) {
-        expect(holds, missed.isDisjoint(with: items) ? fault : .changeMissed)
-    }
 
     // MARK: The library
 
@@ -190,15 +183,9 @@ struct Judge {
                 if step.app == nil { edits[id] = now }
             }
         }
-        if Event.inPhotos.contains(event.verb), !event.has("late"), let item = event.item,
-            library[item] != before[item]
-        {
-            missed.remove(item)
-        }
         // A kill drops the notices held back, so the app finds those changes without a word about their kind.
         if step.app == nil {
             edits.merge(untold, uniquingKeysWith: max)
-            missed.formUnion(late)
             (untold, late) = ([:], [])
         }
     }
@@ -469,13 +456,13 @@ struct Judge {
         for group in app.groups {
             let members = group.members.filter { library[$0] != nil }
             let areAllQueued = members.allSatisfy { app.decisions[$0].map { $0.stale == nil } ?? false }
-            expect(members.count < 2 || !areAllQueued, .nobodyHeldBack, knowing: group.members)
+            expect(members.count < 2 || !areAllQueued, .nobodyHeldBack)
         }
         for pair in pairs {
             let isPaired = app.copies[pair.copy]?.originals.contains(pair.original) == true
             let isGrouped = app.groups.contains { Set($0.members).isSuperset(of: pair.halves) }
-            expect(isPaired, .pairUnknown, knowing: pair.halves)
-            expect(!isGrouped, .pairGrouped, knowing: pair.halves)
+            expect(isPaired, .pairUnknown)
+            expect(!isGrouped, .pairGrouped)
             guard isPaired else { continue }
             expect(!queued.isSuperset(of: pair.halves), .pairQueued)
             for (half, other) in [(pair.copy, pair.original), (pair.original, pair.copy)]

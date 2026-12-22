@@ -5,7 +5,7 @@ import Testing
 /// Both contracts on random sequences of events, judged after every step.
 @Suite struct RandomSequences {
     /// Faults the app has. `KnownIssues` holds a short sequence for each.
-    private static let known: Set<Fault> = [.changeMissed, .sentProtectedAgain]
+    private static let known: Set<Fault> = [.sentProtectedAgain]
 
     @Test func everyRuleHolds() async throws {
         let batch = try await Batch.play(0..<10_000)

@@ -16,6 +16,8 @@ public enum StartingValues {
     public static let memoryGapsShown = 3
     /// How many images Vision works on at once.
     public static let analysisWidth = 2
+    /// While photos are being compared, a change in the library waits this many seconds before that starts over.
+    public static let pauseBetweenAnalyses = 5.0
     /// What a copy job leaves free on the device, on top of the room it may need itself.
     public static let spareSpace: Int64 = 200_000_000
 }

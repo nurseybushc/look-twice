@@ -6,7 +6,10 @@ public struct EngineStatus: Hashable, Sendable {
     /// false until unfinished work is settled and what the app can no longer fetch is erased. No screen of
     /// the library loads before that.
     public var isReady = false
+    /// Photos are being compared, so more groups can come.
     public var isAnalyzing = false
+    /// The disk does not hold all that was read and found. The device may have no space left.
+    public var isUnsaved = false
     /// Settings, month progress, and the notices the user has not seen.
     public var app = AppState()
 
@@ -77,6 +80,10 @@ public actor ReviewEngine {
     private var levelChanged = false
     private var lastTask: Task<Void, Never>?
     private var analysis: Task<Void, Never>?
+    /// Waits to start the analysis over, because something has changed since the running one began.
+    private var nextAnalysis: Task<Void, Never>?
+    /// Reads the files of touched copies.
+    private var rereading: Task<Void, Never>?
     private var listening: Task<Void, Never>?
 
     public init(_ parts: Parts) async throws {
@@ -133,13 +140,15 @@ public actor ReviewEngine {
     /// Returns once everything that has happened so far has been worked through, analysis included.
     public func finishWork() async {
         await lastTask?.value
+        await rereading?.value
+        if nextAnalysis != nil { analyze() }
         await analysis?.value
     }
 
     /// Stops listening and analyzing. What was found so far is stored.
     public func stop() {
         listening?.cancel()
-        analysis?.cancel()
+        stopAnalysis()
     }
 
     // MARK: Settings and notices
@@ -222,9 +231,12 @@ public actor ReviewEngine {
         guard seesLibrary else { return }
         if !notice.isComplete, await isReplaced() { await startOver() }
         if accessChanged || !isTold { await queue.validate() }
-        let token = library.historyToken()
+        var token = library.historyToken()
         if notice.isComplete, !accessChanged {
             await index.apply(notice.touched, kinds: notice.kinds)
+            // The history can be ahead of the notices. After a kill, the next launch has to read what this one was not
+            // told yet, so the token stays where it is.
+            token = app.historyToken
         } else {
             await index.reconcile()
         }
@@ -233,11 +245,15 @@ public actor ReviewEngine {
 
     /// Brings everything built on the index up to date with it.
     private func followIndex(to token: HistoryToken?) async {
-        if await index.isSaved { app.historyToken = token }
+        if await index.isSaved { app.historyToken = token } else { updateStatus { $0.isUnsaved = true } }
         forgetReviewedItemsOutOfView()
         await queue.update(pairs: index.pairs())
-        await copies.rereadTouchedCopies()
-        analyze()
+        // A video can take minutes to read, and nothing else has to wait for that.
+        rereading = Task { [copies, rereading] in
+            await rereading?.value
+            await copies.rereadTouchedCopies()
+        }
+        analyzeSoon()
         let missing = await queue.missingSupports()
         // A cut in access takes items out of view as well. The step for its own notice settles that.
         guard library.access() == status.value.access else { return }
@@ -281,7 +297,7 @@ public actor ReviewEngine {
         }
         var isErased = true
         if access.reach < last.reach {
-            analysis?.cancel()
+            stopAnalysis()
             await settleUnfinishedWork(as: .accessReduced)
             if access.reach == 0 {
                 isErased = await erase(keepingCounts: true)
@@ -308,7 +324,10 @@ public actor ReviewEngine {
 
     /// A local identifier is valid on one device only. When the history is unavailable and nothing stored
     /// can be fetched, this is a different library, and none of the old one's photos was deleted.
+    ///
+    /// At limited access there is never a history, and a new selection can leave out everything the last one held.
     private func isReplaced() async -> Bool {
+        guard library.access() == .full else { return false }
         if let token = app.historyToken, (try? library.history(since: token)) != nil { return false }
         return await !index.reachesLibrary(queue.knownItems)
     }
@@ -325,7 +344,7 @@ public actor ReviewEngine {
     /// Erases the store and both journals, and settings with them. Notices the user has not seen stay.
     /// - Returns: whether nothing else is left on disk.
     private func erase(keepingCounts: Bool) async -> Bool {
-        analysis?.cancel()
+        stopAnalysis()
         // The app state is about to go, and the journal keeps what the user has still to be told.
         for notice in app.notices { await queue.tell(notice) }
         // The journals go last. After a kill in between they still show that there is something to erase.
@@ -344,9 +363,31 @@ public actor ReviewEngine {
 
     // MARK: Analysis
 
+    /// Changes come in swarms, as while iCloud brings photos in, and each analysis begins by planning for the whole
+    /// library. So a running one goes on for a moment, and the next covers all that has changed until then.
+    private func analyzeSoon() {
+        guard status.value.isAnalyzing else { return analyze() }
+        guard nextAnalysis == nil else { return }
+        nextAnalysis = Task {
+            try? await Task.sleep(for: .seconds(StartingValues.pauseBetweenAnalyses))
+            if !Task.isCancelled { analyze() }
+        }
+    }
+
+    private func stopAnalysis() {
+        cancelAnalysis()
+        updateStatus { $0.isAnalyzing = false }
+    }
+
+    private func cancelAnalysis() {
+        nextAnalysis?.cancel()
+        nextAnalysis = nil
+        analysis?.cancel()
+    }
+
     /// Starts the analysis over from what is stored. Everything it had found so far is kept.
     private func analyze() {
-        analysis?.cancel()
+        cancelAnalysis()
         let input = SimilarityEngine.Input(
             rows: index.state.value.rows, pairs: queue.updates.value.pairs, level: groupingLevel,
             groups: queue.updates.value.groups)
@@ -355,9 +396,16 @@ public actor ReviewEngine {
             // Side by side, so that no group has to wait until the last video is read.
             async let tracks: Void = sizes.readTracks(input.rows) { await self.take($0, from: input) }
             await similarity.update(input) { await self.take($0, from: input) }
-            await tracks
             if !Task.isCancelled { updateStatus { $0.isAnalyzing = false } }
+            await noteWhetherSaved()
+            await tracks
+            await noteWhetherSaved()
         }
+    }
+
+    private func noteWhetherSaved() async {
+        let isIndexSaved = await index.isSaved, areDistancesSaved = await similarity.isSaved
+        if !Task.isCancelled { updateStatus { $0.isUnsaved = !isIndexSaved || !areDistancesSaved } }
     }
 
     private func take(_ update: AnalysisUpdate, from input: SimilarityEngine.Input) async {

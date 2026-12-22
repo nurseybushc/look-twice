@@ -58,6 +58,29 @@ import Testing
         #expect(bench.library.requests.isEmpty)
     }
 
+    /// The app comes to the front, and only then does Photos say what kind of change each was. At limited access there
+    /// is no history that would name the items before that.
+    @Test(arguments: [PhotosAccess.full, .limited], [Change.unfavorited, .dated, .captioned, .edited])
+    func aChangeWhileTheAppWasAwayIsWhatPhotosSaysItIs(access: PhotosAccess, change: Change) async throws {
+        let bench = EngineBench()
+        for item in [LibraryItem.photo("photo"), .video("video", at: 500)] {
+            bench.library.add(item, content: .file)
+            change.prepare(item.id, in: bench.library)
+        }
+        let engine = try await bench.launch(holding: [])
+        _ = try await engine.copies.make(.video1080, of: "video")
+        bench.library.setAccess(access)
+        await engine.deliver(bench.library)
+        try await engine.queue.delete("photo", from: .months, overriding: .all)
+
+        for id in ["photo", "video"] as [ItemID] { change.happen(to: id, in: bench.library) }
+        await engine.enterForeground()
+        await engine.deliver(bench.library)
+        #expect(engine.queue["photo"]?.stale == (change == .edited ? .edited : nil))
+        #expect(
+            try engine.copyList(bench).map(\.status) == [.pair(change == .edited ? .fromEarlierVersion : .replacement)])
+    }
+
     /// A Live Photo has a better photo in its group and a smaller copy. It is queued on the strength of one of the
     /// two, and a notice names only the other.
     @Test(arguments: [true, false])

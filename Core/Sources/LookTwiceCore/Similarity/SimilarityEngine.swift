@@ -97,6 +97,9 @@ public actor SimilarityEngine {
         scores = scores.filter { grouped.contains($0.key) || ($0.value.value == nil && input.rows[$0.key] != nil) }
     }
 
+    /// Whether the store holds every distance. While it does not, the photos they belong to count as waiting.
+    public var isSaved: Bool { distances.isSaved }
+
     /// Erases every distance of an item that is not among these.
     /// - Returns: whether they are off the disk.
     @discardableResult

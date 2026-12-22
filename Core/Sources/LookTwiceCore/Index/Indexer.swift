@@ -133,19 +133,22 @@ public actor Indexer {
             })
     }
 
-    /// Changes rows, then saves these and whatever an earlier write missed.
+    /// Changes rows, then saves these and whatever an earlier write missed. The first write that fails ends the try,
+    /// so with no space left a scan does not write everything again with every batch it reads.
     private func set(_ changes: [(ItemID, AssetRow?)]) {
         for (id, row) in changes {
             rows[id] = row
             unsaved.insert(id)
         }
-        guard !unsaved.isEmpty else { return }
         do {
-            let removed = unsaved.filter { rows[$0] == nil }
-            if !removed.isEmpty { try store.remove(rows: removed) }
-            let kept = unsaved.compactMap { rows[$0] }
-            if !kept.isEmpty { try store.save(rows: kept) }
-            unsaved = []
+            while !unsaved.isEmpty {
+                let batch = Set(unsaved.prefix(Self.batch))
+                let removed = batch.filter { rows[$0] == nil }
+                if !removed.isEmpty { try store.remove(rows: removed) }
+                let kept = batch.compactMap { rows[$0] }
+                if !kept.isEmpty { try store.save(rows: kept) }
+                unsaved.subtract(batch)
+            }
         } catch {}
     }
 

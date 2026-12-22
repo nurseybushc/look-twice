@@ -147,6 +147,45 @@ import Testing
         #expect(engine.index.state.value.rows.isEmpty)
     }
 
+    // MARK: Limited access
+
+    /// iOS gives no history at limited access. When nothing the app knows is in view any more, the user has chosen
+    /// other photos or deleted these, and it is the same library.
+    @Test(arguments: Heard.allCases, [true, false])
+    func aNewSelectionIsNoDifferentLibrary(heard: Heard, isEmpty: Bool) async throws {
+        var engine = try await launch()
+        bench.library.setAccess(.limited)
+        await engine.deliver(bench.library)
+        await engine.setSharesLibrary(true)
+        for id in bench.library.identifiers() { bench.library.setSelected(false, id) }
+        if !isEmpty { bench.library.add(.photo("new", at: 500)) }
+        _ = bench.library.takeNotices()
+        engine = try await hear(heard, engine)
+
+        #expect(engine.status.value.app.notices.isEmpty)
+        #expect(engine.status.value.app.sharesLibrary == true)
+        #expect(engine.index.state.value.rows.keys.sorted() == (isEmpty ? [] : ["new"]))
+        #expect(engine.queue.updates.value.decisions.isEmpty)
+        #expect(engine.queue.updates.value.vanished == 3)
+    }
+
+    /// Everything in the selection is deleted, and the app comes to the front before Photos has answered.
+    @Test func deletingAWholeSelectionIsNoDifferentLibrary() async throws {
+        bench.library.setAccess(.limited)
+        let engine = try await bench.launch(holding: [.photo("a"), .photo("b", at: 60)])
+        await engine.setSharesLibrary(true)
+        for id in ["a", "b"] as [ItemID] { try await engine.queue.delete(id, from: .months) }
+        bench.library.onPrompt { [bench] items in
+            bench.library.remove(Set(items))
+            await engine.enterForeground()
+            return .delete
+        }
+        #expect(await engine.queue.send("a", "b")?.summary?.removed == 2)
+        await engine.deliver(bench.library)
+        #expect(engine.status.value.app.notices.isEmpty)
+        #expect(engine.status.value.app.sharesLibrary == true)
+    }
+
     // MARK: Steps
 
     private func launch() async throws -> ReviewEngine {

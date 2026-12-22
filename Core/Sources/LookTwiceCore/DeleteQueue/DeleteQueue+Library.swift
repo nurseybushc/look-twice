@@ -18,10 +18,12 @@ extension DeleteQueue {
     /// the notice Photos sends next. If none comes, the next validation counts it as an edit.
     /// - Parameter touched: nil when Photos cannot say what changed.
     public func libraryChangedWhileAway(_ touched: Set<ItemID>?) {
-        guard let touched else { return validate() }
-        if let list = snapshot, !list.isUsed, !touched.isDisjoint(with: list.concerned) { snapshot = nil }
-        let found = library.items(touched)
-        validate(touched.filter { found[$0] == nil })
+        // At limited access Photos never says, but the notice still comes.
+        guard touched != nil || library.access() == .limited else { return validate() }
+        if let touched, let list = snapshot, !list.isUsed, !touched.isDisjoint(with: list.concerned) { snapshot = nil }
+        let known = touched ?? knownItems
+        let found = library.items(known)
+        validate(known.filter { found[$0] == nil })
     }
 
     /// Compares decisions and copy records with the library, and marks what no longer stands.

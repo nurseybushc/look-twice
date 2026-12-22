@@ -74,9 +74,10 @@ public final class FakeLibrary: PhotoLibrary, Sendable {
 
     public func history(since token: HistoryToken) throws(HistoryUnavailable) -> LibraryHistory {
         let found: LibraryHistory? = state.withLock { state in
-            guard let since = Int(String(decoding: token.data, as: UTF8.self)), since >= state.historyStart else {
-                return nil
-            }
+            // Below full access the app gets no history from Photos either.
+            guard state.access == .full, let since = Int(String(decoding: token.data, as: UTF8.self)),
+                since >= state.historyStart
+            else { return nil }
             return LibraryHistory(
                 touched: Set(state.changes.filter { $0.tick > since }.map(\.item)),
                 token: HistoryToken(data: Data(String(state.tick).utf8)))

@@ -2,11 +2,16 @@
 ///
 /// A large library has half a million, so photos are numbered and a pair is two numbers in one.
 struct Distances {
+    /// So many are saved at a time.
+    private static let batch = 500
+
     private var numbers: [ItemID: Int] = [:]
     private(set) var items: [ItemID] = []
     private var values: [UInt64: Double] = [:]
     /// Pairs measured or dropped since the last save that went through.
     private var unsaved: Set<UInt64> = []
+    /// Whether the store holds every distance.
+    var isSaved: Bool { unsaved.isEmpty }
 
     /// Number the photos in view before loading, and the identifiers read from the store are not kept.
     mutating func number(_ item: ItemID) -> Int {
@@ -45,15 +50,18 @@ struct Distances {
         }
     }
 
+    /// The first write that fails ends the try, so with no space left it costs one batch and not all there is.
     mutating func save(to store: any Store, revision: Int) throws {
-        guard !unsaved.isEmpty else { return }
-        let dropped = unsaved.filter { values[$0] == nil }
-        if !dropped.isEmpty { try store.remove(distances: Set(dropped.map(pair))) }
-        let found = unsaved.compactMap { key in
-            values[key].map { PairDistance(pair: pair(key), distance: $0, revision: revision) }
+        while !unsaved.isEmpty {
+            let batch = Set(unsaved.prefix(Self.batch))
+            let dropped = batch.filter { values[$0] == nil }
+            if !dropped.isEmpty { try store.remove(distances: Set(dropped.map(pair))) }
+            let found = batch.compactMap { key in
+                values[key].map { PairDistance(pair: pair(key), distance: $0, revision: revision) }
+            }
+            if !found.isEmpty { try store.save(distances: found) }
+            unsaved.subtract(batch)
         }
-        if !found.isEmpty { try store.save(distances: found) }
-        unsaved = []
     }
 
     private func pair(_ key: UInt64) -> ItemPair {
