@@ -84,7 +84,8 @@ final class FinalReview: Identifiable {
 
     private static func statements(for list: Snapshot, in session: Session) -> [ReviewStatement] {
         ReviewStatement.all(
-            for: list, rows: session.engine.index.state.value.rows, pairs: session.engine.queue.updates.value.pairs)
+            for: list, rows: session.engine.index.state.value.rows, pairs: session.engine.queue.updates.value.pairs,
+            records: session.engine.copies.records)
     }
 
     // MARK: Confirm

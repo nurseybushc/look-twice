@@ -98,18 +98,50 @@ import Testing
         #expect(try await stage.statements(stage.open("w", "v")).untested == [["v", copy]])
     }
 
-    /// The delete does not rest on the copy, so an edit to it does not void the list.
-    @Test func aCopyEditedWhileTheListIsShownIsNamedFromThenOn() async throws {
+    /// The delete does not rest on the copy, so a change to it does not void the list. Another file shows only in its
+    /// digest.
+    @Test(arguments: [true, false])
+    func aCopyThatChangesWhileTheListIsShownIsNamedFromThenOn(isEdit: Bool) async throws {
         let stage = try await ReviewStage(.video("v"))
         let copy = try await stage.copy("v")
         try await stage.engine.queue.delete("v", from: .videos)
         let list = try await stage.open("v")
         let shown = stage.statements(list)
         #expect(shown.untested == [])
-        stage.library.edit(copy)
+        if isEdit {
+            stage.library.edit(copy)
+        } else {
+            stage.library.replaceContent(Data("something else".utf8), of: copy)
+        }
         await stage.deliver()
         #expect(stage.queue.openReview == list.id)
         #expect(stage.statements(list) != shown)
+        #expect(stage.statements(list).untested == [["v", copy]])
+    }
+
+    /// Adding a caption to a copy moves its modification date and leaves its file as it was.
+    @Test func aCopyThatWasOnlyTouchedIsStillTested() async throws {
+        let stage = try await ReviewStage(.video("v"))
+        let copy = try await stage.copy("v")
+        try await stage.engine.queue.delete("v", from: .videos)
+        let list = try await stage.open("v")
+        stage.library.touch(copy)
+        await stage.deliver()
+        #expect(stage.queue.openReview == list.id)
+        #expect(stage.statements(list).untested == [])
+    }
+
+    /// The app forgets how the check came out when one of the two leaves view, and the name alone says nothing of it.
+    @Test func aCopyThatWasOutOfViewForAWhileIsNoLongerTested() async throws {
+        let stage = try await ReviewStage(.video("v"))
+        let copy = try await stage.copy("v")
+        try await stage.engine.queue.delete("v", from: .videos)
+        let list = try await stage.open("v")
+        for isHidden in [true, false] {
+            stage.library.setHidden(isHidden, copy)
+            await stage.deliver()
+        }
+        #expect(stage.queue.openReview == list.id)
         #expect(stage.statements(list).untested == [["v", copy]])
     }
 
@@ -173,7 +205,7 @@ import Testing
 
 extension ReviewStage {
     fileprivate func statements(_ list: Snapshot) -> [ReviewStatement] {
-        ReviewStatement.all(for: list, rows: rows, pairs: queue.pairs)
+        ReviewStatement.all(for: list, rows: rows, pairs: queue.pairs, records: engine.copies.records)
     }
 }
 

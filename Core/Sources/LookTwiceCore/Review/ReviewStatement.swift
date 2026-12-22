@@ -29,9 +29,12 @@ public enum ReviewStatement: Hashable, Sendable {
     ///
     /// A list stays as it was frozen while the library moves on. When the original of a listed copy goes out of
     /// view, the list is not void, and its copy has become the only version. So work the statements out again
-    /// whenever the rows or the pairs change, and compare: once they differ from the ones on screen, the user
-    /// has not read what now holds.
-    public static func all(for list: Snapshot, rows: [ItemID: AssetRow], pairs: CopyPairs) -> [ReviewStatement] {
+    /// whenever the rows, the pairs or the records change, and compare: once they differ from the ones on screen, the
+    /// user has not read what now holds.
+    /// - Parameter records: every copy job on record.
+    public static func all(
+        for list: Snapshot, rows: [ItemID: AssetRow], pairs: CopyPairs, records: [CopyRecord]
+    ) -> [ReviewStatement] {
         var hasCopies = false
         var untested: [UntestedCopy] = []
         var onlyVersions: [ItemID] = []
@@ -39,7 +42,9 @@ public enum ReviewStatement: Hashable, Sendable {
             let item = entry.decision.item
             for copy in pairs.copies(of: item).sorted() {
                 hasCopies = true
-                if !isTested(copy, for: entry, rows) { untested.append(UntestedCopy(original: item, copy: copy)) }
+                if !isTested(copy, for: entry, rows, records) {
+                    untested.append(UntestedCopy(original: item, copy: copy))
+                }
             }
             if isOnlyVersion(entry, rows, pairs) { onlyVersions.append(item) }
         }
@@ -58,11 +63,20 @@ public enum ReviewStatement: Hashable, Sendable {
         return statements
     }
 
-    /// Any change to a copy that the delete rests on voids the list, so that one is as it was found. Another
-    /// copy was tested when the list was frozen, and has to be in view and unedited now.
-    private static func isTested(_ copy: ItemID, for entry: Snapshot.Entry, _ rows: [ItemID: AssetRow]) -> Bool {
-        copy == entry.decision.replacedBy?.item
-            || entry.copies[copy] == .replacement && rows[copy]?.state.isEdited == false
+    /// Any change to a copy that the delete rests on voids the list, so that one is as it was found. Another copy was
+    /// a replacement when the list was frozen, and has to be one still.
+    private static func isTested(
+        _ copy: ItemID, for entry: Snapshot.Entry, _ rows: [ItemID: AssetRow], _ records: [CopyRecord]
+    ) -> Bool {
+        if copy == entry.decision.replacedBy?.item { return true }
+        guard entry.copies[copy] == .replacement, let row = rows[copy],
+            let record = records.first(where: { $0.pairedCopy == copy })
+        else { return false }
+        return switch record.standing(original: ItemState(entry.item), copy: row.state) {
+        // A row can be a moment behind the record. A file that did change is found when it is read again.
+        case .replacement, .awaitingDigest: true
+        case .notChecked, .failed, .changed, .fromEarlierVersion, .unfinished: false
+        }
     }
 
     /// The list was read from the library itself and the index can be a moment behind, so what the list found
