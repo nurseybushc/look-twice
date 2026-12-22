@@ -75,6 +75,17 @@ import Testing
         expectNothingIsOpen(in: model.navigator)
     }
 
+    /// The line about the last tap would otherwise be there again when its library comes back.
+    @Test func aLineAboutATapGoesAwayWhileTheOtherLibraryIsOnScreen() async throws {
+        let model = AppModel(own: .inMemory(.full), container: nil)
+        await model.start()
+        let library = try #require(model.library)
+        library.say("This is locked.")
+        await model.tour(true)
+        #expect(library.message != nil)
+        try await until { library.message == nil }
+    }
+
     /// A screen in several places, as one leaves them.
     private func open(in navigator: Navigator) {
         navigator.go(to: .videos, [.item("waves", .videos)])

@@ -71,32 +71,17 @@ private struct SidebarLayout: View {
             }
             .navigationTitle("Look Twice")
         } detail: {
-            // Each place is a screen of its own, so nothing of one is left in the next.
-            PlaceStack(place: navigator.place).id(navigator.place)
-        }
-        .onChange(of: navigator.needsFullWidth) { columns = navigator.needsFullWidth ? .detailOnly : .automatic }
-    }
-}
-
-/// The screens of one place in the wide layout.
-private struct PlaceStack: View {
-    let place: Place
-    @Environment(Navigator.self) private var navigator
-    @State private var isUp = false
-
-    var body: some View {
-        if isUp {
+            let place = navigator.place
             // The split view empties the path of a stack that goes away, and by then the path is that of another place.
             let path = Binding { navigator.path } set: { if navigator.place == place { navigator.path = $0 } }
             NavigationStack(path: path) {
                 PlaceScreen(place: place).modifier(OnTop(step: nil))
                     .navigationDestination(for: Step.self) { StepScreen(step: $0).modifier(OnTop(step: $0)) }
             }
-        } else {
-            // The stack of the last place goes first. If both change at once, the screen that comes up is told that it
-            // has gone too, and what it has begun is cancelled.
-            Color.clear.onAppear { isUp = true }
+            // Each place is a screen of its own, so nothing of one is left in the next.
+            .id(place)
         }
+        .onChange(of: navigator.needsFullWidth) { columns = navigator.needsFullWidth ? .detailOnly : .automatic }
     }
 }
 

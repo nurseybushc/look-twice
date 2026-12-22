@@ -284,12 +284,18 @@ final class Session {
 
     func say(_ line: LocalizedStringResource) { say([line]) }
 
-    /// Shows this at the foot of the screen, and reads it out for VoiceOver.
+    /// Shows this at the foot of the screen for a while, and reads it out for VoiceOver.
     func say(_ lines: [LocalizedStringResource]) {
         guard !lines.isEmpty else { return }
-        let text = lines.map { String(localized: $0) }.joined(separator: " ")
-        message = Message(text: text)
-        AccessibilityNotification.Announcement(text).post()
+        let message = Message(text: lines.map { String(localized: $0) }.joined(separator: " "))
+        self.message = message
+        AccessibilityNotification.Announcement(message.text).post()
+        // Here and not on the screen: the user can go on to another one, or look at the other library meanwhile.
+        Task {
+            // Long enough to notice it and to read it through.
+            try? await Task.sleep(for: .seconds(4 + Double(message.text.count) / 15))
+            if self.message == message { self.message = nil }
+        }
     }
 }
 
