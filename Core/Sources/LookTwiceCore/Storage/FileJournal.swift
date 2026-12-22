@@ -7,11 +7,15 @@ public struct FileJournal: JournalStorage {
     public init(file: URL) { self.file = file }
 
     public func read() throws -> [Data] {
-        guard FileManager.default.fileExists(atPath: file.path) else { return [] }
-        let data = try Data(contentsOf: file)
+        let data: Data
+        do {
+            data = try Data(contentsOf: file)
+        } catch CocoaError.fileReadNoSuchFile {
+            // The only error that means an empty log. Any other could hide an attempt that is still open.
+            return []
+        }
         // Every whole entry ends in a newline, so whatever follows the last one was cut short.
-        guard let end = data.lastIndex(of: Self.newline) else { return [] }
-        return data[...end].split(separator: Self.newline).map { Data($0) }
+        return data.split(separator: Self.newline, omittingEmptySubsequences: false).dropLast().map { Data($0) }
     }
 
     public func append(_ entry: Data) throws {
@@ -23,8 +27,9 @@ public struct FileJournal: JournalStorage {
             if whole != length, ftruncate(descriptor, whole) != 0 { throw Self.failure() }
             guard lseek(descriptor, whole, SEEK_SET) == whole else { throw Self.failure() }
             do {
-                try Self.writeAll(descriptor, entry + [Self.newline])
+                try Self.writeAll(descriptor, Self.line(entry))
                 try Self.flush(descriptor)
+                if whole == 0 { try flushFolder() }
             } catch {
                 // The caller treats a failed write as one that never happened, so the file must agree.
                 ftruncate(descriptor, whole)
@@ -38,7 +43,7 @@ public struct FileJournal: JournalStorage {
         try? FileManager.default.removeItem(at: draft)
         do {
             try write(to: draft) { descriptor in
-                try Self.writeAll(descriptor, Data(entries.map { $0 + [Self.newline] }.joined()))
+                try Self.writeAll(descriptor, Data(entries.map(Self.line).joined()))
                 try Self.flush(descriptor)
             }
             guard rename(draft.path, file.path) == 0 else { throw Self.failure() }
@@ -46,15 +51,17 @@ public struct FileJournal: JournalStorage {
             try? FileManager.default.removeItem(at: draft)
             throw error
         }
-        // The rename itself is only on disk once the folder is.
-        let folder = open(file.deletingLastPathComponent().path, O_RDONLY)
-        if folder >= 0 {
-            _ = fcntl(folder, F_FULLFSYNC)
-            close(folder)
-        }
+        // The new log is in place, so this has not failed. At worst, a power cut brings the old one back, whole.
+        try? flushFolder()
     }
 
     private static let newline = UInt8(ascii: "\n")
+
+    /// JSON escapes the line breaks inside an entry. One left in would cut the entry in two.
+    private static func line(_ entry: Data) -> Data {
+        precondition(!entry.contains(newline))
+        return entry + [newline]
+    }
 
     private func write(to url: URL, _ body: (Int32) throws -> Void) throws {
         try FileManager.default.createDirectory(
@@ -83,6 +90,14 @@ public struct FileJournal: JournalStorage {
     private static func flush(_ descriptor: Int32) throws {
         if fcntl(descriptor, F_FULLFSYNC) == 0 { return }
         guard fsync(descriptor) == 0 else { throw failure() }
+    }
+
+    /// A new or renamed file is only on disk once its name in the folder is.
+    private func flushFolder() throws {
+        let folder = open(file.deletingLastPathComponent().path, O_RDONLY)
+        guard folder >= 0 else { throw Self.failure() }
+        defer { close(folder) }
+        try Self.flush(folder)
     }
 
     /// The length up to and including the last newline.
