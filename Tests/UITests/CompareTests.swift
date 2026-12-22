@@ -11,14 +11,17 @@ final class CompareTests: AppTestCase {
         find("2 of 3")
         let before = places
         XCTAssertEqual(before["Delete"]?.count, 2, "Each side has one.")
-        tap("First picture: next photo")
+        press("First picture: next photo")
         find("3 of 3")
         XCTAssertEqual(places, before)
         // This one has the words of a keeper.
-        tap("Second picture: next photo")
+        press("Second picture: next photo")
         find("2 of 3")
         XCTAssertEqual(places, before)
     }
+
+    /// Presses a button where it is. `tap` can move the page first to have it in reach, and with it all the others.
+    private func press(_ name: String) { app.buttons.matching(named(name)).firstMatch.tap() }
 
     /// Where each button of the screen is, by its name.
     private var places: [String: [CGRect]] {

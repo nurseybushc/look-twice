@@ -64,16 +64,17 @@ import Testing
 
     /// A list builds all of its sections at once. With one for each card, a large library took seconds to open.
     @Test func thousandsOfGroupsOpenAsFastAsAFew() async throws {
-        func opening(_ count: Int) async throws -> Duration {
+        func opening(_ count: Int) async throws -> UInt64 {
             let album = try await Album((0..<count).map { [ItemID(rawValue: "a\($0)"), ItemID(rawValue: "b\($0)")] })
-            var best = Duration.seconds(60)
-            // More than once, because the machine may be busy with something else.
+            var best = UInt64.max
+            // More than once, because the first one also loads what the others find in memory.
             for _ in 0..<3 {
                 let similar = SimilarScreen().environment(album.navigator).environment(album.session)
-                let start = ContinuousClock.now
+                // The time this thread has worked. The one on the clock says how busy the machine is.
+                let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
                 let screen = try await OnScreen(similar)
                 screen.window.layoutIfNeeded()
-                best = min(best, ContinuousClock.now - start)
+                best = min(best, clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start)
                 try await screen.untilDrawn()
                 screen.close()
             }
