@@ -96,7 +96,7 @@ public actor ReviewEngine {
         similarity = SimilarityEngine(
             analyzer: parts.analyzer, store: parts.store, gates: parts.gates, conditions: parts.conditions,
             rules: parts.rules)
-        sizes = SizeProvider(files: parts.files)
+        sizes = SizeProvider(files: parts.files, conditions: parts.conditions)
         app = try parts.store.appState() ?? AppState()
     }
 
@@ -177,8 +177,9 @@ public actor ReviewEngine {
 
     /// Reads a file's length on the user's request. Never downloads.
     public func measure(_ item: ItemID) async throws(ItemFileError) {
+        let rows = index.state.value.rows
         let size = try await sizes.measure(item)
-        await index.record([item: AnalysisUpdate.Finding(size: size)])
+        await index.record([item: AnalysisUpdate.Finding(size: size)], about: rows)
     }
 
     // MARK: Catching up
@@ -316,15 +317,15 @@ public actor ReviewEngine {
             groups: queue.updates.value.groups)
         updateStatus { $0.isAnalyzing = true }
         analysis = Task { [sizes, similarity] in
-            await sizes.readTracks(input.rows) { await self.take($0) }
-            await similarity.update(input) { await self.take($0) }
+            await sizes.readTracks(input.rows) { await self.take($0, from: input) }
+            await similarity.update(input) { await self.take($0, from: input) }
             if !Task.isCancelled { updateStatus { $0.isAnalyzing = false } }
         }
     }
 
-    private func take(_ update: AnalysisUpdate) async {
+    private func take(_ update: AnalysisUpdate, from input: SimilarityEngine.Input) async {
         guard !Task.isCancelled else { return }
-        await index.record(update.findings)
+        await index.record(update.findings, about: input.rows)
         guard let groups = update.groups, !Task.isCancelled else { return }
         await queue.update(groups: groups, levelChanged: levelChanged)
         levelChanged = false

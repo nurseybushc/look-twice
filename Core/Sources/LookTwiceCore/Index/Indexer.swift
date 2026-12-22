@@ -68,10 +68,13 @@ public actor Indexer {
     }
 
     /// Stores what the analysis found out about items still in view.
-    public func record(_ findings: [ItemID: AnalysisUpdate.Finding]) {
+    /// - Parameter seen: the rows the analysis worked from. What it found in a photo that was edited in
+    ///   the meantime is about the old content, so it is left out and the photo is looked at again.
+    public func record(_ findings: [ItemID: AnalysisUpdate.Finding], about seen: [ItemID: AssetRow]) {
         var changed: [(ItemID, AssetRow?)] = []
         for (id, finding) in findings {
-            guard var row = rows[id] else { continue }
+            guard var row = rows[id], let looked = seen[id], !looked.state.contentChanged(by: row.state, kind: nil)
+            else { continue }
             if let analysis = finding.analysis { row.analysis = analysis }
             if let isUtility = finding.isUtility { row.isUtility = isUtility }
             if let faceCount = finding.faceCount { row.faceCount = faceCount }

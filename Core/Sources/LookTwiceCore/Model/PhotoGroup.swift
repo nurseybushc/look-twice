@@ -38,11 +38,14 @@ public struct PhotoGroup: Identifiable, Hashable, Codable, Sendable {
     /// The feature-print revision and threshold behind a look-alike group.
     public let revision: Int?
     public let threshold: Double?
+    /// Names what the ranking was worked out from. While it stays the same the photos need no new scores,
+    /// which matters after a relaunch, because the scores themselves are never stored.
+    public let basis: String?
 
     /// - Parameter ranking: best first, and holding exactly the members.
     public init(
         kind: Kind, members: [ItemID], ranking: [ItemID], lostOn: [ItemID: RankField], revision: Int? = nil,
-        threshold: Double? = nil
+        threshold: Double? = nil, basis: String? = nil
     ) {
         precondition(members.count > 1 && Set(members) == Set(ranking) && ranking.count == members.count)
         id = ID(members: members)
@@ -55,6 +58,7 @@ public struct PhotoGroup: Identifiable, Hashable, Codable, Sendable {
         isReviewed = false
         self.revision = revision
         self.threshold = threshold
+        self.basis = basis
     }
 
     public var isBurst: Bool {

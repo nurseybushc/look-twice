@@ -3,8 +3,12 @@ import Foundation
 /// Finds out how large items are, from the best source there is.
 public actor SizeProvider {
     private let files: any ItemFiles
+    private let conditions: any WorkConditions
 
-    public init(files: any ItemFiles) { self.files = files }
+    public init(files: any ItemFiles, conditions: any WorkConditions = AlwaysAllowed()) {
+        self.files = files
+        self.conditions = conditions
+    }
 
     /// The size known without reading any file: what iOS reports, or an estimate.
     public static func size(of item: LibraryItem) -> ItemSize {
