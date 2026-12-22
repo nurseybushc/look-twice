@@ -22,14 +22,6 @@ import Testing
         return (model, try #require(session.pictures.media as? SampleMedia).library)
     }
 
-    /// Gives up when the time limit cancels the test.
-    private func until(_ isSo: () -> Bool) async throws {
-        while !isSo() {
-            try Task.checkCancellation()
-            await Task.yield()
-        }
-    }
-
     // MARK: Whose counts
 
     @Test func theUsersOwnLibraryIsCounted() async throws {
@@ -118,10 +110,7 @@ import Testing
 
     /// A large library takes a while to count, and access can go away meanwhile.
     @Test func whatWasBeingCountedDoesNotComeBack() async throws {
-        let session = try await OwnLibrary.inMemory(.full).open()
-        await session.start()
-        let engine = session.engine
-        await engine.finishWork()
+        let engine = try await Session.read().engine
         let writer = CountsWriter(engine, in: container)
         await writer.share()
         #expect(container.counts != nil)

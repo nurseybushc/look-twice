@@ -60,9 +60,6 @@ class PhotosTestCase: UITestCase {
             line: line)
     }
 
-    /// The first button that says this, or starts with it. A row of a list is a button too.
-    func button(_ start: String) -> XCUIElement { buttons.matching(.label(startsWith: start)).firstMatch }
-
     /// Anything that says this or starts with it.
     func words(_ start: String) -> XCUIElement {
         descendants(matching: .any).matching(.label(startsWith: start)).firstMatch
@@ -97,6 +94,11 @@ struct Contents: Equatable {
     }
 
     var line: String { "\(items) items, \(copies) of them copies, \(temporaryFiles) temporary files" }
+}
+
+@MainActor extension XCUIElementTypeQueryProvider {
+    /// The first button that says this, or starts with it. A row of a list is a button too.
+    func button(_ start: String) -> XCUIElement { buttons.matching(.label(startsWith: start)).firstMatch }
 }
 
 @MainActor extension XCUIElement {

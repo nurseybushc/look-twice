@@ -23,9 +23,7 @@ import Testing
     }
 
     @Test func aRAWPhotoAndALivePhotoEachHaveAStatement() async throws {
-        var raw = LibraryItem.photo("raw", at: apart)
-        raw.files.append(LibraryFile(role: .alternatePhoto, name: "raw.DNG", type: "com.adobe.raw-image", isRAW: true))
-        let stage = try await ReviewStage(.live("live"), raw)
+        let stage = try await ReviewStage(.live("live"), .raw("raw", at: apart))
         try await stage.engine.queue.delete("live", from: .livePhotos)
         #expect(try await stage.statements(stage.open("live")) == always + [.livePhotos])
         try await stage.engine.queue.keep("live")
@@ -206,15 +204,6 @@ import Testing
 extension ReviewStage {
     fileprivate func statements(_ list: Snapshot) -> [ReviewStatement] {
         ReviewStatement.all(for: list, rows: rows, pairs: queue.pairs, records: engine.copies.records)
-    }
-}
-
-extension LibraryItem {
-    fileprivate static func live(_ id: ItemID) -> LibraryItem {
-        var item = photo(id)
-        item.traits = .live
-        item.files.append(LibraryFile(role: .pairedVideo, name: "\(id).MOV", type: "com.apple.quicktime-movie"))
-        return item
     }
 }
 

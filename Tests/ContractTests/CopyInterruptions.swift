@@ -62,10 +62,8 @@ import Testing
     /// - Returns: false when the job was over before the interruption.
     private func run(_ kind: CopyKind, _ interruption: Interruption, before index: Int) async throws -> Bool {
         let bench = EngineBench(), library = bench.library
-        let album = Placement.Album(id: "album", title: "Album", acceptsAdditions: true)
         library.add(
-            kind == .still ? .live("original") : .video("original"), content: .file,
-            placement: Placement(place: Placement.Place(latitude: 47.4, longitude: 8.5), albums: [album]))
+            kind == .still ? .live("original") : .video("original"), content: .file, placement: .inAnAlbum)
         library.add(.photo("bystander", at: 1))
         library.holdNotices()
         let outside = Outside(bench)

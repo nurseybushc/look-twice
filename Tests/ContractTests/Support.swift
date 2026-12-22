@@ -103,32 +103,20 @@ extension Locks {
     }
 }
 
-extension Data {
-    /// A file long enough for a smaller copy to save something.
-    static let file = Data(repeating: 7, count: 1000)
-}
-
 extension LibraryItem {
-    static func live(_ id: ItemID, at seconds: Double = 0) -> LibraryItem {
-        var item = photo(id, at: seconds)
-        item.traits = [.live, .hdr, .depth]
-        item.files.append(LibraryFile(role: .pairedVideo, name: "\(id).MOV", type: "com.apple.quicktime-movie"))
-        return item
-    }
-
-    static func raw(_ id: ItemID, at seconds: Double = 0) -> LibraryItem {
-        var item = photo(id, at: seconds)
-        item.files.append(
-            LibraryFile(role: .alternatePhoto, name: "\(id).DNG", type: "com.adobe.raw-image", isRAW: true))
-        return item
-    }
-
     static func burst(_ id: ItemID, at seconds: Double = 0, isPicked: Bool = false) -> LibraryItem {
         var item = photo(id, at: seconds)
         item.burst = "burst"
         item.isBurstPick = isPicked
         return item
     }
+}
+
+extension Placement {
+    /// A place and an album, so that a copy has both to keep.
+    static let inAnAlbum = Placement(
+        place: Place(latitude: 47.4, longitude: 8.5),
+        albums: [Album(id: "album", title: "Album", acceptsAdditions: true)])
 }
 
 // MARK: - What happens in Photos
@@ -188,6 +176,9 @@ enum Moment: CaseIterable, Sendable {
     }
 }
 
+/// How the app comes to know of a change.
+enum Heard: CaseIterable { case byNotice, inForeground, atLaunch }
+
 // MARK: - Asking the queue
 
 extension DeleteQueue {
@@ -237,21 +228,6 @@ extension DeleteQueue {
         guard let list = open ?? openReview(of: [item]).list else { return nil }
         return await confirm(list.id)
     }
-}
-
-extension ReviewOpening {
-    var list: Snapshot? { if case .opened(let list, _) = self { list } else { nil } }
-    var held: [ItemID: HoldReason] {
-        switch self {
-        case .opened(_, let held), .refused(_, let held): held
-        }
-    }
-    var refusal: ReviewRefusal? { if case .refused(let refusal, _) = self { refusal } else { nil } }
-}
-
-extension Confirmation {
-    var summary: AttemptSummary? { if case .answered(let summary, _) = self { summary } else { nil } }
-    var refusal: SendRefusal? { if case .notSent(let refusal) = self { refusal } else { nil } }
 }
 
 /// The iOS prompt, up until a test answers it.

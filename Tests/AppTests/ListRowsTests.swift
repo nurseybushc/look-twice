@@ -6,23 +6,6 @@ import Testing
 
 /// The rows of a list: when they are shown, and that they stay where they are while the user is in it.
 @Suite(.timeLimit(.minutes(5))) struct ListRowsTests {
-    /// The sample photos, in an app that has read them.
-    private func session() async throws -> Session {
-        let session = try await OwnLibrary.inMemory(.full).open()
-        await session.start()
-        await session.engine.finishWork()
-        try await until { session.hasWholeLibrary }
-        return session
-    }
-
-    /// Gives up when the time limit cancels the test.
-    private func until(_ isSo: () -> Bool) async throws {
-        while !isSo() {
-            try Task.checkCancellation()
-            await Task.yield()
-        }
-    }
-
     // MARK: The order
 
     /// As when the app reads one size after the other by itself, and a larger item comes in.
@@ -50,7 +33,7 @@ import Testing
 
     /// Measure can end just as the user taps.
     @Test func theRowsTakeNoTapWhenTheyHaveJustMoved() async throws {
-        let session = try await session()
+        let session = try await Session.read()
         let rows = ListRows()
         rows.takeIn(["traffic", "waves"])
         let sorting = Task { await rows.sortAnew(.videos, in: session) }
@@ -91,7 +74,7 @@ import Testing
 
     /// Or the largest items would end up last, and the first ones of a month as well.
     @Test func partOfTheLibraryIsNeverTakenForAllOfIt() async throws {
-        let session = try await session()
+        let session = try await Session.read()
         let index = session.engine.index.state
         let all = index.value
         var part = all
@@ -118,7 +101,7 @@ import Testing
 
     /// As at every start with limited access. The rows are there, so nothing takes their place.
     @Test func aLibraryThatIsReadAgainStaysOnScreen() async throws {
-        let session = try await session()
+        let session = try await Session.read()
         try await until { session.overview.lists[.videos]?.items.first == "waves" }
         var again = session.engine.index.state.value
         again.reading = .init(done: 0, total: again.rows.count)

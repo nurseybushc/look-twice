@@ -104,7 +104,7 @@ import Testing
     /// every line names the first field in which the keeper is better.
     @Test(arguments: 0..<500)
     func anyOrderGivesTheSameRanking(seed: Int) {
-        var random = Seeded(UInt64(seed))
+        var random = SeededGenerator(seed: UInt64(seed))
         let bandWidth = [nil, 0.1, 0.25].randomElement(using: &random)!
         let faceCount = Int.random(in: 0...2, using: &random)
         // Few values per field, so that ties are common and every field gets to decide.

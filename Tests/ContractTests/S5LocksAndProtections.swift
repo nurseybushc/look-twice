@@ -8,44 +8,20 @@ import Testing
 @Suite struct S5LocksAndProtections {
     let bench = QueueBench()
 
-    // MARK: Protected
+    // MARK: Protection
 
-    enum Protected: CaseIterable {
-        case favorite, edited, raw, burstPick
-
-        var protection: Protection {
-            switch self {
-            case .favorite: .favorite
-            case .edited: .edited
-            case .raw: .raw
-            case .burstPick: .burstPick
-            }
-        }
-
-        func add(_ id: ItemID, to library: FakeLibrary) {
-            switch self {
-            case .favorite: library.add(.photo(id, favorite: true))
-            case .edited:
-                library.add(.photo(id))
-                library.edit(id)
-            case .raw: library.add(.raw(id))
-            case .burstPick: library.add(.burst(id, isPicked: true))
-            }
-        }
-    }
-
-    @Test(arguments: Protected.allCases)
-    func aProtectedPhotoIsQueuedOnlyByAnOverrideOnIt(kind: Protected) async throws {
+    @Test(arguments: Protection.allCases)
+    func aProtectedPhotoIsQueuedOnlyByAnOverrideOnIt(kind: Protection) async throws {
         for id in ["a", "b"] as [ItemID] { kind.add(id, to: bench.library) }
         let queue = try await bench.launch(photos: ["a", "b"])
-        await #expect(throws: DecisionRefusal.needsOverride([kind.protection])) {
+        await #expect(throws: DecisionRefusal.needsOverride([kind])) {
             try await queue.delete("a", from: .months)
         }
         #expect(await queue.send("a", "b") == nil)
 
         // An override on one photo says nothing about the next one.
         try await queue.delete("a", from: .months, overriding: .all)
-        await #expect(throws: DecisionRefusal.needsOverride([kind.protection])) {
+        await #expect(throws: DecisionRefusal.needsOverride([kind])) {
             try await queue.delete("b", from: .months)
         }
         await queue.send("a", "b")
@@ -53,8 +29,8 @@ import Testing
         #expect(bench.library.keeps("b"))
     }
 
-    @Test(arguments: Protected.allCases)
-    func queueTheOthersLeavesOutAProtectedPhoto(kind: Protected) async throws {
+    @Test(arguments: Protection.allCases)
+    func queueTheOthersLeavesOutAProtectedPhoto(kind: Protection) async throws {
         kind.add("protected", to: bench.library)
         let queue = try await bench.launch(group: ["keeper", "protected", "other"])
         let effect = try await queue.queueOthers(in: PhotoGroup.of("keeper", "protected", "other").id)
@@ -65,8 +41,8 @@ import Testing
     }
 
     /// The override was about the marks the photo had then. A mark that came later needs one of its own.
-    @Test(arguments: [Protected.edited, .raw, .burstPick], Moment.allCases)
-    func anOverrideDoesNotCoverALaterFavoriteMark(kind: Protected, moment: Moment) async throws {
+    @Test(arguments: [Protection.edited, .raw, .burstPick], Moment.allCases)
+    func anOverrideDoesNotCoverALaterFavoriteMark(kind: Protection, moment: Moment) async throws {
         kind.add("a", to: bench.library)
         let queue = try await bench.launch()
         bench.library.holdNotices()
@@ -78,7 +54,7 @@ import Testing
         await queue.deliver(bench.library)
         #expect(await queue.send("a") == nil)
         #expect(bench.library.requests.isEmpty)
-        await #expect(throws: DecisionRefusal.needsOverride([.favorite, kind.protection])) {
+        await #expect(throws: DecisionRefusal.needsOverride([.favorite, kind])) {
             try await queue.delete("a", from: .months)
         }
         try await queue.delete("a", from: .months, overriding: .all)
@@ -94,8 +70,8 @@ import Testing
         bench.library.holdNotices()
         try await queue.delete("a", from: .months)
         let list = try await queue.review("a")
-        bench.library.add(.burst("a", isPicked: true))
-        if isSeen { await queue.libraryChanged(LibraryNotice(touched: ["a"], kinds: ["a": .metadata])) }
+        bench.library.setPicked(true, "a")
+        if isSeen { await queue.deliver(bench.library) }
         #expect(await queue.confirm(list.id).refusal == (isSeen ? .noOpenReview : .changed(.photoChanged("a"))))
         #expect(bench.library.requests.isEmpty)
         if isSeen { #expect(queue["a"]?.stale == .becameProtected) }
@@ -119,8 +95,8 @@ import Testing
 
     /// The mark is taken off and put on again before the app looks. All the app can tell is that something changed, as
     /// with a caption, so it asks again.
-    @Test(arguments: [Protected.favorite, .burstPick], Moment.allCases)
-    func aMarkThatMayHaveBeenPutBackNeedsANewOverride(kind: Protected, moment: Moment) async throws {
+    @Test(arguments: [Protection.favorite, .burstPick], Moment.allCases)
+    func aMarkThatMayHaveBeenPutBackNeedsANewOverride(kind: Protection, moment: Moment) async throws {
         kind.add("a", to: bench.library)
         let queue = try await bench.launch()
         bench.library.holdNotices()
@@ -140,8 +116,8 @@ import Testing
     }
 
     /// What else has changed says nothing about the mark, which may have been off in between.
-    @Test(arguments: [Protected.favorite, .burstPick])
-    func aNewDateDoesNotHideAMarkThatWasPutBack(kind: Protected) async throws {
+    @Test(arguments: [Protection.favorite, .burstPick])
+    func aNewDateDoesNotHideAMarkThatWasPutBack(kind: Protection) async throws {
         kind.add("a", to: bench.library)
         let queue = try await bench.launch()
         bench.library.holdNotices()
@@ -163,7 +139,7 @@ import Testing
         bench.library.holdNotices()
         try await queue.delete("a", from: .months, overriding: .all)
         for isFavorite in [false, true] { bench.library.setFavorite(isFavorite, "a") }
-        bench.library.alter("a") { $0.item.isBurstPick = false }
+        bench.library.setPicked(false, "a")
         await queue.deliver(bench.library)
         #expect(queue["a"]?.stale == .changedWhileProtected)
         #expect(await queue.send("a") == nil)
@@ -171,8 +147,8 @@ import Testing
     }
 
     /// Nobody can take off that a photo is edited or RAW, and put it on again, without an edit.
-    @Test(arguments: [Protected.edited, .raw], [true, false])
-    func anOverrideOfAnEditOrARAWPhotoStays(kind: Protected, throughANewDate: Bool) async throws {
+    @Test(arguments: [Protection.edited, .raw], [true, false])
+    func anOverrideOfAnEditOrARAWPhotoStays(kind: Protection, throughANewDate: Bool) async throws {
         kind.add("a", to: bench.library)
         let queue = try await bench.launch()
         bench.library.holdNotices()
@@ -181,26 +157,6 @@ import Testing
         await queue.deliver(bench.library)
         await queue.send("a")
         #expect(bench.library.requests == [["a"]])
-    }
-
-    // MARK: Locked
-
-    enum Locked: CaseIterable {
-        case raw, burst, burstPick
-
-        var lock: Lock { self == .raw ? .rawUntested : .burstUntested }
-        var gates: Gates {
-            var gates = Gates.open
-            if self == .raw { gates.rawQueueing = false } else { gates.burstQueueing = false }
-            return gates
-        }
-        func item(_ id: ItemID) -> LibraryItem {
-            switch self {
-            case .raw: .raw(id)
-            case .burst: .burst(id)
-            case .burstPick: .burst(id, isPicked: true)
-            }
-        }
     }
 
     /// The user was asked about the favorite mark, and meanwhile the photo was edited as well.
@@ -221,6 +177,26 @@ import Testing
         bench.library.setFavorite(true, "b")
         await queue.deliver(bench.library)
         #expect(queue["b"]?.stale == .favorited)
+    }
+
+    // MARK: Locked
+
+    enum Locked: CaseIterable {
+        case raw, burst, burstPick
+
+        var lock: Lock { self == .raw ? .rawUntested : .burstUntested }
+        var gates: Gates {
+            var gates = Gates.open
+            if self == .raw { gates.rawQueueing = false } else { gates.burstQueueing = false }
+            return gates
+        }
+        func item(_ id: ItemID) -> LibraryItem {
+            switch self {
+            case .raw: .raw(id)
+            case .burst: .burst(id)
+            case .burstPick: .burst(id, isPicked: true)
+            }
+        }
     }
 
     /// No override opens a lock.
@@ -328,5 +304,19 @@ import Testing
         }
         #expect(try await requests(ContractRules()).isEmpty)
         #expect(try await requests(ContractRules(switchedOff: [.locksAndProtections])) == [["raw"]])
+    }
+}
+
+extension Protection {
+    /// Adds a photo that this protects.
+    fileprivate func add(_ id: ItemID, to library: FakeLibrary) {
+        switch self {
+        case .favorite: library.add(.photo(id, favorite: true))
+        case .edited:
+            library.add(.photo(id))
+            library.edit(id)
+        case .raw: library.add(.raw(id))
+        case .burstPick: library.add(.burst(id, isPicked: true))
+        }
     }
 }

@@ -11,12 +11,12 @@ struct ReviewStage {
     let engine: ReviewEngine
 
     /// - Parameter items: no two photos closer in time than a minute, so the engine makes no groups of its own.
-    init(_ items: LibraryItem..., gates: Gates = .open) async throws {
+    init(_ items: LibraryItem...) async throws {
         let bench = EngineBench()
         library = bench.library
-        for item in items { library.add(item, content: Data(repeating: 7, count: 1000)) }
+        for item in items { library.add(item, content: .file) }
         library.holdNotices()
-        engine = try await bench.launch(gates: gates)
+        engine = try await bench.launch()
     }
 
     var rows: [ItemID: AssetRow] { engine.index.state.value.rows }
@@ -31,8 +31,6 @@ struct ReviewStage {
     }
 
     func open(_ items: ItemID...) async throws -> Snapshot {
-        let opening = await engine.openReview(of: items)
-        let list: Snapshot? = if case .opened(let list, _) = opening { list } else { nil }
-        return try #require(list)
+        try #require(await engine.openReview(of: items).list)
     }
 }

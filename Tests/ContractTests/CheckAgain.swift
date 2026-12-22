@@ -346,8 +346,7 @@ import Testing
     /// The same as below, with every call the check makes in the test's hands.
     private func launchOutside() async throws -> (ReviewEngine, Outside) {
         let bench = EngineBench()
-        let album = Placement.Album(id: "album", title: "Album", acceptsAdditions: true)
-        bench.library.add(.video("original"), content: .file, placement: Placement(albums: [album]))
+        bench.library.add(.video("original"), content: .file, placement: .inAnAlbum)
         bench.library.holdNotices()
         try #require(try await bench.launch().copies.make(.video1080, of: "original").check == .passed)
         try bench.copyStorage.replace(with: [])
@@ -359,10 +358,8 @@ import Testing
     private func launch(_ kind: CopyKind, ofEdited isEdited: Bool = false, without gap: Gap = .record) async throws
         -> (DeleteQueue, CopyMaker)
     {
-        let album = Placement.Album(id: "album", title: "Album", acceptsAdditions: true)
         bench.library.add(
-            kind == .still ? .live("original") : .video("original"), content: .file,
-            placement: Placement(place: Placement.Place(latitude: 47.4, longitude: 8.5), albums: [album]))
+            kind == .still ? .live("original") : .video("original"), content: .file, placement: .inAnAlbum)
         if isEdited { bench.library.edit("original") }
         bench.library.onSave(
             SaveBehavior(alter: {

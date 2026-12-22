@@ -128,7 +128,7 @@ import Testing
     }
 
     @Test func randomLibrariesMatchANaiveRecount() {
-        var random = ReviewLibrary.Random(seed: 3)
+        var random = SeededGenerator(seed: 3)
         for _ in 0..<300 {
             let library = ReviewLibrary.random(&random)
             let expected = library.dated(by: .month).map { rows in
@@ -148,11 +148,5 @@ import Testing
             #expect(review.monthsLeft == expected.filter { !$0.left.isEmpty }.count)
             #expect(review.undated == library.rows.values.filter { $0.capturedAt == nil }.count)
         }
-    }
-}
-
-extension MonthReview {
-    fileprivate init(_ library: ReviewLibrary) {
-        self.init(rows: library.rows, queue: library.queue, progress: library.progress, calendar: library.calendar)
     }
 }

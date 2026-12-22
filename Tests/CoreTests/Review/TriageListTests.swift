@@ -79,7 +79,7 @@ import Testing
     }
 
     @Test func randomLibrariesMatchANaiveSort() {
-        var random = ReviewLibrary.Random(seed: 1)
+        var random = SeededGenerator(seed: 1)
         for _ in 0..<150 {
             let library = ReviewLibrary.random(&random)
             var gates = Gates()

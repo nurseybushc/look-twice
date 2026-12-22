@@ -60,7 +60,3 @@ final class DeletePromptTests: PhotosTestCase {
         throw XCTestError(.timeoutWhileWaiting)
     }
 }
-
-@MainActor extension XCUIElementQuery {
-    func button(_ start: String) -> XCUIElement { buttons.matching(.label(startsWith: start)).firstMatch }
-}

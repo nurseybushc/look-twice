@@ -9,8 +9,6 @@ import Testing
 @Suite struct AccessChanges {
     let bench = EngineBench()
 
-    enum Heard: CaseIterable { case byNotice, inForeground, atLaunch }
-
     // MARK: What goes and what stays
 
     @Test(arguments: Heard.allCases)

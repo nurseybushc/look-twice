@@ -1,3 +1,4 @@
+import Bench
 import Foundation
 import LookTwiceCore
 import LookTwiceFake
@@ -158,7 +159,7 @@ public actor Run {
         case "foreground":
             try await app.enterForeground()
         case "wait":
-            world.clock.advance(byDays: try rest.next().number())
+            world.clock.advance(by: try rest.next().number() * 24 * 60 * 60)
 
         default: throw Malformed("there is no event \"\(verb)\"")
         }

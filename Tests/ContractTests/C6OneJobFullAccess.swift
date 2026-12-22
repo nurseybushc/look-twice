@@ -57,7 +57,7 @@ import Testing
     /// the next one at work, and takes neither its file nor its progress away.
     @Test(arguments: ["saved", "digest"])
     func aJobThatEndsLateLeavesTheNextOneAlone(call: String) async throws {
-        let bench = EngineBench(), outside = Outside(bench), screen = Screen()
+        let bench = EngineBench(), outside = Outside(bench), screen = Conditions()
         for id in ["first", "second"] as [ItemID] { bench.library.add(.video(id), content: .file) }
         bench.library.holdNotices()
         let engine = try await outside.launch(conditions: screen)
@@ -108,7 +108,7 @@ import Testing
     @Test func aJobWaitsWhileTheAppIsAway() async throws {
         let bench = EngineBench()
         bench.library.add(.video("video"), content: .file)
-        let screen = Screen()
+        let screen = Conditions()
         var parts = bench.parts()
         parts.conditions = screen
         let engine = try await bench.launch(parts)
@@ -124,7 +124,7 @@ import Testing
 
     /// The app leaves the screen in the middle of an export. That one is stopped, and on return it is run again.
     @Test func anExportThatIsCutShortStartsAgain() async throws {
-        let bench = EngineBench(), outside = Outside(bench), screen = Screen()
+        let bench = EngineBench(), outside = Outside(bench), screen = Conditions()
         bench.library.add(.video("video"), content: .file)
         let engine = try await outside.launch(conditions: screen)
         outside.before(.named("write")) {} then: {
@@ -164,8 +164,7 @@ import Testing
     @Test func withoutRuleC6ACopyIsMadeThatIsInNoAlbum() async throws {
         func copiesOutsideTheAlbum(_ rules: ContractRules) async throws -> Int {
             let bench = EngineBench(), outside = Outside(bench)
-            let album = Placement.Album(id: "album", title: "Album", acceptsAdditions: true)
-            bench.library.add(.video("video"), content: .file, placement: Placement(albums: [album]))
+            bench.library.add(.video("video"), content: .file, placement: .inAnAlbum)
             bench.library.setAccess(.limited)
             let engine = try await outside.launch(rules: rules)
             _ = try? await engine.copies.make(.video1080, of: "video")
@@ -173,12 +172,5 @@ import Testing
         }
         #expect(try await copiesOutsideTheAlbum(ContractRules()) == 0)
         #expect(try await copiesOutsideTheAlbum(ContractRules(switchedOff: [.oneJobWithFullAccess])) == 1)
-    }
-
-    /// Work may run while the app is on screen.
-    private struct Screen: WorkConditions {
-        let isOn = Broadcast(true)
-        var allowsWork: Bool { isOn.value }
-        func updates() -> AsyncStream<Bool> { isOn.values() }
     }
 }

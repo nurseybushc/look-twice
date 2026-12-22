@@ -47,18 +47,12 @@ import Testing
         bench.library.add(.photo("new", at: 500))
         await passOnNotices(to: engine)
         #expect(await eventually { engine.index.state.value.rows["new"] != nil })
-        guard case .refused(_, let held) = await engine.openReview(of: ["video"]) else {
-            Issue.record("a list opened")
-            return
-        }
-        #expect(held == ["video": .copyBeingChecked])
+        let opening = await engine.openReview(of: ["video"])
+        #expect(opening.list == nil && opening.held == ["video": .copyBeingChecked])
 
         files.digests.open()
         await engine.finishWork()
-        guard case .opened = await engine.openReview(of: ["video"]) else {
-            Issue.record("no list opened")
-            return
-        }
+        #expect(await engine.openReview(of: ["video"]).list != nil)
     }
 
     /// While iCloud brings photos in, changes keep coming for as long as an hour.

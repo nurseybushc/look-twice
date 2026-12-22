@@ -186,7 +186,7 @@ import Testing
         var live = LibraryItem.photo("live")
         live.traits = [.live]
         live.files.append(LibraryFile(role: .pairedVideo, name: "live.MOV", type: "com.apple.quicktime-movie"))
-        bench.library.add(live, content: Data(repeating: 7, count: 1000))
+        bench.library.add(live, content: .file)
         add("other", at: 1)
         show("live", look: 0, score: 0)
         let engine = try await bench.launch()

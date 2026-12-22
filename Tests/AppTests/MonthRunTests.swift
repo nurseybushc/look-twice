@@ -13,19 +13,8 @@ import Testing
     private var now = ContinuousClock.now
 
     init() async throws {
-        session = try await OwnLibrary.inMemory(.full).open()
+        session = try await .read()
         library = try #require(session.pictures.media as? SampleMedia).library
-        await session.start()
-        await session.engine.finishWork()
-        try await until { session.hasWholeLibrary }
-    }
-
-    /// Gives up when the time limit cancels the test.
-    private func until(_ isSo: () throws -> Bool) async throws {
-        while try !isSo() {
-            try Task.checkCancellation()
-            await Task.yield()
-        }
     }
 
     /// A month of 2026 as the screens show it now.

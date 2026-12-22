@@ -154,16 +154,12 @@ import Testing
         await stage.deliver()
         #expect(stage.gaps(list).map(\.items) == [["a"]])
         #expect(stage.queue.openReview == list.id)
-        guard case .answered(let summary, _) = await stage.engine.queue.confirm(list.id) else {
-            Issue.record("The list was not sent.")
-            return
-        }
-        #expect(summary.removed == 1)
+        #expect(await stage.engine.queue.confirm(list.id).summary?.removed == 1)
         #expect(stage.library.requests == [["a"]])
     }
 
     @Test func randomLibrariesMatchANaiveSearch() {
-        var random = ReviewLibrary.Random(seed: 4)
+        var random = SeededGenerator(seed: 4)
         for _ in 0..<400 {
             var library = ReviewLibrary.random(&random)
             let share = random.pick([0.3, 0.8, 0.95])

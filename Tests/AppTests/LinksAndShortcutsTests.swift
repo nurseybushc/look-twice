@@ -198,10 +198,7 @@ import Testing
         await model.start()
         model.navigator.go(to: .videos)
         await model.askForAccess(sharesLibrary: false)
-        while model.access != .declined {
-            try Task.checkCancellation()
-            await Task.yield()
-        }
+        try await until { model.access == .declined }
         try await open("looktwice://months", in: model)
         await model.accessChanged()
         #expect(model.session?.isSample == true)

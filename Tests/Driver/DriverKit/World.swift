@@ -1,3 +1,4 @@
+import Bench
 import Foundation
 import LookTwiceCore
 import LookTwiceFake
@@ -13,7 +14,7 @@ public final class World: Sendable {
     public let copies = MemoryJournal()
 
     public let analyzer = FakeAnalyzer()
-    let clock = Clock()
+    let clock = TestClock()
     private let exporter: FakeExporter
     private let trouble = Mutex(Trouble.none)
     private let strangers = Mutex(0)
@@ -188,17 +189,4 @@ final class Pause<Answer: Sendable>: Sendable {
         }
         return (task, await arrivals.stream.first { _ in true } != nil)
     }
-}
-
-/// A clock that moves a second with every reading, so no two things happen at the same time.
-final class Clock: Sendable {
-    private let time = Mutex(Date(timeIntervalSinceReferenceDate: 800_000_000))
-
-    var now: Date {
-        time.withLock {
-            $0 += 1
-            return $0
-        }
-    }
-    func advance(byDays days: Double) { time.withLock { $0 += days * 24 * 60 * 60 } }
 }

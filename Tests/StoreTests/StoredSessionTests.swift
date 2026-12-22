@@ -74,7 +74,7 @@ import Testing
     @Test func engineGoesOnAfterAKillAtAnyStep() async throws {
         bench.library.holdNotices()
         for id in ["a", "b"] as [ItemID] { bench.library.add(.photo(id)) }
-        bench.library.add(.video("v"), content: Data(repeating: 7, count: 1000))
+        bench.library.add(.video("v"), content: .file)
         let month = YearMonth(year: 2024, month: 10)
         func copy(_ engine: ReviewEngine) throws -> ItemID {
             try #require(engine.queue.updates.value.pairs.originalsByCopy.first { $0.value == ["v"] }?.key)
@@ -151,7 +151,7 @@ import Testing
     @Test func revokedAccessLeavesNothingOnDiskButCounts() async throws {
         bench.library.holdNotices()
         for id in ["photo 1", "photo 2", "photo 3"] as [ItemID] { bench.library.add(.photo(id)) }
-        bench.library.add(.video("clip"), content: Data(repeating: 7, count: 1000))
+        bench.library.add(.video("clip"), content: .file)
         var engine = try await bench.launch()
         let copy = try #require(try await engine.copies.make(.video1080, of: "clip").pairedCopy)
         for id in ["photo 1", "photo 2"] as [ItemID] { try await engine.queue.delete(id, from: .months) }
@@ -198,7 +198,7 @@ import Testing
             bench.analyzer.set(look: 0.5 + second / 100, for: id)
             bench.analyzer.set(ImageScores(aesthetics: 0.123_456 + second), for: id)
         }
-        bench.library.add(.video("v", name: "Clip.MOV"), content: Data(repeating: 7, count: 1000))
+        bench.library.add(.video("v", name: "Clip.MOV"), content: .file)
         let engine = try await bench.launch()
         _ = try await engine.copies.make(.video1080, of: "v")
         try await engine.queue.delete("a", from: .groups)
@@ -212,8 +212,5 @@ import Testing
 
 extension DeleteQueue {
     /// Opens the final review of these, and names the list it froze.
-    fileprivate func review(_ items: [ItemID]) throws -> Snapshot.ID {
-        _ = openReview(of: items)
-        return try #require(updates.value.openReview)
-    }
+    fileprivate func review(_ items: [ItemID]) throws -> Snapshot.ID { try #require(openReview(of: items).list).id }
 }

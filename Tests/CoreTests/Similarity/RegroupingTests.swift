@@ -11,8 +11,8 @@ import Testing
     let bench = SimilarityBench()
 
     /// A run of photos of which about half match a neighbor, with a run before it and one after it.
-    private func fill(seed: UInt64 = 1) async {
-        var random = Seeded(seed)
+    private func fill() async {
+        var random = SeededGenerator(seed: 1)
         for number in 0..<Self.length {
             await bench.put(.photo(.p(number), at: 1000 + Double(number)), look: Double.random(in: 0..<0.5, using: &random))
         }
@@ -98,18 +98,5 @@ import Testing
         #expect(await bench.members == [["far", .p(3)], [.p(0), .p(1), .p(2)]])
         #expect(await bench.lists.count == 1)
         try await bench.check()
-    }
-}
-
-/// The same numbers on every run.
-struct Seeded: RandomNumberGenerator {
-    private var state: UInt64
-    init(_ seed: UInt64) { state = seed }
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var mixed = state
-        mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
-        return mixed ^ (mixed >> 31)
     }
 }

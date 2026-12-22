@@ -11,7 +11,7 @@ import Testing
 
     /// 60 photos in one long run with a few that cannot be read, a lone one, and a burst: more than two reports.
     private func fill(_ bench: SimilarityBench) async {
-        var random = Seeded(7)
+        var random = SeededGenerator(seed: 7)
         for number in 0..<60 {
             await bench.put(.photo(.p(number), at: Double(number)), look: Double.random(in: 0..<0.4, using: &random))
         }
@@ -257,33 +257,25 @@ import Testing
     /// Low Power Mode, heat or the background stop the scan. A request cut off by that says nothing about
     /// the photo, so it is made again.
     @Test func aPauseHoldsRequestsBackAndFailsNoPhoto() async throws {
-        let conditions = Switch()
+        let conditions = Conditions()
         let bench = SimilarityBench(conditions: conditions)
         for number in 0..<12 { await bench.put(.photo(.p(number), at: Double(number)), look: 0) }
         bench.analyzer.set(skip: .failed, for: .p(6))
         bench.analyzer.onRequest { [analyzer = bench.analyzer] number in
             // Once, when the photo that fails for now is asked about.
             guard analyzer.asked.firstIndex(of: .p(6)) == number - 1 else { return }
-            conditions.set(false)
+            conditions.isOn.send(false)
             Task {
                 for _ in 0..<200 { await Task.yield() }
                 #expect(analyzer.requests <= number + 1, "a request started during the pause")
                 analyzer.set(skip: nil, for: .p(6))
-                conditions.set(true)
+                conditions.isOn.send(true)
             }
         }
         await bench.pass()
         #expect(await bench.members == [(0..<11).map { .p($0) }])
         try await bench.check()
     }
-}
-
-/// Work conditions a test can turn off and on.
-final class Switch: WorkConditions {
-    private let value = Broadcast(true)
-    var allowsWork: Bool { value.value }
-    func updates() -> AsyncStream<Bool> { value.values() }
-    func set(_ allows: Bool) { value.send(allows) }
 }
 
 extension Gates {

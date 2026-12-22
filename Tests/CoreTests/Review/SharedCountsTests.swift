@@ -7,9 +7,7 @@ import Testing
 @Suite struct SharedCountsTests {
     private func counts(_ library: ReviewLibrary) -> SharedCounts {
         SharedCounts(
-            queue: library.queue,
-            months: MonthReview(
-                rows: library.rows, queue: library.queue, progress: library.progress, calendar: library.calendar),
+            queue: library.queue, months: MonthReview(library),
             report: StorageReport(rows: library.rows, queue: library.queue))
     }
 
@@ -127,7 +125,7 @@ import Testing
         #expect(container.counts?.queued == 3)
     }
 
-    /// The process of these tests is in no App Group, as an app that nobody signed.
+    /// The Info.plist of these tests names no group.
     @Test func withoutAnAppGroupThereIsNoContainer() {
         #expect(CountsContainer(of: .main) == nil)
     }

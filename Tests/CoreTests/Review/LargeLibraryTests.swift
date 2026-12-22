@@ -7,7 +7,7 @@ import Testing
     /// Everything here is worked out again after each change to the library. A second look at every item for each
     /// item would take many minutes.
     @Test(.timeLimit(.minutes(1))) func fiftyThousandItemsTakeOnePass() {
-        var random = ReviewLibrary.Random(seed: 5)
+        var random = SeededGenerator(seed: 5)
         var library = ReviewLibrary()
         for number in 0..<50_000 {
             let date = Date(timeIntervalSince1970: Double.random(in: 1.2e9...1.8e9, using: &random))
@@ -18,8 +18,7 @@ import Testing
         }
         let queued = Array(library.queue.decisions.keys)
         let report = StorageReport(rows: library.rows, queue: library.queue)
-        let review = MonthReview(
-            rows: library.rows, queue: library.queue, progress: library.progress, calendar: library.calendar)
+        let review = MonthReview(library)
         let gaps = MemoryGaps(removing: queued, rows: library.rows, calendar: library.calendar)
         #expect(report.library.count == 50_000)
         #expect(TriageList.all(rows: library.rows, gates: .open).first?.items.count == 12_500)

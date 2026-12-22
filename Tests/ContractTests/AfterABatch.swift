@@ -26,8 +26,6 @@ import Testing
         #expect(try bench.notices.isEmpty)
     }
 
-    enum Heard: CaseIterable { case byNotice, inForeground, atLaunch }
-
     /// Missing later. Home says so once, however the app hears of it, and names the batch.
     @Test(arguments: Support.allCases, Heard.allCases)
     func missingLaterIsReportedOnce(support: Support, heard: Heard) async throws {
@@ -38,11 +36,7 @@ import Testing
         #expect(engine.status.value.app.notices.isEmpty)
 
         bench.library.remove([support.rawValue])
-        switch heard {
-        case .byNotice: await engine.deliver(bench.library)
-        case .inForeground: await engine.enterForeground()
-        case .atLaunch: engine = try await bench.launch()
-        }
+        engine = try await hear(heard, engine)
         let notice = Notice.keptItemMissing(batch: summary.id, sentAt: summary.startedAt, count: 1, missing: 1)
         #expect(engine.status.value.app.notices == [notice])
 
@@ -264,6 +258,15 @@ import Testing
         }
     }
 
+    private func hear(_ heard: Heard, _ engine: ReviewEngine) async throws -> ReviewEngine {
+        switch heard {
+        case .byNotice: await engine.deliver(bench.library)
+        case .inForeground: await engine.enterForeground()
+        case .atLaunch: return try await bench.launch()
+        }
+        return engine
+    }
+
     private func cut(_ access: PhotosAccess, _ support: Support, _ heard: Heard) async throws {
         var engine = try await launch(support)
         await engine.queue.send("photo")
@@ -271,11 +274,7 @@ import Testing
         bench.library.setSelected(false, support.rawValue)
         for level in [access, .full] {
             bench.library.setAccess(level)
-            switch heard {
-            case .byNotice: await engine.deliver(bench.library)
-            case .inForeground: await engine.enterForeground()
-            case .atLaunch: engine = try await bench.launch()
-            }
+            engine = try await hear(heard, engine)
             #expect(engine.status.value.app.notices.isEmpty, "\(access), then \(level)")
             #expect(!bench.attempts.names(support.rawValue), "\(access), then \(level)")
         }

@@ -9,8 +9,6 @@ import Testing
 @Suite struct LibraryReplaced {
     let bench = EngineBench()
 
-    enum Heard: CaseIterable { case byNotice, inForeground, atLaunch }
-
     // MARK: A different library
 
     /// Every identifier changed, with a request unanswered, a decision, and a copy pair on record. Nothing is

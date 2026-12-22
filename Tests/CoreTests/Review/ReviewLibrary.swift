@@ -1,3 +1,4 @@
+import Bench
 import Foundation
 import LookTwiceCore
 
@@ -29,6 +30,12 @@ struct ReviewLibrary {
     }
 }
 
+extension MonthReview {
+    init(_ library: ReviewLibrary) {
+        self.init(rows: library.rows, queue: library.queue, progress: library.progress, calendar: library.calendar)
+    }
+}
+
 extension Calendar {
     static func inZone(_ zone: String, _ identifier: Identifier = .gregorian) -> Calendar {
         var calendar = Calendar(identifier: identifier)
@@ -49,24 +56,12 @@ extension ItemSize {
 
 // MARK: - At random
 
+extension SeededGenerator {
+    mutating func chance(_ share: Double) -> Bool { Double.random(in: 0..<1, using: &self) < share }
+    mutating func pick<Element>(_ items: [Element]) -> Element { items.randomElement(using: &self)! }
+}
+
 extension ReviewLibrary {
-    /// The same seed gives the same numbers on every run.
-    struct Random: RandomNumberGenerator {
-        var state: UInt64
-        init(seed: UInt64) { state = seed }
-
-        mutating func next() -> UInt64 {
-            state &+= 0x9E37_79B9_7F4A_7C15
-            var mixed = state
-            mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
-            mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
-            return mixed ^ (mixed >> 31)
-        }
-
-        mutating func chance(_ share: Double) -> Bool { Double.random(in: 0..<1, using: &self) < share }
-        mutating func pick<Element>(_ items: [Element]) -> Element { items.randomElement(using: &self)! }
-    }
-
     /// Until 2011 the clocks of St. John's went back over midnight.
     private static let zones = [
         "America/New_York", "Europe/London", "Asia/Tokyo", "America/Sao_Paulo", "Asia/Kathmandu", "Pacific/Apia",
@@ -75,7 +70,7 @@ extension ReviewLibrary {
 
     /// A small library with what tends to go wrong in it: equal sizes, shared and missing dates, dates around a
     /// clock change and the end of a month, and every kind of lock and stale decision.
-    static func random(_ random: inout Random) -> ReviewLibrary {
+    static func random(_ random: inout SeededGenerator) -> ReviewLibrary {
         let calendars: [Calendar.Identifier] = [.gregorian, .gregorian, .buddhist, .japanese, .hebrew, .chinese]
         var library = ReviewLibrary(.inZone(random.pick(zones), random.pick(calendars)))
         library.queue.locks.allowsRAW = random.chance(0.5)

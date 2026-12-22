@@ -9,7 +9,7 @@ import Testing
 @Suite struct RandomChanges {
     @Test(arguments: 0..<300)
     func groupsAlwaysEqualTheDefinition(seed: Int) async throws {
-        var random = Seeded(UInt64(seed))
+        var random = SeededGenerator(seed: UInt64(seed))
         let bench = SimilarityBench(gates: Bool.random(using: &random) ? .levelsOnly : .withUtilityList)
         let ids = (0..<40).map { ItemID.p($0) }
 

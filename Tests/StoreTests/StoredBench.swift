@@ -6,9 +6,9 @@ import LookTwiceStore
 
 /// A delete queue or a whole engine whose store and journals are files, as in the app. Photos is a fake.
 final class StoredBench {
-    let library = FakeLibrary()
-    let analyzer = FakeAnalyzer()
-    private let clock = TestClock()
+    private let bench = EngineBench()
+    var library: FakeLibrary { bench.library }
+    var analyzer: FakeAnalyzer { bench.analyzer }
     private var launches: [TemporaryFolder]
 
     init() throws { launches = [try TemporaryFolder()] }
@@ -22,22 +22,18 @@ final class StoredBench {
         return try await DeleteQueue(
             library: library, deleter: library, store: SwiftDataStore(file: data.store),
             journal: FileJournal(file: data.attemptJournal),
-            copies: CopyJournal(FileJournal(file: data.copyJournal)), gates: .open, now: { [clock] in clock.now })
+            copies: CopyJournal(FileJournal(file: data.copyJournal)), gates: .open,
+            now: { [clock = bench.clock] in clock.now })
     }
 
     func launch() async throws -> ReviewEngine {
         let data = try killAndOpen()
-        var parts = ReviewEngine.Parts(
-            library: library, deleter: library, saver: library, exporter: FakeExporter(library), files: library,
-            analyzer: analyzer, store: try SwiftDataStore(file: data.store),
-            attemptJournal: FileJournal(file: data.attemptJournal),
-            copyJournal: FileJournal(file: data.copyJournal), gates: .open,
-            workspace: folder.url.appending(component: "workspace"))
-        parts.now = { [clock] in clock.now }
-        let engine = try await ReviewEngine(parts)
-        await engine.start()
-        await engine.finishWork()
-        return engine
+        var parts = bench.parts()
+        parts.store = try SwiftDataStore(file: data.store)
+        parts.attemptJournal = FileJournal(file: data.attemptJournal)
+        parts.copyJournal = FileJournal(file: data.copyJournal)
+        parts.workspace = folder.url.appending(component: "workspace")
+        return try await bench.launch(parts)
     }
 
     /// Every launch works on a copy of the files as they are now. Whatever ran before stays on the old ones, so it is

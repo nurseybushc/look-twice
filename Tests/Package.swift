@@ -24,10 +24,10 @@ let package = Package(
         // Both contracts: the fixed cases, every row of their tables, and every rule switched off.
         .testTarget(name: "ContractTests", dependencies: ["Bench"], path: "ContractTests"),
         // The test driver: events in, trace out. The reference checker runs the executable.
-        .target(name: "DriverKit", dependencies: core, path: "Driver/DriverKit"),
+        .target(name: "DriverKit", dependencies: ["Bench"], path: "Driver/DriverKit"),
         .executableTarget(name: "driver", dependencies: ["DriverKit"], path: "Driver/driver"),
         // Both contracts on random and exhaustive orderings, judged from the outside.
-        .testTarget(name: "PropertyTests", dependencies: ["DriverKit"], path: "PropertyTests"),
+        .testTarget(name: "PropertyTests", dependencies: ["Bench", "DriverKit"], path: "PropertyTests"),
         // What the labeled photo sets say about grouping and ranking. `Evaluation/README.md` is the way in.
         .executableTarget(name: "evaluate", dependencies: core, path: "Evaluation/evaluate"),
         .testTarget(name: "EvaluationTests", dependencies: ["Bench", "evaluate"], path: "Evaluation/EvaluationTests"),

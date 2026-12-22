@@ -220,7 +220,7 @@ import Testing
             switch reason {
             case .edited: library.edit("photo")
             case .favorited: library.setFavorite(true, "photo")
-            case .becameProtected: await pickInBurst(true)
+            case .becameProtected: library.setPicked(true, "photo")
             case .changedWhileProtected: library.touch("photo")
             case .becameLocked:
                 var gates = Gates.open
@@ -247,7 +247,7 @@ import Testing
             switch reason {
             case .edited: library.revert("photo")
             case .favorited: library.setFavorite(false, "photo")
-            case .becameProtected: await pickInBurst(false)
+            case .becameProtected: library.setPicked(false, "photo")
             case .changedWhileProtected: library.setFavorite(false, "photo")
             case .becameLocked: return try await bench.launch()
             case .keeperUnavailable: library.setHidden(false, "keeper")
@@ -261,12 +261,6 @@ import Testing
             }
             await queue.deliver(library)
             return queue
-        }
-
-        private func pickInBurst(_ isPicked: Bool) async {
-            library.add(.burst("photo", isPicked: isPicked))
-            _ = library.takeNotices()
-            await queue.libraryChanged(LibraryNotice(touched: ["photo"], kinds: ["photo": .metadata]))
         }
     }
 }

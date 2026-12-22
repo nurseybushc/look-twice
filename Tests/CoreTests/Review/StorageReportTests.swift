@@ -47,7 +47,7 @@ import Testing
     }
 
     @Test func randomLibrariesMatchANaiveRecount() {
-        var random = ReviewLibrary.Random(seed: 2)
+        var random = SeededGenerator(seed: 2)
         for _ in 0..<300 {
             let library = ReviewLibrary.random(&random)
             let rows = Array(library.rows.values)
