@@ -1,4 +1,5 @@
 import SwiftUI
+import Testing
 
 @testable import LookTwice
 
@@ -35,20 +36,28 @@ final class OnScreen {
 
     // MARK: Waiting
 
-    /// Gives up when the time limit cancels the test.
-    func until(_ isSo: () -> Bool) async throws {
-        while !isSo() { try await Task.sleep(for: .milliseconds(10)) }
+    /// Gives up when the time limit cancels the test, and says what was still to come.
+    func until(
+        _ what: String = "What the test waited for", sourceLocation: SourceLocation = #_sourceLocation,
+        _ isSo: () -> Bool
+    ) async throws {
+        while !isSo() {
+            do { try await Task.sleep(for: .milliseconds(10)) } catch {
+                Issue.record("\(what) did not come. On screen: \(paints())", sourceLocation: sourceLocation)
+                throw error
+            }
+        }
     }
 
     /// Until what has changed is drawn. That takes more than one drawing, because one change leads to the next, and the
     /// keys come last. It counts them, because a busy machine takes its time.
-    func untilDrawn() async throws {
+    func untilDrawn(sourceLocation: SourceLocation = #_sourceLocation) async throws {
         for _ in 0..<3 {
             drawings.asked += 1
             try await Task.sleep(for: .milliseconds(20))
-            try await until { drawings.done == drawings.asked }
+            try await until("A drawing", sourceLocation: sourceLocation) { drawings.done == drawings.asked }
         }
-        try await until { !isMoving }
+        try await until("The end of a transition", sourceLocation: sourceLocation) { !isMoving }
     }
 
     /// Whether one screen is still making way for another.
@@ -61,11 +70,16 @@ final class OnScreen {
 
     // MARK: Keys
 
-    func press(_ key: String, _ modifiers: UIKeyModifierFlags = []) async throws {
-        try await untilDrawn()
-        try await until { command(key, modifiers) != nil }
-        guard let (command, controller) = command(key, modifiers), let action = command.action else { return }
-        _ = (controller.target(forAction: action, withSender: command) as? NSObject)?.perform(action, with: command)
+    func press(
+        _ key: String, _ modifiers: UIKeyModifierFlags = [], sourceLocation: SourceLocation = #_sourceLocation
+    ) async throws {
+        try await untilDrawn(sourceLocation: sourceLocation)
+        try await until("The key", sourceLocation: sourceLocation) { command(key, modifiers) != nil }
+        let (command, controller) = try #require(command(key, modifiers), sourceLocation: sourceLocation)
+        let action = try #require(command.action, sourceLocation: sourceLocation)
+        let target = controller.target(forAction: action, withSender: command) as? NSObject
+        _ = try #require(target, "Nothing takes the key.", sourceLocation: sourceLocation)
+            .perform(action, with: command)
     }
 
     /// Whether anything on the screen has this key now.
@@ -144,8 +158,9 @@ private struct Counter: View {
     let drawings: Drawings
 
     var body: some View {
+        // Not in `onChange`, which SwiftUI leaves out when too many changes come within one frame.
+        let _ = drawings.done = drawings.asked
         Color.clear.frame(width: 0, height: 0)
-            .onChange(of: drawings.asked, initial: true) { drawings.done = drawings.asked }
     }
 }
 
