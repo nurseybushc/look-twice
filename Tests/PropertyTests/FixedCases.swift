@@ -258,6 +258,19 @@ import Testing
         #expect(steps.last?.library == ["a", "b"])
     }
 
+    /// Found by a random sequence. A photo of the request is deleted elsewhere, a cut in access closes the request, and
+    /// then iOS carries it out all the same. The user was told of one missing photo, and now hears of both.
+    @Test func iOSCarriesOutARequestThatIsClosed() async throws {
+        let steps = try await play(
+            [["id": "a"], ["id": "b"]],
+            [
+                ["delete", "a"], ["delete", "b"], ["freeze", ["a", "b"]], ["confirm"], ["remove", "a"],
+                ["access", "limited"], ["prompt", "success"],
+            ])
+        #expect(steps.compactMap(\.app?.report).map(\.notCheckable) == [1, 2])
+        #expect(steps.compactMap(\.app?.report).allSatisfy { $0.removed == 0 })
+    }
+
     // MARK: Groups
 
     /// Three one-face photos with face scores 0.80, 0.70 and 0.60 and aesthetics scores 0.2, 0.5 and 0.8: the ranking

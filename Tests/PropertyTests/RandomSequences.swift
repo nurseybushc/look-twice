@@ -1,21 +1,34 @@
 import DriverKit
+import Foundation
 import LookTwiceCore
 import Testing
 
 /// Both contracts on random sequences of events, judged after every step.
 @Suite struct RandomSequences {
     @Test func everyRuleHolds() async throws {
-        let batch = try await Batch.play(0..<10_000)
-        print(batch)
-        for (fault, found) in batch.faults.sorted(by: { $0.key < $1.key }) {
-            let sequence = await found.play.shrunk(to: fault).script
-            Issue.record("\(fault.rawValue)\n\(sequence)")
-        }
-
+        let batch = try await judged(0..<10_000)
         // The sequences are worth nothing if little happens in them.
         #expect(batch.sequences == 10_000 && batch.sending * 3 > batch.sequences)
         for event in Self.events { #expect(batch.events[event, default: 0] > 300, "\(event) is rare") }
         for reason in Self.refusals { #expect(batch.refusals[reason, default: 0] > 5, "\(reason) is rare") }
+    }
+
+    /// The same sequences find nothing new, so each run of the CI plays others too. A seed always gives the same
+    /// sequence, and a fault it finds goes into the fixed cases.
+    @Test func everyRuleHoldsInNewSequences() async throws {
+        let run = ProcessInfo.processInfo.environment["GITHUB_RUN_NUMBER"].flatMap { Int($0) } ?? 0
+        let batch = try await judged((run + 1) * 10_000..<(run + 2) * 10_000)
+        #expect(batch.sequences == 10_000)
+    }
+
+    private func judged(_ seeds: Range<Int>) async throws -> Batch {
+        let batch = try await Batch.play(seeds)
+        print(batch)
+        for (fault, found) in batch.faults.sorted(by: { $0.key < $1.key }) {
+            let sequence = await found.play.shrunk(to: fault).script
+            Issue.record("\(fault.rawValue), \(found.count) times, first with seed \(found.seed)\n\(sequence)")
+        }
+        return batch
     }
 
     private static let events = """

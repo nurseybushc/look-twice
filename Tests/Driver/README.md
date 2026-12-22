@@ -102,9 +102,9 @@ that file would hold, so Check again can find that it passes.
 
 `success` removes the items and `refuse`, `error` and `never` remove nothing. After `never` the request stays open for
 good and cannot be answered any more. A cut in access and a replaced library close an attempt for the app, while iOS
-still shows its prompt, so a later `success` removes the items all the same. If the user had been told that all of them
-are still there, `attemptSettled` then comes once more. When two requests are out that way, the answer goes to the older
-one.
+still shows its prompt, so a later `success` removes the items all the same. If more of them are gone by then than the
+user had been told, `attemptSettled` comes once more. After a replaced library nothing more is said. When two requests
+are out that way, the answer goes to the older one.
 
 ### What goes wrong with a copy job
 

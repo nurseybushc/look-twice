@@ -97,8 +97,8 @@ struct Judge {
     private struct Request {
         var items: [ItemID]
         let sentAt: Int
-        /// The app closed it without an answer, and said that all of its photos are still there.
-        var isCalledUntouched = false
+        /// How many of its photos the app could not find when it closed it without an answer. The user knows of those.
+        var saidMissing: Int?
     }
 
     /// A copy that a job saved or that was checked again.
@@ -277,22 +277,22 @@ struct Judge {
                     && counts == (isRemoved ? missing : 0, isRemoved ? 0 : missing, (open?.items.count ?? 0) - missing),
                 .falseReport)
             if let index = asked.firstIndex(where: { $0.sentAt == open?.sentAt }) {
-                asked[index].isCalledUntouched = missing == 0
+                asked[index].saidMissing = missing
             }
             open = nil
         }
         // Everything noted about the old library is erased, and with it what was said about a request.
         if app.notices.contains(.libraryReplaced) {
-            for index in asked.indices { asked[index].isCalledUntouched = false }
+            for index in asked.indices { asked[index].saidMissing = nil }
         }
         expect(Set(app.unresolved ?? []) == Set(open?.items ?? []), .closedEarly)
     }
 
-    /// Photos answers a request the app has closed by now. The user hears of it only if they were told that all of its
-    /// photos are still there, and that is no longer so.
+    /// Photos answers a request the app has closed by now. The user hears of it only if more of its photos are gone
+    /// than they were told.
     private mutating func judgeLateAnswer(to request: Request, _ event: Event, _ report: Step.Report?) {
         let missing = request.items.count { library[$0] == nil }
-        guard event.has("success"), request.isCalledUntouched, missing > 0 else {
+        guard event.has("success"), let said = request.saidMissing, missing > said else {
             return expect(report == nil, .falseReport)
         }
         let counts = report.map { ($0.removed, $0.notCheckable, $0.present) }
