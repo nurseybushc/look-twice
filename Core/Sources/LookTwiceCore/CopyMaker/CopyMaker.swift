@@ -296,7 +296,9 @@ public actor CopyMaker {
             $0.check = !faults.isEmpty ? .failed(faults) : content == nil ? .unread : .passed
             $0.copyState = content?.state
         }
+        #if RuleSwitches
         await breakOnPurpose(id, copyID)
+        #endif
     }
 
     /// The digest of a saved item's file, or nil when Photos holds it as more than one, as it does after an edit. The
@@ -309,6 +311,7 @@ public actor CopyMaker {
         }
     }
 
+    #if RuleSwitches
     /// What a copy maker without copy rules 1 and 3 would do: queue items on its own.
     private func breakOnPurpose(_ id: UUID, _ copy: ItemID) async {
         if !rules.hold(.copyOnlyAdds), journal[id]?.check == .passed {
@@ -318,6 +321,7 @@ public actor CopyMaker {
             _ = try? await queue.delete(copy, from: .copies, overriding: Set(Protection.allCases))
         }
     }
+    #endif
 
     // MARK: Settling
 

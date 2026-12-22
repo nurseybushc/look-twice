@@ -85,7 +85,7 @@ public enum Confirmation: Hashable, Sendable {
     case settledEarlier
 }
 
-public enum SendRefusal: Hashable, Sendable {
+public enum SendRefusal: Error, Hashable, Sendable {
     /// The list was voided, used or never opened.
     case noOpenReview
     case attemptUnresolved

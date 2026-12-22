@@ -83,38 +83,25 @@ extension DeleteQueue {
     /// Sends the list the user confirmed, once. It returns when Photos answers, which can be never: until
     /// then the attempt is unresolved, its photos are locked and nothing else is sent.
     public func confirm(_ id: Snapshot.ID, sharedLibraryTicked: Bool = false) async -> Confirmation {
-        switch begin(id, sharedLibraryTicked) {
-        case .failure(let refusal):
-            return .notSent(refusal)
-        case .success(let request):
-            let answer = await request.deleter.delete(request.attempt.items)
-            return finish(request.attempt, answer)
-        }
-    }
-
-    private struct Request {
+        guard let deleter else { return .notSent(.deletesSwitchedOff) }
         let attempt: Attempt
-        let deleter: any PhotoDeleter
-    }
-
-    private enum Step {
-        case success(Request)
-        case failure(SendRefusal)
+        do { attempt = try begin(id, sharedLibraryTicked) } catch { return .notSent(error) }
+        return finish(attempt, await deleter.delete(attempt.items))
     }
 
     /// Rechecks the list, writes the attempt to disk, marks the list used and locks its photos. All of it
     /// is one step on this actor, so no decision can change in between.
-    private func begin(_ id: Snapshot.ID, _ sharedLibraryTicked: Bool) -> Step {
-        guard let deleter else { return .failure(.deletesSwitchedOff) }
-        guard var list = snapshot, list.id == id, !list.isUsed || !rules.hold(.snapshotUsedOnce) else {
-            return .failure(.noOpenReview)
+    private func begin(_ id: Snapshot.ID, _ sharedLibraryTicked: Bool) throws(SendRefusal) -> Attempt {
+        guard let confirmed = snapshot, confirmed.id == id, !confirmed.isUsed || !rules.hold(.snapshotUsedOnce) else {
+            throw .noOpenReview
         }
-        guard attempts.open == nil || !rules.hold(.oneAttemptAtATime) else { return .failure(.attemptUnresolved) }
-        guard !list.needsSharedLibraryTick || sharedLibraryTicked else { return .failure(.needsSharedLibraryTick) }
-        if !rules.hold(.confirmedSnapshotOnly) {
-            let everything = decisions.values.filter { holdReason($0, locks) == nil }.sorted { $0.item < $1.item }
-            list = freeze(everything, needsTick: false) ?? list
-        }
+        guard attempts.open == nil || !rules.hold(.oneAttemptAtATime) else { throw .attemptUnresolved }
+        guard !confirmed.needsSharedLibraryTick || sharedLibraryTicked else { throw .needsSharedLibraryTick }
+        #if RuleSwitches
+        let list = rules.hold(.confirmedSnapshotOnly) ? confirmed : everythingQueued() ?? confirmed
+        #else
+        let list = confirmed
+        #endif
 
         let touchedGroups = groups(touching: list.items)
         let seen = look(at: list.concerned.union(touchedGroups.flatMap(\.members)))
@@ -124,7 +111,7 @@ extension DeleteQueue {
         if rules.hold(.recheckBeforeSending), let fault = recheck.fault {
             snapshot = nil
             validate()
-            return .failure(.changed(fault))
+            throw .changed(fault)
         }
 
         let attempt = Attempt(
@@ -136,12 +123,21 @@ extension DeleteQueue {
         } catch {
             snapshot = nil
             settle()
-            return .failure(.journalFailed)
+            throw .journalFailed
         }
         snapshot?.isUsed = true
         settle()
-        return .success(Request(attempt: attempt, deleter: deleter))
+        return attempt
     }
+
+    #if RuleSwitches
+    /// What a queue without safety rule 1 would send: whatever can go, not what the user confirmed.
+    private func everythingQueued() -> Snapshot? {
+        let locks = locks
+        return freeze(
+            decisions.values.filter { holdReason($0, locks) == nil }.sorted { $0.item < $1.item }, needsTick: false)
+    }
+    #endif
 
     // MARK: The outcome
 
