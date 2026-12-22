@@ -31,6 +31,8 @@ final class FinalReview: Identifiable {
     var isTicked = false
     /// Every statement has been on screen, down to its last line.
     var hasRead = false
+    /// The queue has shown the request of this list as unresolved.
+    @ObservationIgnored private var wasOpen = false
     private let session: Session
 
     /// - Parameter gaps: worked out before the list is shown, so nothing moves under the user's finger.
@@ -57,7 +59,19 @@ final class FinalReview: Identifiable {
     }
 
     private func followQueue() async {
-        for await _ in session.engine.queue.updates.values() { check() }
+        for await queue in session.engine.queue.updates.values() {
+            check()
+            let isOpen = queue.unresolved?.snapshot == list.id
+            if wasOpen, !isOpen { await stopWaiting() }
+            wasOpen = isOpen
+        }
+    }
+
+    /// A cut in access or a new library closes the request while iOS may still be asking, and then Photos may
+    /// never answer. An answer closes it as well, so that one is given time to arrive.
+    private func stopWaiting() async {
+        try? await Task.sleep(for: .seconds(1))
+        if case .sending = stage { stage = .settledEarlier }
     }
 
     /// Reads what the engine published last and not what the session shows, which can be a moment behind.
