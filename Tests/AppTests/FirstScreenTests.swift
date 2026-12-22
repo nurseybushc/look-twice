@@ -215,4 +215,37 @@ import Testing
         try await until { !session.isStarting }
         #expect(session.engine.queue.updates.value.decisions["bench"] != nil)
     }
+
+    @Test func aTourBegunMeanwhileGoesOn() async throws {
+        let photos = try await OwnPhotos(.notAsked)
+        let library = HeldLibrary(photos.library)
+        defer { library.letGo() }
+        let model = photos.app(through: library) { photos.library.setAccess(.full) }
+        await model.start()
+        let asking = Task { await model.askForAccess(sharesLibrary: false) }
+        try await until { model.access == .full }
+        await model.tour(true)
+        library.letGo()
+        await asking.value
+        #expect(model.isTouring)
+        #expect(model.session?.isSample == true)
+    }
+
+    /// The library is read after iOS has answered. The user can change the answer in Settings before that ends.
+    @Test func aLaterAnswerToItStays() async throws {
+        let photos = try await OwnPhotos(.notAsked)
+        let library = HeldLibrary(photos.library)
+        defer { library.letGo() }
+        let model = photos.app(through: library) { photos.library.setAccess(.full) }
+        await model.start()
+        let engine = try #require(model.library).engine
+        let asking = Task { await model.askForAccess(sharesLibrary: true) }
+        try await until { model.access == .full }
+        #expect(engine.status.value.app.sharesLibrary == true)
+        await engine.setSharesLibrary(false)
+
+        library.letGo()
+        await asking.value
+        #expect(engine.status.value.app.sharesLibrary == false)
+    }
 }

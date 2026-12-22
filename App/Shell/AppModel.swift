@@ -24,6 +24,7 @@ final class AppModel {
     /// Open at every access level, because a cut in access has to be settled before anything else.
     private(set) var library: Session?
     private var sample: Session?
+    private var openingSample: Task<Void, any Error>?
     /// The user looks at the sample library although their own is open to the app.
     private(set) var isTouring = false
     let navigator = Navigator()
@@ -94,21 +95,27 @@ final class AppModel {
         // At launch access changes too, from not known to what it is. That must not undo what a link has opened.
         guard access != accessShown else { return }
         accessShown = access
-        navigator.go(to: .home)
+        navigator.startOver()
         try? await openSampleIfNeeded()
     }
 
+    /// Several things can need it at the same moment, and there is one for each run of the app.
     private func openSampleIfNeeded() async throws {
         guard !showsOwnLibrary, sample == nil else { return }
-        let opened = try await SampleLibrary.open()
-        await opened.start()
-        sample = opened
+        let opening = openingSample ?? Task {
+            defer { openingSample = nil }
+            let opened = try await SampleLibrary.open()
+            await opened.start()
+            sample = opened
+        }
+        openingSample = opening
+        try await opening.value
     }
 
     // MARK: Between the two libraries
 
     func tour(_ isTouring: Bool) async {
-        navigator.go(to: .home)
+        navigator.startOver()
         self.isTouring = isTouring
         try? await openSampleIfNeeded()
     }
@@ -117,11 +124,14 @@ final class AppModel {
     func askForAccess(sharesLibrary: Bool) async {
         // Stored first, so that Home does not ask again while the library is read.
         await library?.engine.setSharesLibrary(sharesLibrary)
+        // Not at the end: by then the user may have begun another tour.
+        isTouring = false
         await own.askForAccess()
         await library?.engine.enterForeground()
-        // And once more, because what the app had stored is erased when this turns out to be another library.
-        await library?.engine.setSharesLibrary(sharesLibrary)
-        isTouring = false
+        // What the app had stored is erased when this turns out to be another library. Otherwise the answer stands, and
+        // the user may have changed it since.
+        guard let library, library.engine.status.value.app.sharesLibrary == nil else { return }
+        await library.engine.setSharesLibrary(sharesLibrary)
     }
 
     func chooseMore() { own.chooseMore() }

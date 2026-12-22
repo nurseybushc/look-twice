@@ -69,6 +69,13 @@ final class Navigator {
         if place == .home { onHome = nil }
     }
 
+    /// Another library is on screen, or another part of the same one. What was open may not be in it.
+    func startOver() {
+        steps = [:]
+        photoInGroup = [:]
+        go(to: .home)
+    }
+
     func open(_ step: Step) {
         if case .place(let place) = step { go(to: place) } else { steps[place, default: []].append(step) }
     }
