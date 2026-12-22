@@ -27,14 +27,15 @@ import Testing
         withKnownIssue { #expect(app.groups.isEmpty) }
     }
 
-    /// The favorite mark is taken off and put on again before the app looks. It finds the photo as it was when the user
-    /// overrode the mark, and does not ask again.
-    @Test func anOverrideOutlivesItsProtection() async throws {
+    /// The favorite mark is taken off and put on again, the date is changed in between, and one notice tells of all
+    /// that. The app sees a favorite with another date, which alone would leave the decision as it is, so it does not
+    /// ask about the mark again. Without the new date it does.
+    @Test func aNewDateHidesAMarkThatWasPutBack() async throws {
         let play = try await play(
             [["id": "a", "favorite": true]],
             [
-                ["delete", "a", "override"], ["unfavorite", "a", "late"], ["favorite", "a"], ["freeze", ["a"]],
-                ["confirm"],
+                ["delete", "a", "override"], ["unfavorite", "a", "late"], ["set_date", "a", 5, "late"],
+                ["favorite", "a"], ["freeze", ["a"]], ["confirm"],
             ])
         withKnownIssue { #expect(play.faults.last == []) }
     }

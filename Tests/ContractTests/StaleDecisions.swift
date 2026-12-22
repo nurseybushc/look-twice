@@ -149,6 +149,12 @@ import Testing
                 queue = try await bench.launch()
                 bench.library.holdNotices()
                 try await queue.delete("photo", from: .months)
+            case .changedWhileProtected:
+                bench.library.add(.photo("photo"))
+                bench.library.setFavorite(true, "photo")
+                queue = try await bench.launch()
+                bench.library.holdNotices()
+                try await queue.delete("photo", from: .months, overriding: .all)
             case .lastOfGroup:
                 queue = try await bench.launch(group: ["photo", "second"])
                 try await queue.delete("photo", from: .months)
@@ -163,6 +169,7 @@ import Testing
             case .edited: library.edit("photo")
             case .favorited: library.setFavorite(true, "photo")
             case .becameProtected: await pickInBurst(true)
+            case .changedWhileProtected: library.touch("photo")
             case .becameLocked:
                 var gates = Gates.open
                 gates.rawQueueing = false
@@ -189,6 +196,7 @@ import Testing
             case .edited: library.revert("photo")
             case .favorited: library.setFavorite(false, "photo")
             case .becameProtected: await pickInBurst(false)
+            case .changedWhileProtected: library.setFavorite(false, "photo")
             case .becameLocked: return try await bench.launch()
             case .keeperUnavailable: library.setHidden(false, "keeper")
             case .keeperEdited: library.revert("keeper")

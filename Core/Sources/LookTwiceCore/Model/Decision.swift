@@ -73,6 +73,9 @@ public enum StaleReason: String, Codable, Sendable, CaseIterable {
     case favorited
     /// A protection applied after the decision.
     case becameProtected
+    /// The user overrode a mark that anyone can take off and put on again, and something has changed since that the app
+    /// cannot see.
+    case changedWhileProtected
     case becameLocked
     /// The keeper it was decided against can no longer be fetched.
     case keeperUnavailable

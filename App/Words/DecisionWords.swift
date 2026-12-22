@@ -11,6 +11,7 @@ nonisolated extension StaleReason {
         case .edited: "It changed in Photos after you queued it."
         case .favorited: "You marked it as a favorite after you queued it."
         case .becameProtected: "It became protected after you queued it."
+        case .changedWhileProtected: "You queued it although it is protected, and it has changed in Photos since."
         // The lock may be gone again. While it is there it has a line of its own.
         case .becameLocked: "It was locked after you queued it."
         case .keeperUnavailable: "Its keeper can’t be found any more."

@@ -4,17 +4,19 @@ import Foundation
 public struct ItemState: Hashable, Codable, Sendable {
     public var modifiedAt: Date?
     public var contentChangedAt: Date?
+    public var capturedAt: Date?
     public var isFavorite: Bool
     public var isEdited: Bool
     public var isRAW: Bool
     public var isBurstPick: Bool
 
     public init(
-        modifiedAt: Date?, contentChangedAt: Date? = nil, isFavorite: Bool = false, isEdited: Bool = false,
-        isRAW: Bool = false, isBurstPick: Bool = false
+        modifiedAt: Date?, contentChangedAt: Date? = nil, capturedAt: Date? = nil, isFavorite: Bool = false,
+        isEdited: Bool = false, isRAW: Bool = false, isBurstPick: Bool = false
     ) {
         self.modifiedAt = modifiedAt
         self.contentChangedAt = contentChangedAt
+        self.capturedAt = capturedAt
         self.isFavorite = isFavorite
         self.isEdited = isEdited
         self.isRAW = isRAW
@@ -23,8 +25,8 @@ public struct ItemState: Hashable, Codable, Sendable {
 
     public init(_ item: LibraryItem) {
         self.init(
-            modifiedAt: item.modifiedAt, contentChangedAt: item.contentChangedAt, isFavorite: item.isFavorite,
-            isEdited: item.isEdited, isRAW: item.isRAW, isBurstPick: item.isBurstPick
+            modifiedAt: item.modifiedAt, contentChangedAt: item.contentChangedAt, capturedAt: item.capturedAt,
+            isFavorite: item.isFavorite, isEdited: item.isEdited, isRAW: item.isRAW, isBurstPick: item.isBurstPick
         )
     }
 
@@ -36,6 +38,14 @@ public struct ItemState: Hashable, Codable, Sendable {
         if isEdited != later.isEdited || contentChangedAt != later.contentChangedAt { return true }
         if modifiedAt == later.modifiedAt { return false }
         return kind != .metadata
+    }
+
+    /// Whether something changed that this state does not show. A caption would do that, and so would a mark that was
+    /// taken off and put on again.
+    func changedUnseen(by later: ItemState) -> Bool {
+        var visible = later
+        visible.modifiedAt = modifiedAt
+        return modifiedAt != later.modifiedAt && visible == self
     }
 
     public var protections: Set<Protection> {

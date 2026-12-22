@@ -72,6 +72,10 @@ extension DeleteQueue {
             let added = state.protections.subtracting(decision.overridden)
             if added.contains(.favorite) { return stale(.favorited) }
             if !added.isEmpty { return stale(.becameProtected) }
+            // The mark may have been put back after the user overrode it, and then it counts anew. (Rule 5)
+            if decision.state.changedUnseen(by: state), !decision.overridden.isDisjoint(with: [.favorite, .burstPick]) {
+                return stale(.changedWhileProtected)
+            }
             // Its own open request locks a photo without changing what was decided about it.
             if !locks.on(item).subtracting([.unresolvedAttempt]).isEmpty { return stale(.becameLocked) }
         }
