@@ -178,4 +178,4 @@ jobs:
       # Every fixed case and 10,000 random sequences, first with every contract rule on, then with each one off in turn,
       # where the checker has to report a violation. Whoever writes the checker settles how it is started.
       - name: Compare the app with the model
-        run: python3 Reference/check.py --driver Tests/.build/release/driver --random 10000
+        run: python3 Reference/checker.py --driver Tests/.build/release/driver --random 10000
