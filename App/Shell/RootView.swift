@@ -112,10 +112,13 @@ private struct OnTop: ViewModifier {
             // The second half of a double tap was meant for what stood there before, and could reach a Delete here. A
             // layer takes it, because a screen that is switched off loses the focus of a keyboard.
             .overlay { if hasJustComeUp { Color.clear.contentShape(.rect) } }
-            .task {
+            // Not a `task`. The split view can say that a screen has gone just as it comes up, and would cancel it.
+            .onAppear {
                 hasJustComeUp = true
-                try? await Task.sleep(for: Taps.pause)
-                hasJustComeUp = false
+                Task {
+                    try? await Task.sleep(for: Taps.pause)
+                    hasJustComeUp = false
+                }
             }
     }
 }
