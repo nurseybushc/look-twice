@@ -4,15 +4,15 @@ import SwiftUI
 /// Nothing is left in this month: what came of it, and where to go from here.
 struct MonthEnd: View {
     let month: MonthReview.Month
+    let run: MonthRun
     let undo: MonthUndo
-    let startOver: () async -> Void
 
     @Environment(Session.self) private var session
     @Environment(Navigator.self) private var navigator
     @AccessibilityFocusState private var isRead: Bool
 
     var body: some View {
-        let result = result
+        let result = run.result(in: session)
         ScrollView {
             VStack(spacing: 20) {
                 HStack {
@@ -29,8 +29,9 @@ struct MonthEnd: View {
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityFocused($isRead)
                     if result.kept > 0 { Text("\(result.kept) items kept") }
-                    if result.queued > 0 { Text("\(result.queued) items in the delete queue") }
-                    if result.stale > 0 { Text("\(result.stale) items need another look in the queue") }
+                    // Of this month alone. The queue can hold more.
+                    if result.queued > 0 { Text("\(result.queued) items queued for deletion") }
+                    if result.stale > 0 { Text("\(result.stale) items need another look") }
                     LockedNote(month: month)
                 }
                 .multilineTextAlignment(.center)
@@ -42,13 +43,15 @@ struct MonthEnd: View {
                         }
                         .buttonStyle(.roomy(prominent: true, wide: true))
                         .key(.next)
+                        // Or the key would go on to the month that was the next one first.
+                        .id(following.id)
                     }
                     if result.queued + result.stale > 0 {
                         Button("Open the delete queue") { navigator.go(to: .queue) }
                             .key(.review)
                     }
                     if result.kept > 0 {
-                        Button("Review again") { Task { await startOver() } }.key(.checkAgain)
+                        Button("Review again") { Task { await run.startOver(in: session) } }.key(.checkAgain)
                     }
                 }
                 .buttonStyle(.roomy(wide: true))
@@ -65,24 +68,6 @@ struct MonthEnd: View {
     private var following: MonthReview.Month? {
         let open = session.overview.months.months.filter { !$0.left.isEmpty && $0.id != month.id }
         return open.first { $0.start < month.start } ?? open.first
-    }
-
-    private var result: Result {
-        let passed = session.status.app.months[month.month]?.reviewed ?? []
-        return passed.union(session.queue.decisions.keys).reduce(into: Result()) { result, item in
-            guard let row = session.index.rows[item], month.contains(row) else { return }
-            switch session.queue.decisions[item] {
-            case nil: result.kept += 1
-            case let decision?: if decision.stale == nil { result.queued += 1 } else { result.stale += 1 }
-            }
-        }
-    }
-
-    private struct Result {
-        var kept = 0
-        var queued = 0
-        var stale = 0
-        var isEmpty: Bool { kept + queued + stale == 0 }
     }
 }
 
@@ -105,22 +90,26 @@ struct LockedNote: View {
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
-        .task(id: Question(count: month.locked, locks: session.queue.locks)) {
-            reasons = month.locked == 0 ? [] : await Self.reasons(in: month, session.index.rows, session.queue.locks)
+        .task(id: Question(month: month, locks: session.queue.locks)) {
+            guard month.locked > 0 else { return reasons = [] }
+            let passed = session.status.app.months[month.month]?.reviewed ?? []
+            reasons = await Self.reasons(in: month.span, session.index.rows, session.queue, passed: passed)
         }
     }
 
     private struct Question: Equatable {
-        let count: Int
+        let month: MonthReview.Month
         let locks: Locks
     }
 
-    /// Looks through the whole index, so it does that away from the screen.
+    /// Looks through the whole index, so it does that away from the screen. A queued item is not left out, although it
+    /// is locked while Photos is asked about it.
     @concurrent private nonisolated static func reasons(
-        in month: MonthReview.Month, _ rows: [ItemID: AssetRow], _ locks: Locks
+        in span: Range<Date>, _ rows: [ItemID: AssetRow], _ queue: QueueState, passed: Set<ItemID>
     ) async -> [Lock] {
         rows.values.reduce(into: Set<Lock>()) { found, row in
-            if month.contains(row) { found.formUnion(locks.on(row)) }
+            let isQueued = queue.decisions[row.id].map { $0.stale == nil } ?? false
+            if row.isTaken(in: span), !isQueued, !passed.contains(row.id) { found.formUnion(queue.locks.on(row)) }
         }.sorted()
     }
 }

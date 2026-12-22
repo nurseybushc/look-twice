@@ -56,7 +56,7 @@ final class AccessTests: AppTestCase {
         go(to: .months)
         tap("January")
         tap("Delete")
-        find("1 item in the delete queue")
+        find("1 item queued for deletion")
         tap("Open the delete queue")
         tap("Photo")
         find("Date")

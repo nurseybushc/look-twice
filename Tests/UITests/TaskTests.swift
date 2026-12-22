@@ -100,6 +100,13 @@ final class TaskTests: AppTestCase {
         find(card: "3 of 9")
         back()
         find("July, 7 of 9 left")
+        // Opened again, it goes on where it was, and Undo as well.
+        tap("July")
+        find(card: "3 of 9")
+        tap("Undo")
+        find(card: "2 of 9")
+        tap("Delete")
+        find(card: "3 of 9")
         go(to: .queue)
         find("From months")
         find("Review 1 photo")
@@ -157,15 +164,6 @@ final class TaskTests: AppTestCase {
     }
 
     // MARK: The card of a month
-
-    /// Waits for the card at this place in the month.
-    @discardableResult
-    private func find(card place: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        let card = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "value BEGINSWITH %@", place + ",")).firstMatch
-        XCTAssertTrue(card.comesUp(), "There is no card “\(place)”.", file: file, line: line)
-        return card
-    }
 
     /// Pulls a card across the screen with a finger.
     /// - Parameter end: how far across it the finger leaves.

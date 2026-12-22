@@ -27,6 +27,26 @@ final class RotationTests: AppTestCase {
         find("2 of 3")
     }
 
+    func testAMonthStaysAtItsPhoto() {
+        open()
+        go(to: .months)
+        tap("July", within: 20)
+        find(card: "1 of 9")
+        tap("Keep")
+        find(card: "2 of 9")
+        tap("Delete")
+        find(card: "3 of 9")
+        turn(turned)
+        find(card: "3 of 9")
+        keep("A month, turned")
+        tap("Undo")
+        find(card: "2 of 9")
+        turn(upright)
+        find(card: "2 of 9")
+        tap("Undo")
+        find(card: "1 of 9")
+    }
+
     func testAFinalReviewAndItsQuestionStay() {
         open()
         go(to: .screenshots)

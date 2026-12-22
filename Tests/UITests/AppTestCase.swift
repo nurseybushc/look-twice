@@ -130,6 +130,15 @@ class AppTestCase: XCTestCase {
         return found
     }
 
+    /// Waits for the card at this place in the month.
+    @discardableResult
+    func find(card place: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let card = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "value BEGINSWITH %@", place + ",")).firstMatch
+        XCTAssertTrue(card.comesUp(), "There is no card “\(place)”.", file: file, line: line)
+        return card
+    }
+
     /// Presses the first thing of this name that is in reach and not disabled.
     /// - Parameter x: where a finger moves the page, from the leading edge.
     func tap(

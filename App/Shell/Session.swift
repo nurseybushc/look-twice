@@ -18,7 +18,13 @@ final class Session {
     /// Only the user's own library has one.
     @ObservationIgnored var counts: CountsWriter?
 
-    private(set) var index = IndexState() { didSet { refresh() } }
+    private(set) var index = IndexState() {
+        didSet {
+            // The engine forgets the months as well when access is lost or the library is another one.
+            if index.rows.isEmpty { monthRuns = [:] }
+            refresh()
+        }
+    }
     private(set) var queue = QueueState() { didSet { refresh() } }
     private(set) var status = EngineStatus() { didSet { refresh() } }
     /// A job that starts or ends changes the list of copies. Its progress does not.
@@ -34,6 +40,8 @@ final class Session {
     /// The final review on screen, or the request it sent. It is here and not in the queue screen because
     /// turning a phone can swap the whole layout, and a request has to outlive that.
     var review: FinalReview?
+    /// How far the user has come in the months opened so far.
+    @ObservationIgnored private var monthRuns: [MonthReview.Month.ID: MonthRun] = [:]
 
     private var reading: [Task<Void, Never>] = []
     private var refreshing: Task<Void, Never>?
@@ -126,6 +134,15 @@ final class Session {
     /// The lists and months are not whole yet: part of the library is still to be read, or what was read is being
     /// worked out. It changes together with the overview, so that nobody takes a part for the whole.
     private(set) var isGathering = true
+
+    // MARK: Months
+
+    func run(of month: MonthReview.Month) -> MonthRun {
+        if let run = monthRuns[month.id] { return run }
+        let run = MonthRun(month)
+        monthRuns[month.id] = run
+        return run
+    }
 
     // MARK: What this build offers
 
