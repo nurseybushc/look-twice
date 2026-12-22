@@ -83,7 +83,7 @@ nonisolated extension Set<Protection> {
 nonisolated extension DecisionRefusal {
     var line: LocalizedStringResource {
         switch self {
-        case .unavailable: "This can’t be found in your library any more."
+        case .unavailable: "What you chose can’t be found in your library any more."
         case .locked(let locks): locks.line ?? "It can’t be deleted right now."
         case .needsOverride: "This is protected, so it is only queued when you ask for it by itself."
         case .keeperQueued: "The keeper of this group is marked for deletion. Keep it or choose another first."
@@ -98,16 +98,23 @@ nonisolated extension DecisionEffect {
     var lines: [LocalizedStringResource] {
         var lines: [LocalizedStringResource] = []
         if !released.isEmpty {
-            lines.append("Its other version left the queue. A copy and its original are never deleted together.")
+            lines.append(
+                """
+                The other version of what you queued has left the queue. A copy and its original are never deleted \
+                together.
+                """)
         }
         if !skippedProtected.isEmpty { lines.append("\(skippedProtected.count) protected photos were left out.") }
         if !skippedLocked.isEmpty {
             lines.append("\(skippedLocked.count) photos that can’t be deleted right now were left out.")
         }
         let orphaned = stale.values.count { $0 == .keeperQueued }
-        if orphaned > 0 { lines.append("\(orphaned) photos were queued against this one and need another look now.") }
+        if orphaned > 0 { lines.append("You queued the keeper of \(orphaned) photos, so they need another look now.") }
         if stale.values.contains(.lastOfGroup) {
-            lines.append("Every photo of this group is queued now, so its keeper is held back.")
+            lines.append("Every photo of a group is queued now, so its keeper is held back.")
+        }
+        if stale.values.contains(.copyUnavailable) {
+            lines.append("Its smaller copy can’t be found any more, so it needs another look.")
         }
         return lines
     }

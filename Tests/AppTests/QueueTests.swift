@@ -29,6 +29,7 @@ import Testing
         var gates = Gates()
         gates.levels[.standard] = 1
         gates.rawQueueing = true
+        gates.copyJobs = true
         gates.realDeletes = canDelete
         let parts = ReviewEngine.Parts(
             library: library, deleter: canDelete ? library : nil, saver: library, exporter: FakeExporter(library),
@@ -67,6 +68,39 @@ import Testing
         review.confirm()
         try await until { session.queue.unresolved != nil }
         return review.list.items
+    }
+
+    // MARK: What a tap did besides
+
+    /// The line is read on any screen, where nobody may be thinking of that group.
+    @Test func aTapThatMakesOthersWaitSaysWhichOnes() async throws {
+        let session = try await open()
+        let group = try #require(session.queue.groups.first)
+        await session.queueOthers(in: group)
+        await session.delete(group.keeper, from: .groups)
+        #expect(
+            session.message?.text == """
+                You queued the keeper of 3 photos, so they need another look now. Every photo of a group is queued now, \
+                so its keeper is held back.
+                """)
+    }
+
+    /// The original waited for another reason when its copy went, so nobody has said that yet.
+    @Test func whoQueuesAnOriginalAgainHearsThatItsCopyIsGone() async throws {
+        let session = try await open()
+        library.add(
+            LibraryItem(
+                id: "film", media: .video, capturedAt: Date(timeIntervalSinceReferenceDate: 800_500_000),
+                pixelWidth: 3840, pixelHeight: 2160, duration: 10,
+                files: [LibraryFile(role: .video, name: "film.MOV", type: "com.apple.quicktime-movie")]))
+        let copy = try #require(try await session.engine.copies.make(.video1080, of: "film").pairedCopy)
+        await session.queueOriginal(of: copy)
+        library.setFavorite(true, "film")
+        try await until { session.queue.decisions["film"]?.stale == .favorited }
+        library.holdNotices()
+        library.remove([copy])
+        await session.delete("film", from: .videos, overriding: [.favorite])
+        #expect(session.message?.text == "Its smaller copy can’t be found any more, so it needs another look.")
     }
 
     // MARK: While a request is open
