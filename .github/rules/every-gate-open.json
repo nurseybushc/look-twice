@@ -1,0 +1,23 @@
+{
+    "format": 1,
+    "realDeletes": true,
+    "levels": {
+        "strict": 0.31,
+        "standard": 0.42,
+        "relaxed": 0.53
+    },
+    "faceBandWidth": 0.15,
+    "onlyHere": true,
+    "utilityList": true,
+    "rawQueueing": [
+        18,
+        26,
+        27
+    ],
+    "burstQueueing": [
+        18,
+        26,
+        27
+    ],
+    "copyJobs": true
+}
