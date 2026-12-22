@@ -43,7 +43,7 @@ import Testing
             bench.library.add(.video("v"), content: Data(repeating: 7, count: 1000))
             let (queue, maker, journal) = try await bench.launchWithCopies()
             bench.library.onSave(SaveBehavior(stop: stop))
-            Task { _ = try await maker.make(.video1080, of: "v") }
+            Task { _ = try? await maker.make(.video1080, of: "v") }
             while !(maker.progress.value?.step == .saving) { await Task.yield() }
             try await Task.sleep(for: .milliseconds(50))
             #expect(queue.updates.value.locks.copying == "v")

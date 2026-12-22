@@ -3,19 +3,31 @@ import PackageDescription
 
 // The tests are a package of their own because they need Core built with its rule switches, which the
 // app never enables.
+let core: [Target.Dependency] = [
+    .product(name: "LookTwiceCore", package: "Core"),
+    .product(name: "LookTwiceFake", package: "Core"),
+]
+
 let package = Package(
     name: "Tests",
     platforms: [.iOS(.v18), .macOS(.v15)],
+    products: [.executable(name: "driver", targets: ["driver"])],
     dependencies: [.package(path: "../Core", traits: ["RuleSwitches"])],
     targets: [
-        .target(
-            name: "Bench",
-            dependencies: [
-                .product(name: "LookTwiceCore", package: "Core"),
-                .product(name: "LookTwiceFake", package: "Core"),
-            ],
-            path: "Bench"),
+        // A delete queue, a copy maker or a whole engine on fakes that outlive it.
+        .target(name: "Bench", dependencies: core, path: "Bench"),
+        // Each module by itself.
+        .testTarget(name: "CoreTests", dependencies: ["Bench"], path: "CoreTests"),
+        .testTarget(
+            name: "StoreTests", dependencies: ["Bench", .product(name: "LookTwiceStore", package: "Core")],
+            path: "StoreTests"),
+        // Both contracts: the fixed cases, every row of the spec's tables, and every rule switched off.
         .testTarget(name: "ContractTests", dependencies: ["Bench"], path: "ContractTests"),
+        // The test driver: events in, trace out. The reference checker runs the executable.
+        .target(name: "DriverKit", dependencies: core, path: "Driver/DriverKit"),
+        .executableTarget(name: "driver", dependencies: ["DriverKit"], path: "Driver/driver"),
+        // Both contracts on random and exhaustive orderings, judged from the outside.
+        .testTarget(name: "PropertyTests", dependencies: ["DriverKit"], path: "PropertyTests"),
     ],
     swiftLanguageModes: [.v6]
 )
