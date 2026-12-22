@@ -38,25 +38,4 @@ import Testing
             ])
         withKnownIssue { #expect(play.faults.last == []) }
     }
-
-    /// Three queued videos turn out to be an original, its copy and the copy of that. Of each pair the later decision
-    /// stands, so the last one is left. But the pairs are gone through in the order of a dictionary, which is another
-    /// one in every run of the app, and with some orders the first decision stays as well.
-    @Test func whichDecisionsOfAChainStandIsLeftToChance() async throws {
-        var outcomes: Set<String> = []
-        for number in 0..<50 {
-            let ids = ["a", "b", "c"].map { JSON.string("\($0)\(number)") }
-            let steps = try await play(
-                [
-                    ["id": ids[0], "kind": "video", "name": "v.MOV"],
-                    ["id": ids[1], "kind": "video", "name": "looktwice-copy--v.MOV.mov", "time": 9],
-                    ["id": ids[2], "kind": "video", "name": "looktwice-copy--looktwice-copy--v.MOV.mov.mov"],
-                ],
-                ids.map { ["delete", $0] } + [["set_date", ids[1], 0]]
-            ).steps
-            let left = try #require(steps.last?.app?.decisions.keys.sorted())
-            outcomes.insert(left.map { String($0.rawValue.prefix(1)) }.joined())
-        }
-        withKnownIssue { #expect(outcomes == ["c"]) }
-    }
 }

@@ -55,6 +55,26 @@ import Testing
         #expect(queue.updates.value.decisions.keys.sorted() == [halves[1]])
     }
 
+    /// An original, its copy and the copy of that are queued before the app knows that they belong together. What is
+    /// left is what would have been left if it had known.
+    @Test(arguments: [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]])
+    func aChainThatComesToLightKeepsTheLaterDecisions(order: [Int]) async throws {
+        // The pairs are in a dictionary, and other names put them in another order.
+        for number in 0..<20 {
+            let chain = ["a", "b", "c"].map { ItemID("\($0)\(number)") }
+            var pairs = CopyPairs()
+            for (copy, original) in zip(chain.dropFirst(), chain) { pairs.add(copy: copy, original: original) }
+            func queued(knownFirst: Bool) async throws -> [ItemID] {
+                let queue = try await QueueBench().launch(photos: chain)
+                if knownFirst { await queue.update(pairs: pairs) }
+                for index in order { try await queue.delete(chain[index], from: .videos) }
+                await queue.update(pairs: pairs)
+                return queue.updates.value.decisions.keys.sorted()
+            }
+            #expect(try await queued(knownFirst: false) == queued(knownFirst: true))
+        }
+    }
+
     /// A copy that fits two originals is the other half of each.
     @Test func aCopyWithTwoOriginalsIsKeptApartFromBoth() async throws {
         for id in ["first", "second"] as [ItemID] { bench.library.add(.video(id, name: "clip.MOV")) }

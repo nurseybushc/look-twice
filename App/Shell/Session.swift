@@ -32,9 +32,6 @@ final class Session {
     /// The final review on screen, or the request it sent. It is here and not in the queue screen because
     /// turning a phone can swap the whole layout, and a request has to outlive that.
     var review: FinalReview?
-    /// When each item was queued that the user left out of the next batch. An item queued again is a new
-    /// decision, so it is back in.
-    var leftOut: [ItemID: Date] = [:]
 
     private var reading: [Task<Void, Never>] = []
     private var refreshing: Task<Void, Never>?
@@ -149,8 +146,17 @@ final class Session {
         await act { queue throws(DecisionRefusal) in try await queue.keep(item) }
     }
 
-    func queueOthers(in group: PhotoGroup.ID) async {
-        do { say(try await engine.queue.queueOthers(in: group).lines) } catch { say(error.line) }
+    func queueOthers(in group: PhotoGroup) async {
+        do {
+            say(try await engine.queue.queueOthers(in: group.id, keeping: group.keeper).lines)
+        } catch {
+            say(error.line)
+        }
+    }
+
+    /// Leaves queued items out of the next batch, or takes them back in.
+    func leaveOut(_ isLeftOut: Bool, _ decisions: [Decision]) async {
+        await engine.queue.leaveOut(isLeftOut, decisions.map(\.item))
     }
 
     func makeKeeper(_ item: ItemID, in group: PhotoGroup.ID) async {

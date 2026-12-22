@@ -16,9 +16,11 @@ struct BatchSection: View {
             Reflow(spacing: 12) {
                 SectionTitle(title: title, decisions: decisions)
                 if isOffered {
-                    let isAnyIn = decisions.contains(where: session.isIncluded)
-                    Button(isAnyIn ? "Leave all out" : "Include all") { session.include(!isAnyIn, decisions) }
-                        .buttonStyle(.roomy)
+                    let isAnyIn = decisions.contains { !$0.isLeftOut }
+                    Button(isAnyIn ? "Leave all out" : "Include all") {
+                        Task { await session.leaveOut(isAnyIn, decisions) }
+                    }
+                    .buttonStyle(.roomy)
                 }
             }
             .textCase(nil)

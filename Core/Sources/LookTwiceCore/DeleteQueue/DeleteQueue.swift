@@ -127,15 +127,16 @@ public actor DeleteQueue {
     /// the later decision stands, as it would have if the pair had been known. (Copy rule 5)
     private func separatePairs() {
         guard rules.hold(.pairNeverBothQueued) else { return }
-        let inFlight = Set(attempts.open?.items ?? [])
-        for (copyID, originals) in pairs.originalsByCopy {
-            for originalID in originals {
-                guard let copy = decisions[copyID], let original = decisions[originalID] else { continue }
-                // A photo in an open request keeps its decision until the request is closed.
-                let copyStands = inFlight.contains(copyID) != inFlight.contains(originalID)
-                    ? inFlight.contains(copyID) : copy.decidedAt >= original.decidedAt
-                decisions[copyStands ? originalID : copyID] = nil
-            }
+        let pairs = pairs, inFlight = Set(attempts.open?.items ?? [])
+        // Each decision removes what it would have removed when it was made, so they go in that order.
+        let queued = decisions.values
+            .filter { decision in pairs.partners(of: decision.item).contains { decisions[$0] != nil } }
+            .sorted { ($0.decidedAt, $0.item) < ($1.decidedAt, $1.item) }.map(\.item)
+        var earlier: Set<ItemID> = []
+        // A photo in an open request keeps its decision until the request is closed, so those go last.
+        for item in queued.filter({ !inFlight.contains($0) }) + queued.filter(inFlight.contains) {
+            for partner in pairs.partners(of: item).intersection(earlier) { decisions[partner] = nil }
+            earlier.insert(item)
         }
     }
 

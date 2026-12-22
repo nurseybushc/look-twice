@@ -68,6 +68,17 @@ import Testing
         #expect(bench.library.keeps("other", "third"))
     }
 
+    /// The group gets another keeper just before the tap, for example because that photo was edited on another device.
+    /// The photo that was marked as kept is not queued then.
+    @Test func queueTheOthersIsRefusedForAKeeperThatHasChangedSince() async throws {
+        let queue = try await bench.launch(group: ["a", "b"])
+        let group = PhotoGroup.of("b", "a")
+        await queue.update(groups: [group])
+        await #expect(throws: DecisionRefusal.regrouped) { try await queue.queueOthers(in: group.id, keeping: "a") }
+        #expect(queue.updates.value.decisions.isEmpty)
+        #expect(try await queue.queueOthers(in: group.id, keeping: "b").queued == ["a"])
+    }
+
     // MARK: The keeper is no copy of the photo
 
     /// A copy that ranks above its original is refused as its keeper, whether or not it passed its checks.

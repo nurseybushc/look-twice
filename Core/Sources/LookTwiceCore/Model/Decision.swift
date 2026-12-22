@@ -19,6 +19,8 @@ public struct Decision: Identifiable, Hashable, Codable, Sendable {
     /// The protections that applied when the user overrode them on this item.
     public var overridden: Set<Protection>
     public var decidedAt: Date
+    /// The user left it out of the next batch. It stays queued, and a new decision on this item is back in.
+    public var isLeftOut = false
     /// Once set, only a new decision on this item or removing it clears this.
     public var stale: StaleReason?
 

@@ -23,7 +23,7 @@ import Testing
             { try await $0.makeKeeper("b", in: group.id) }, { try await $0.queueOthers(in: group.id) },
             { try await $0.delete("b", from: .compare) }, { try await $0.keep("b") },
             { try await $0.queueOthers(in: group.id) }, { try await $0.keepAll(in: other.id) },
-            { try await $0.delete("d", from: .months) },
+            { try await $0.delete("d", from: .months) }, { await $0.leaveOut(true, ["d"]) },
         ]
         var queue = try await bench.launchQueue()
         for (number, step) in steps.enumerated() {
@@ -53,6 +53,22 @@ import Testing
         bench.library.remove(["b"])
         #expect(await queue.missingSupports().count == 1)
         #expect(bench.library.requests == [["a", "c"]])
+    }
+
+    /// The user's choice of what goes into the next batch lasts as long as the decision does.
+    @Test func whatIsLeftOutOfTheNextBatchIsBackInWhenItIsQueuedAgain() async throws {
+        bench.library.add(.photo("a"))
+        try await bench.launchQueue().delete("a", from: .months)
+        await (try await bench.launchQueue()).leaveOut(true, ["a", "not queued"])
+        let queue = try await bench.launchQueue()
+        #expect(queue.updates.value.decisions.mapValues(\.isLeftOut) == ["a": true])
+        await queue.leaveOut(false, ["a"])
+        #expect(queue.updates.value.decisions["a"]?.isLeftOut == false)
+
+        await queue.leaveOut(true, ["a"])
+        try await queue.keep("a")
+        try await queue.delete("a", from: .months)
+        #expect(queue.updates.value.decisions["a"]?.isLeftOut == false)
     }
 
     @Test func engineGoesOnAfterAKillAtAnyStep() async throws {

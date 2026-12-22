@@ -77,11 +77,12 @@ private struct InBatch: View {
     @Environment(Session.self) private var session
 
     var body: some View {
-        Tick(
-            isOn: Binding { session.isIncluded(decision) } set: { session.include($0, [decision]) }, shape: "circle"
-        ) {
-            EmptyView()
+        let isIncluded = Binding {
+            !decision.isLeftOut
+        } set: { isIncluded in
+            Task { await session.leaveOut(!isIncluded, [decision]) }
         }
+        Tick(isOn: isIncluded, shape: "circle") { EmptyView() }
         .accessibilityLabel("Include \(name)")
         .accessibilityInputLabels(["Include"])
     }

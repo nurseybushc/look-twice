@@ -82,11 +82,13 @@ extension DeleteQueue {
     }
 
     /// Queues every photo of a group except its keeper, against that keeper.
+    /// - Parameter shown: the keeper the user was shown. A group can get another one just before a tap, and that tap
+    ///   was not about it.
     @discardableResult
-    public func queueOthers(in id: PhotoGroup.ID, from source: DecisionSource = .groups) throws(DecisionRefusal)
-        -> DecisionEffect
-    {
-        guard let group = groups[id] else { throw .regrouped }
+    public func queueOthers(
+        in id: PhotoGroup.ID, keeping shown: ItemID? = nil, from source: DecisionSource = .groups
+    ) throws(DecisionRefusal) -> DecisionEffect {
+        guard let group = groups[id], shown == nil || shown == group.keeper else { throw .regrouped }
         return try change { () throws(DecisionRefusal) in try decideOthers(of: group, from: source) }
     }
 
@@ -124,6 +126,13 @@ extension DeleteQueue {
                 seen.pairs, &effect)
         }
         return effect
+    }
+
+    /// Leaves queued items out of the next batch, or takes them back in. The screens propose a list from this, and
+    /// `openReview` freezes what they ask for.
+    public func leaveOut(_ isLeftOut: Bool, _ ids: some Sequence<ItemID>) {
+        for id in ids { decisions[id]?.isLeftOut = isLeftOut }
+        settle()
     }
 
     /// Takes an item out of the queue. A Keep is not stored: it removes a decision and nothing more.

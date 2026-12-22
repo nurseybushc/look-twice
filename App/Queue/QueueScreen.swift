@@ -80,19 +80,11 @@ struct Batch {
         let others = Dictionary(grouping: sendable.filter { !$0.state.isRAW }, by: \.source)
         sections = DecisionSource.allCases.compactMap { source in others[source].map { (source, $0) } }
         offersRAW = sections.isEmpty
-        chosen = (offersRAW ? raw : sections.flatMap(\.decisions)).filter(session.isIncluded).map(\.item)
+        chosen = (offersRAW ? raw : sections.flatMap(\.decisions)).filter { !$0.isLeftOut }.map(\.item)
         noun = ItemNoun(chosen.compactMap { session.index.rows[$0]?.media })
     }
 
     var isEmpty: Bool { sections.isEmpty && raw.isEmpty }
-}
-
-extension Session {
-    func isIncluded(_ decision: Decision) -> Bool { leftOut[decision.item] != decision.decidedAt }
-
-    func include(_ isIncluded: Bool, _ decisions: [Decision]) {
-        for decision in decisions { leftOut[decision.item] = isIncluded ? nil : decision.decidedAt }
-    }
 }
 
 private struct ReviewBar: ViewModifier {

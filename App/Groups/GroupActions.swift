@@ -64,7 +64,7 @@ struct GroupButtons: View {
     @Environment(Session.self) private var session
 
     var body: some View {
-        Button("Queue the others") { Task { await session.queueOthers(in: group.id) } }
+        Button("Queue the others") { Task { await session.queueOthers(in: group) } }
             .disabled(!session.others(of: group).canQueue)
             .keyboardShortcut(hasKeys ? .queueOthers : nil)
         Button("Keep all") { Task { await session.keepWhole(group) } }
