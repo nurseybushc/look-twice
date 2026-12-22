@@ -100,7 +100,7 @@ private struct StepScreen: View {
     var body: some View {
         switch step {
         case .place(let place): PlaceScreen(place: place)
-        case .group(let id): GroupScreen(id: id)
+        case .group(let id, let item): GroupScreen(id: id, at: item)
         case .compare(let group, let left, let right): CompareScreen(group: group, left: left, right: right)
         case .item(let item, let source): ItemScreen(item: item, source: source)
         case .month(let month): MonthScreen(month: month)

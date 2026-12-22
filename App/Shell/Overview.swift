@@ -12,6 +12,8 @@ nonisolated struct Overview: Sendable {
     var groupsToReview: [PhotoGroup.ID] = []
     /// Groups the user kept whole. Newest first.
     var groupsReviewed: [PhotoGroup.ID] = []
+    /// Where each group stands among the queue's groups, so a card finds its own without a search.
+    var groupPlaces: [PhotoGroup.ID: Int] = [:]
 
     init() {}
 
@@ -31,6 +33,7 @@ nonisolated struct Overview: Sendable {
             .map(\.group)
         overview.groupsToReview = groups.filter { !$0.isReviewed }.map(\.id)
         overview.groupsReviewed = groups.filter(\.isReviewed).map(\.id)
+        overview.groupPlaces = Dictionary(uniqueKeysWithValues: queue.groups.enumerated().map { ($1.id, $0) })
         return overview
     }
 }

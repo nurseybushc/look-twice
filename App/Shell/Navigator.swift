@@ -15,7 +15,8 @@ enum Place: String, Hashable, CaseIterable {
 enum Step: Hashable {
     /// Opens on top of Home in the narrow layout, and in the sidebar’s place in the wide one.
     case place(Place)
-    case group(PhotoGroup.ID)
+    /// Opens at one of its photos, or at its keeper.
+    case group(PhotoGroup.ID, at: ItemID? = nil)
     /// Two photos of one group, side by side.
     case compare(PhotoGroup.ID, ItemID, ItemID)
     /// One item by itself, with the list it was opened from.
