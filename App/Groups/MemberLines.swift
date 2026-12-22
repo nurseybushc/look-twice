@@ -3,16 +3,28 @@ import SwiftUI
 
 /// One thing to know about a photo in its group.
 struct MemberLine: Identifiable {
-    enum Kind { case reason, onlyHere, needsLook, lock }
+    enum Kind { case pixels, reason, onlyHere, needsLook, lock }
 
     let id: Kind
     let text: LocalizedStringResource
+    let spoken: LocalizedStringResource
 
-    /// What the keeper has over this photo or why it is the keeper, then what speaks for keeping it, then what
-    /// stands in the way.
+    private init(id: Kind, text: LocalizedStringResource, spoken: LocalizedStringResource? = nil) {
+        self.id = id
+        self.text = text
+        self.spoken = spoken ?? text
+    }
+
+    /// Its size in pixels where that differs in the group, what the keeper has over this photo or why it is the
+    /// keeper, then what speaks for keeping it, then what stands in the way.
     static func all(for row: AssetRow, in group: PhotoGroup, _ session: Session) -> [MemberLine] {
+        var lines: [MemberLine] = []
+        // The keeper can be a small version of a photo beside it. The two look the same on a screen.
+        if session.differInPixels(group) {
+            lines.append(MemberLine(id: .pixels, text: "\(row.pixels)", spoken: row.spokenPixels))
+        }
         let reason = group.reason(for: row.id)?.otherLine ?? group.reason.keeperLine
-        var lines = [MemberLine(id: .reason, text: reason)]
+        lines.append(MemberLine(id: .reason, text: reason))
         if let more = OnlyHere(row.id, in: group, rows: session.index.rows, gates: session.engine.gates) {
             lines.append(MemberLine(id: .onlyHere, text: more.note))
         }
@@ -71,7 +83,7 @@ private struct MemberAccess: ViewModifier {
         let isKeeper = row.id == group.keeper
         let place = (group.members.firstIndex(of: row.id) ?? 0) + 1
         // Its place comes first: the photos of a group often share their type and date.
-        let words = ["\(place) of \(group.members.count)"] + (isKeeper ? [Mark.keeper.name] : []) + lines.map(\.text)
+        let words = ["\(place) of \(group.members.count)"] + (isKeeper ? [Mark.keeper.name] : []) + lines.map(\.spoken)
         content
             .item(row, from: source, saying: words.map { String(localized: $0) }.joined(separator: ", "), open: open)
             .accessibilityActions {

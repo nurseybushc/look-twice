@@ -139,13 +139,19 @@ struct MemberDetails: View {
     @Environment(Session.self) private var session
 
     var body: some View {
+        let lines = MemberLine.all(for: row, in: group, session)
         VStack(alignment: .leading, spacing: 6) {
             FlowLayout(spacing: 6) {
                 if row.id == group.keeper { Mark.keeper }
                 ItemMarks(row: row)
                 SizeText(size: row.size)
+                // Beside the size of the file, and not among the reasons.
+                ForEach(lines.filter { $0.id == .pixels }) { line in
+                    Text(line.text).font(.subheadline).foregroundStyle(.secondary)
+                        .accessibilityLabel(Text(line.spoken))
+                }
             }
-            MemberLines(lines: MemberLine.all(for: row, in: group, session))
+            MemberLines(lines: lines.filter { $0.id != .pixels })
         }
     }
 }

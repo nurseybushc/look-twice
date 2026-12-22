@@ -13,6 +13,11 @@ extension Session {
     /// The photos of a group that the index can show. One may be gone before the photos are grouped again.
     func present(in group: PhotoGroup) -> [ItemID] { group.members.filter { index.rows[$0] != nil } }
 
+    /// Whether some photos of a group have more pixels than others. One that is turned has as many.
+    func differInPixels(_ group: PhotoGroup) -> Bool {
+        Set(group.members.compactMap { index.rows[$0] }.map { $0.pixelWidth * $0.pixelHeight }).count > 1
+    }
+
     /// Makes a photo the keeper, and says which decisions went with the earlier one.
     func changeKeeper(to item: ItemID, in group: PhotoGroup) async {
         let against = group.members.filter { queue.decisions[$0]?.isGroupDecision == true }
@@ -58,15 +63,19 @@ extension Session {
 /// a second tap never lands on the other one.
 struct GroupButtons: View {
     let group: PhotoGroup
+    /// Whether the user can see all of its photos here. What is not on screen is not queued from there.
+    var showsAll = true
     /// Only where one group is on screen.
     var hasKeys = false
 
     @Environment(Session.self) private var session
 
     var body: some View {
-        Button("Queue the others") { session.taps.take { Task { await session.queueOthers(in: group) } } }
-            .disabled(!session.others(of: group).canQueue)
-            .key(hasKeys ? .queueOthers : nil)
+        if showsAll {
+            Button("Queue the others") { session.taps.take { Task { await session.queueOthers(in: group) } } }
+                .disabled(!session.others(of: group).canQueue)
+                .key(hasKeys ? .queueOthers : nil)
+        }
         Button("Keep all") { session.taps.take { Task { await session.keepWhole(group) } } }
             .key(hasKeys ? .keepAll : nil)
     }

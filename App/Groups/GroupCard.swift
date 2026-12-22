@@ -37,7 +37,7 @@ struct GroupCard: View {
                 }
                 if let line = session.others(of: group).line { Text(line).font(.subheadline) }
                 FlowLayout(spacing: 8) {
-                    GroupButtons(group: group)
+                    GroupButtons(group: group, showsAll: shown.count == others.count)
                     MoveBackButton(group: group)
                 }
                 .buttonStyle(.roomy)
@@ -53,9 +53,10 @@ struct GroupHeader: View {
     @Environment(Session.self) private var session
 
     var body: some View {
+        let photos = session.present(in: group)
         VStack(alignment: .leading, spacing: 3) {
-            Text(session.index.rows[group.members[0]]?.dateText ?? "").font(.headline)
-            Text(group.isBurst ? "Burst of \(group.members.count) photos" : "\(group.members.count) photos")
+            Text(photos.first.flatMap { session.index.rows[$0]?.dateText } ?? "").font(.headline)
+            Text(group.isBurst ? "Burst of \(photos.count) photos" : "\(photos.count) photos")
                 .font(.subheadline).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)

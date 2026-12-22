@@ -6,7 +6,7 @@ nonisolated extension PhotoGroup.Reason {
     var keeperLine: LocalizedStringResource {
         switch self {
         case .chosenByUser: "You chose this keeper."
-        case .field(.marked): "Suggested because you marked it."
+        case .field(.marked): "Suggested because you favorited or picked it."
         case .field(.edited): "Suggested because you edited it."
         case .field(.faces): "Suggested because its weakest face scores higher."
         case .field(.aesthetics): "Suggested because it scores higher overall."
@@ -21,7 +21,7 @@ nonisolated extension PhotoGroup.Reason {
     var otherLine: LocalizedStringResource {
         switch self {
         case .chosenByUser: "You chose another keeper."
-        case .field(.marked): "You marked the keeper, not this one."
+        case .field(.marked): "You favorited or picked the keeper, not this one."
         case .field(.edited): "You edited the keeper, not this one."
         case .field(.faces): "The keeper’s weakest face scores higher."
         case .field(.aesthetics): "The keeper scores higher overall."
@@ -30,6 +30,14 @@ nonisolated extension PhotoGroup.Reason {
         case .field(.identifier): "Ranks level with the keeper."
         }
     }
+}
+
+nonisolated extension AssetRow {
+    /// Its width and height.
+    var pixels: String {
+        [pixelWidth, pixelHeight].map { $0.formatted(.number.grouping(.never)) }.joined(separator: " × ")
+    }
+    var spokenPixels: LocalizedStringResource { "\(pixelWidth) by \(pixelHeight) pixels" }
 }
 
 nonisolated extension OnlyHere {
