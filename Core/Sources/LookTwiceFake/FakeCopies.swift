@@ -6,9 +6,7 @@ import Synchronization
 /// How saving a copy goes wrong, when a test wants it to.
 public struct SaveBehavior: Sendable {
     public enum Stop: Sendable {
-        /// Before the change request starts.
-        case beforeRequest
-        /// Inside it, once the identifier is in the journal.
+        /// Inside the change request, once the identifier is in the journal.
         case beforeCommit
         /// After the item is in the library.
         case afterCommit
@@ -39,7 +37,6 @@ extension FakeLibrary: CopySaver {
 
     public func save(_ copy: CopyToSave, willSave: @escaping @Sendable (ItemID) throws -> Void) async -> SaveAnswer {
         let behavior = state.withLock { $0.saving }
-        if behavior.stop == .beforeRequest { return await forever() }
         guard let original = items([copy.original])[copy.original], let whole = self[copy.original] else {
             return .originalUnavailable
         }

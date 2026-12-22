@@ -106,8 +106,12 @@ extension EveryOrdering.Family {
 
     /// Whether the copy that the original was replaced by is gone too.
     fileprivate func isLost(in play: Play) -> Bool {
-        isReplaced && play.steps.contains { $0.app?.sent == ["v"] } && play.steps.last?.library == []
+        isReplaced && play.steps.contains { $0.app?.sent == ["v"] }
+            && play.steps.dropLast(Self.lastLook.count).last?.library == []
     }
+
+    /// The user looks at the queue once more and sends whatever it offers.
+    private static let lastLook: [[JSON]] = [["freeze", ["v", "c", "copy-1"]], ["confirm"], ["prompt", "success"]]
 
     func play(_ ordering: [Event], answerAfter place: Int) async throws -> Play {
         var play = try await Play(["items": [["id": "v", "kind": "video"]]])
@@ -118,6 +122,7 @@ extension EveryOrdering.Family {
         if isLate { try await play.play(["deliver"]) }
         // One more look, which has nothing new to tell.
         try await play.play(["foreground"])
+        if isReplaced { for event in Self.lastLook { try await play.play(event) } }
         await play.run.end()
         return play
     }

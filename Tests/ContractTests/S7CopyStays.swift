@@ -283,19 +283,7 @@ import Testing
         #expect(try await itemsLeft(ContractRules(switchedOff: [.copyIntactAndPairsApart])).isEmpty)
     }
 
-    /// The other half of the rule. With copy rule 5 off, both can be queued, and only this rule is left.
-    @Test func withoutRuleS7BothHalvesGoInOneBatch() async throws {
-        func requests(_ off: Set<ContractRule>) async throws -> [[ItemID]] {
-            let bench = QueueBench()
-            let (queue, _, copy) = try await bench.launchWithCopy(rules: ContractRules(switchedOff: off))
-            for id in ["video", copy] { try await queue.delete(id, from: .videos) }
-            await queue.send("video", copy)
-            return bench.library.requests
-        }
-        #expect(try await requests([.pairNeverBothQueued]).isEmpty)
-        let both = try await requests([.pairNeverBothQueued, .copyIntactAndPairsApart])
-        #expect(both == [["video", "copy-1"]])
-    }
+    // That both halves go in one batch without this rule and copy rule 5 is in `C5NeverBoth`.
 
     // MARK: Steps
 

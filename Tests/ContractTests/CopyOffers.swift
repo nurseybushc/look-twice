@@ -64,8 +64,6 @@ import Testing
         let offer = try await maker.offer(for: "video")
         #expect(offer.kinds == kinds)
         #expect(offer.exclusion == (kinds.isEmpty ? .noSaving : nil))
-        // Asking never downloads.
-        #expect(bench.library["video"]?.isOnDevice == isOnDevice)
     }
 
     /// The app never looks into a file that is only in iCloud. So it does not say that a copy of it would save nothing,

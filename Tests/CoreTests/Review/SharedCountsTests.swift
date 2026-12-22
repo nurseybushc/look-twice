@@ -11,17 +11,6 @@ import Testing
             report: StorageReport(rows: library.rows, queue: library.queue))
     }
 
-    /// The widget's container must never hold anything that names a photo.
-    @Test func whatIsSharedHoldsThreeNumbersAndNothingElse() throws {
-        var library = ReviewLibrary()
-        library.add("photo", at: library.calendar.time(2026, 3, 1))
-        library.decide("photo")
-        let data = try JSONEncoder().encode(counts(library))
-        let values = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Int])
-        #expect(values == ["queued": 1, "monthsLeft": 0, "skipped": 0])
-        #expect(try JSONDecoder().decode(SharedCounts.self, from: data) == counts(library))
-    }
-
     @Test func everyItemWithADecisionIsInTheQueueAndEverySkippedPhotoCounts() {
         var library = ReviewLibrary()
         library.queue.locks.unresolved = ["sent"]
@@ -81,6 +70,7 @@ import Testing
         container.counts = counts
     }
 
+    /// It must never hold anything that names a photo.
     @Test func itHoldsTheCountsAndNothingElse() throws {
         share(3, 12, 1204)
         #expect(content.keys.sorted() == ["counts"])

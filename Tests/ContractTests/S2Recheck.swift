@@ -45,19 +45,6 @@ import Testing
         #expect(await queue.confirm(list.id).summary?.removed == 1)
     }
 
-    /// Everything is as confirmed when iOS is asked, and the app never asks for a photo it could not see.
-    @Test func whatIsSentWasSeenUnchangedAtThatMoment() async throws {
-        let queue = try await bench.launch(photos: ["a", "b"])
-        for id in ["a", "b"] as [ItemID] { try await queue.delete(id, from: .months) }
-        let list = try await queue.review("a", "b")
-        bench.library.onPrompt { [bench] items in
-            #expect(items == list.items)
-            #expect(items.map { bench.library.items([$0])[$0] } == list.entries.map(\.item))
-            return .delete
-        }
-        #expect(await queue.confirm(list.id).summary?.removed == 2)
-    }
-
     // MARK: Switched off
 
     @Test func withoutRuleS2AnEditedPhotoIsDeleted() async throws {

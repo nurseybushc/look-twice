@@ -109,17 +109,17 @@ import Testing
 
     // MARK: Switched off
 
-    /// The user queues the original, then its copy. Safety rule 7 backs this one up at the moment of sending, so
-    /// it is off in both runs.
-    @Test func withoutRuleC5BothVersionsGoInOneBatch() async throws {
-        func requests(_ off: Set<ContractRule>) async throws -> [[ItemID]] {
-            let bench = QueueBench()
-            let (queue, _, copy) = try await bench.launchWithCopy(rules: ContractRules(switchedOff: off))
-            for id in ["video", copy] { try await queue.delete(id, from: .videos) }
-            await queue.send("video", copy)
-            return bench.library.requests
-        }
-        #expect(try await requests([.copyIntactAndPairsApart]) == [["copy-1"]])
-        #expect(try await requests([.copyIntactAndPairsApart, .pairNeverBothQueued]) == [["video", "copy-1"]])
+    /// The user queues the original, then its copy. This rule leaves one of them queued, and safety rule 7 backs it up
+    /// at the moment of sending. Both go in one batch only with both rules off.
+    @Test(
+        arguments: [
+            ([.copyIntactAndPairsApart], [["copy-1"]]), ([.pairNeverBothQueued], []),
+            ([.copyIntactAndPairsApart, .pairNeverBothQueued], [["video", "copy-1"]]),
+        ] as [(Set<ContractRule>, [[ItemID]])])
+    func withoutRulesC5AndS7BothVersionsGoInOneBatch(off: Set<ContractRule>, requests: [[ItemID]]) async throws {
+        let (queue, _, copy) = try await bench.launchWithCopy(rules: ContractRules(switchedOff: off))
+        for id in ["video", copy] { try await queue.delete(id, from: .videos) }
+        await queue.send("video", copy)
+        #expect(bench.library.requests == requests)
     }
 }

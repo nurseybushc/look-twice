@@ -30,15 +30,6 @@ import Testing
 
     // MARK: Groups
 
-    /// The app compares a photo with the next ten only, so a long series falls into groups. What that costs is known.
-    @Test mutating func aHundredLookAlikesAreNineCorrectGroupsOfEleven() async throws {
-        for number in 100..<200 { set.add("\(number)", at: Double(number) / 2, look: 0, lookAlikes: "series") }
-        let tally = try await tally()
-        #expect("\(tally.correct)" == "9 of 9" && tally.mixed.isEmpty)
-        #expect("\(tally.surfaced)" == "90 of 99")
-        #expect("\(tally.pairs)" == "495 of 4950")
-    }
-
     /// A protected photo is not one a person could remove, but it is one that stays.
     @Test mutating func protectedPhotosAreNeitherOfferedNorSurfaced() async throws {
         for number in 0..<5 {

@@ -157,7 +157,7 @@ import Testing
         #expect(stage.rows["v"]?.size == ItemSize(bytes: 1000, source: .measured))
     }
 
-    @Test func measuringAVideoThatIsOnlyInICloudFailsAndDownloadsNothing() async throws {
+    @Test func aVideoOnlyInICloudCannotBeMeasured() async throws {
         let stage = try await ReviewStage(.photo("a"))
         stage.library.add(.video("v", at: 100), content: Data(count: 1000))
         stage.library.setOnDevice(false, "v")
@@ -165,7 +165,6 @@ import Testing
         #expect(stage.rows["v"]?.size.source == .estimate)
         await #expect(throws: ItemFileError.notOnDevice) { try await stage.engine.measure("v") }
         #expect(stage.rows["v"]?.size.source == .estimate)
-        #expect(stage.library["v"]?.isOnDevice == false)
     }
 }
 

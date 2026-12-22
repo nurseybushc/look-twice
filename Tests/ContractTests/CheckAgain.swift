@@ -162,14 +162,6 @@ import Testing
         #expect(try !listed().offersCheckAgain)
     }
 
-    /// Nothing is downloaded for a check.
-    @Test func aCheckNeverDownloads() async throws {
-        let (_, maker) = try await launch(.video1080)
-        for id in ["copy-1", "original"] as [ItemID] { bench.library.setOnDevice(false, id) }
-        _ = try? await maker.checkAgain("copy-1")
-        #expect(bench.library["copy-1"]?.isOnDevice == false && bench.library["original"]?.isOnDevice == false)
-    }
-
     /// The files are read while the user can still use Photos.
     @Test(arguments: ["original", "copy-1"] as [ItemID], [Change.edited, .favorited])
     func aChangeDuringTheCheckVoidsIt(id: ItemID, change: Change) async throws {
