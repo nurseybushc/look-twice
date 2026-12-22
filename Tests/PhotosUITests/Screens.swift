@@ -2,6 +2,23 @@ import XCTest
 
 // What the tests of this bundle have in common: how they start the app and how they find what it says.
 
+class PhotosTestCase: XCTestCase {
+    /// Ends the app of the test before. Starting it anew would do that too, but there XCTest gives up after a minute.
+    /// In the first minutes of a simulator iOS draws its wallpapers, and then the news of the end can take longer.
+    ///
+    /// Neither this nor a `tearDown` is `async` here. Then XCTest would end the whole run where a test stops at its
+    /// first failure.
+    override func setUp() {
+        MainActor.assumeIsolated {
+            let app = XCUIApplication()
+            XCTExpectFailure("The news of the end comes late.", options: .nonStrict()) { app.terminate() }
+            XCTAssertTrue(app.wait(for: .notRunning, timeout: 180), "The app of the test before did not end.")
+        }
+        // Set any earlier, an expected failure would stop the test, and the test would count as passed.
+        continueAfterFailure = false
+    }
+}
+
 @MainActor extension XCUIApplication {
     /// iOS asks its questions here, outside the app.
     static let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")

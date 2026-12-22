@@ -2,13 +2,11 @@ import XCTest
 
 /// The way into the app, with each answer to the question of iOS. Each of these is for an app that was never on the
 /// device before: CI takes it off the simulator each time, and a person deletes it by hand.
-final class FirstLaunchTests: XCTestCase {
-    override func setUp() { continueAfterFailure = false }
-
+final class FirstLaunchTests: PhotosTestCase {
     /// A question that a failed test leaves open stays on the screen when the app is gone, and then XCTest would answer
     /// it for the next test.
-    override func tearDown() async throws {
-        await MainActor.run { if Answer.declined.button.exists { Answer.declined.button.tap() } }
+    override func tearDown() {
+        MainActor.assumeIsolated { if Answer.declined.button.exists { Answer.declined.button.tap() } }
     }
 
     @MainActor func testFullAccess() throws {
@@ -90,9 +88,15 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertTrue(app.words("You are looking at sample photos").exists)
         show(app, "No access")
 
-        // The app and its help send people to these words, which are not the app's own.
+        // The app and its help send people to these words, which are not the app's own. iOS opens the page of the app,
+        // or the first page of all.
         app.buttons["Open the Settings app"].tap()
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        if !settings.words("Photos").waitForExistence(timeout: 30) {
+            show(settings, "The Settings app")
+            settings.scroll(to: settings.words("Apps")).tapOnceThere()
+            settings.scroll(to: settings.words("Look Twice")).tapOnceThere()
+        }
         settings.words("Photos").tapOnceThere()
         XCTAssertTrue(settings.words("Limited Access").waitForExistence(timeout: 60))
         XCTAssertTrue(settings.words("Full Access").exists)

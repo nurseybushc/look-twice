@@ -2,9 +2,7 @@ import XCTest
 
 /// What becomes of a list once iOS asks the user about it. All of this needs a build whose gate for real deletes is
 /// open. Until then the app has no code to ask with, and these tests are skipped.
-final class DeletePromptTests: XCTestCase {
-    override func setUp() { continueAfterFailure = false }
-
+final class DeletePromptTests: PhotosTestCase {
     /// The app is gone before the user has answered, so nobody is told what happened.
     @MainActor func testTheAppDiesWhileIOSAsks() throws {
         let app = XCUIApplication.lookTwice(killedAt: "never")

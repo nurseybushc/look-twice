@@ -6,9 +6,7 @@ import XCTest
 ///
 /// They run in the order of their names. The last two each leave a copy of a Live Photo behind, and the app offers no
 /// second one. So for another run, delete the app and its copies first.
-final class CopyKillTests: XCTestCase {
-    override func setUp() { continueAfterFailure = false }
-
+final class CopyKillTests: PhotosTestCase {
     /// A video takes long enough to be caught in the middle. Not every simulator can write one.
     @MainActor func testStep1WhileExporting() throws {
         let canWrite = AVAssetExportSession.allExportPresets().contains(AVAssetExportPresetHEVC1920x1080)
