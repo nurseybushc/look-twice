@@ -28,29 +28,52 @@ final class AppModel {
     private(set) var isTouring = false
     let navigator = Navigator()
     private let own: OwnLibrary
+    /// nil in a build that has nowhere to share anything.
+    private let container: CountsContainer?
+    private var starting: Task<Void, Never>?
+    /// The access the screens are set up for.
+    private var accessShown = PhotosAccess.notAsked
+    /// Where a link or a Shortcut wants to go, until the app is ready for it.
+    private var asked: (place: Place, steps: [Step])?
 
     var showsWelcome = !UserDefaults.standard.bool(forKey: "hasSeenWelcome") {
         didSet { UserDefaults.standard.set(!showsWelcome, forKey: "hasSeenWelcome") }
     }
 
-    init(own: OwnLibrary) { self.own = own }
+    init(own: OwnLibrary, container: CountsContainer? = CountsContainer(of: .main)) {
+        self.own = own
+        self.container = container
+    }
 
     var session: Session? { showsOwnLibrary ? library : sample }
     var access: PhotosAccess { library?.status.access ?? .notAsked }
     private var showsOwnLibrary: Bool { access.reach > 0 && !isTouring }
 
     /// Opens the user's library first, whatever the access. That settles unfinished work and erases what
-    /// can no longer be fetched.
+    /// can no longer be fetched. A call while this is under way waits for it.
     func start() async {
+        if phase != .ready, starting == nil {
+            starting = Task {
+                await openLibraries()
+                starting = nil
+            }
+        }
+        await starting?.value
+    }
+
+    private func openLibraries() async {
         phase = .opening
         do {
             if library == nil {
                 let opened = try await own.open()
+                opened.counts = container.map { CountsWriter(opened.engine, in: $0) }
                 await opened.start()
                 library = opened
+                accessShown = access
             }
             try await openSampleIfNeeded()
             phase = .ready
+            goWhereAsked()
         } catch {
             phase = .unreadable
         }
@@ -62,8 +85,14 @@ final class AppModel {
         try? await openSampleIfNeeded()
     }
 
+    /// The widget shows the numbers of the last time the app was open.
+    func leaveForeground() async { await library?.counts?.share() }
+
     /// Access can come and go while the app runs. What was on screen may be gone, so the user starts at Home.
     func accessChanged() async {
+        // At launch access changes too, from not known to what it is. That must not undo what a link has opened.
+        guard access != accessShown else { return }
+        accessShown = access
         navigator.go(to: .home)
         try? await openSampleIfNeeded()
     }
@@ -96,13 +125,35 @@ final class AppModel {
 
     func chooseMore() { own.chooseMore() }
 
-    // MARK: Links from the widget and Shortcuts
+    // MARK: Links and Shortcuts
 
-    /// `looktwice://months` and the like. A link opens a screen and does nothing else.
-    func open(_ url: URL) {
-        guard url.scheme == "looktwice", let place = url.host().flatMap(Place.init(rawValue:)),
-            session?.places(among: [place]).isEmpty == false
-        else { return }
-        navigator.go(to: place)
+    /// `looktwice://months` and the like, as the widget has them.
+    func open(_ link: URL) async {
+        guard link.scheme == "looktwice", let name = link.host() else { return }
+        if name == "coverage" {
+            await open(.home, [.coverage])
+        } else if let place = Place(rawValue: name) {
+            await open(place)
+        }
     }
+
+    /// The one way in from outside the app. It opens a screen and does nothing else. A final review stays on top,
+    /// with the list it shows.
+    func open(_ place: Place, _ steps: [Step] = []) async {
+        asked = (place, steps)
+        await start()
+        await accessChanged()
+        goWhereAsked()
+    }
+
+    private func goWhereAsked() {
+        guard phase == .ready, let (place, steps) = asked else { return }
+        asked = nil
+        // A place whose gate is closed is not there at all.
+        guard session?.places(among: [place]).isEmpty == false else { return }
+        navigator.go(to: place, steps)
+    }
+
+    /// What was shared last. The Shortcut that returns a count goes by it, so the app can stay closed.
+    var sharedCounts: SharedCounts? { container?.counts }
 }

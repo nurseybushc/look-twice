@@ -7,7 +7,7 @@ public struct SharedCounts: Hashable, Codable, Sendable {
     /// Photos the similarity pass left out, for any reason.
     public var skipped = 0
 
-    /// Nothing to report, as after losing Photos access.
+    /// The counts of an empty library. After a loss of access there are none, and that is not the same.
     public init() {}
 
     public init(queue: QueueState, months: MonthReview, report: StorageReport) {

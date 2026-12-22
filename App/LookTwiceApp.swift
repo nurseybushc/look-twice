@@ -1,10 +1,18 @@
+import AppIntents
 import LookTwiceCore
 import SwiftUI
 
 @main
 struct LookTwiceApp: App {
-    @State private var model = AppModel(own: .forThisRun)
+    @State private var model: AppModel
     @Environment(\.scenePhase) private var phase
+
+    init() {
+        let model = AppModel(own: .forThisRun)
+        _model = State(initialValue: model)
+        // Here and not in a view, because a Shortcut can run before there is one, or without any.
+        AppDependencyManager.shared.add(dependency: model)
+    }
 
     var body: some Scene {
         // One window. Two could change decisions at the same time.
@@ -13,8 +21,11 @@ struct LookTwiceApp: App {
                 .environment(model)
                 .environment(model.navigator)
                 .task { await model.start() }
-                .onOpenURL { model.open($0) }
-                .onChange(of: phase) { if phase == .active { Task { await model.enterForeground() } } }
+                .onOpenURL { link in Task { await model.open(link) } }
+                .onChange(of: phase) {
+                    let isActive = phase == .active
+                    Task { if isActive { await model.enterForeground() } else { await model.leaveForeground() } }
+                }
         }
     }
 }

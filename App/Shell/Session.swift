@@ -13,6 +13,8 @@ final class Session {
     /// Only the sample library has one. For the user's own, iOS asks.
     let samplePrompt: SamplePrompt?
     var isSample: Bool { samplePrompt != nil }
+    /// Only the user's own library has one.
+    @ObservationIgnored var counts: CountsWriter?
 
     private(set) var index = IndexState() { didSet { refresh() } }
     private(set) var queue = QueueState() { didSet { refresh() } }
@@ -54,6 +56,10 @@ final class Session {
             follow(engine.index.state, atMostEvery: .milliseconds(300)) { $0.index = $1 },
         ]
         await engine.start()
+        // The readers can still be a moment behind, and the first screen goes by what is here now.
+        queue = engine.queue.updates.value
+        index = engine.index.state.value
+        status = engine.status.value
     }
 
     func stop() async {
@@ -68,9 +74,10 @@ final class Session {
         _ source: Broadcast<Value>, atMostEvery pause: Duration = .zero, _ take: @escaping (Session, Value) -> Void
     ) -> Task<Void, Never> {
         Task { [weak self] in
-            for await value in source.values() {
+            for await _ in source.values() {
                 guard let self else { return }
-                take(self, value)
+                // The value that woke this up can be older than what `start` took over.
+                take(self, source.value)
                 if pause > .zero { try? await Task.sleep(for: pause) }
             }
         }
@@ -78,6 +85,7 @@ final class Session {
 
     /// Works the overview out again, one round at a time. Changes that come in meanwhile share the next round.
     private func refresh() {
+        counts?.follow(status)
         isOutOfDate = true
         guard refreshing == nil else { return }
         refreshing = Task { [weak self] in
