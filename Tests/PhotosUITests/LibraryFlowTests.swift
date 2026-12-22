@@ -8,6 +8,6 @@ final class LibraryFlowTests: PhotosTestCase {
         let app = XCUIApplication()
         app.start()
         XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 60))
-        XCTAssertFalse(app.alerts.firstMatch.exists)
+        XCTAssertFalse(XCUIApplication.springboard.alerts.firstMatch.waitForExistence(timeout: 5))
     }
 }
