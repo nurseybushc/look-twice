@@ -26,7 +26,22 @@ import XCTest
         launch()
         let facts = staticTexts["facts"]
         XCTAssertTrue(facts.waitForExistence(timeout: 60), "The app did not open the library.", file: file, line: line)
-        return try XCTUnwrap(Contents(facts.label), facts.label, file: file, line: line)
+        let contents = try XCTUnwrap(Contents(facts.label), facts.label, file: file, line: line)
+        answerAboutSharedLibrary(file: file, line: line)
+        return contents
+    }
+
+    /// The app asks this in its welcome, which these tests leave out. Then it asks once on Home, when the library was
+    /// read, and until there is an answer nothing else can be tapped.
+    private func answerAboutSharedLibrary(file: StaticString, line: UInt) {
+        XCTAssertTrue(button("Months, ").waitForExistence(timeout: 120), "Home did not come.", file: file, line: line)
+        XCTAssertTrue(
+            words("Reading your library").waitForNonExistence(timeout: 300), "The scan did not end.", file: file,
+            line: line)
+        guard buttons["No"].waitForExistence(timeout: 5) else { return }
+        buttons["No"].tap()
+        buttons["Continue"].tap()
+        XCTAssertTrue(buttons["No"].waitForNonExistence(timeout: 10), "The question stayed.", file: file, line: line)
     }
 
     /// The first button that says this, or starts with it. A row of a list is a button too.

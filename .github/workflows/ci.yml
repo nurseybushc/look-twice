@@ -125,28 +125,35 @@ jobs:
       - name: Look inside the app, which now has tests in it
         run: python3 .github/rules/product.py .build/dd/Build/Products/Debug-iphonesimulator/LookTwice.app
       - name: Start the simulator and fill its library
+        id: library
         timeout-minutes: 45
         run: |
           xcrun simctl bootstatus "${IPHONE##*id=}" -b
           python3 .github/rules/seed.py "${IPHONE##*id=}" .build/fixtures
-      # These come first, because the app offers no second copy of an item.
+      # Each of the next three runs whatever became of the one before, so one run says all there is to say. The kills
+      # come first, because the app offers no second copy of an item.
       - name: Kill the app at every step of a copy job, and while iOS asks about a delete
+        if: ${{ !cancelled() && steps.library.outcome == 'success' }}
         timeout-minutes: 45
         run: >
           bash .github/rules/photos_tests.sh kills full
           LookTwicePhotosUITests/CopyKillTests LookTwicePhotosUITests/DeletePromptTests
       - name: Read the library and copy from it
+        if: ${{ !cancelled() && steps.library.outcome == 'success' }}
         timeout-minutes: 45
         run: bash .github/rules/photos_tests.sh library full LookTwicePhotosTests
       - name: Launch the app for the first time, with each answer to iOS
+        if: ${{ !cancelled() && steps.library.outcome == 'success' }}
         timeout-minutes: 45
         run: |
-          run() { bash .github/rules/photos_tests.sh "$1" new "${@:2}"; }
+          failed=0
+          run() { bash .github/rules/photos_tests.sh "$1" new "${@:2}" || failed=1; }
           run welcome LookTwicePhotosUITests/LibraryFlowTests
           run full LookTwicePhotosUITests/FirstLaunchTests/testFullAccess \
             LookTwicePhotosUITests/FirstLaunchTests/testFullAccessThenAFinalReview
           run limited LookTwicePhotosUITests/FirstLaunchTests/testLimitedAccess
           run declined LookTwicePhotosUITests/FirstLaunchTests/testDeclinedAccess
+          exit $failed
       - name: Take the screenshots and reports out of the results
         if: always()
         run: |

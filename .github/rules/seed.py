@@ -27,7 +27,7 @@ def add(simulator, files):
         answer = subprocess.run(["xcrun", "simctl", "addmedia", simulator] + files, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, universal_newlines=True, timeout=300)
     except subprocess.TimeoutExpired:
-        print("no answer within five minutes")
+        print("no answer within five minutes", flush=True)
         return False
     if answer.returncode:
         print(answer.stdout)
