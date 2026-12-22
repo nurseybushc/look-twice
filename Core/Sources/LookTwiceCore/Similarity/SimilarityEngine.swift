@@ -89,6 +89,7 @@ public actor SimilarityEngine {
         distances.keep(where: limits.allow)
         guard await send(pass, to: report) else { return }
 
+        // A photo outside every group is scored for this list only.
         if gates.utilityList {
             let unscored = pass.steps.flatMap(\.photos).compactMap { pass.input.rows[$0.id] }.filter(needsScores)
             guard await score(unscored, pass, report), await send(pass, to: report) else { return }
