@@ -63,19 +63,33 @@ jobs:
       - name: Choose a simulator
         id: simulators
         run: xcrun simctl list --json devices available | python3 .github/rules/simulators.py | tee -a "$GITHUB_OUTPUT"
-      - name: Build the app and run the tests
+      - name: Build the app and its tests
+        env:
+          DEVICE: ${{ steps.simulators.outputs[matrix.device] }}
+        run: >
+          xcodebuild build-for-testing -project LookTwice.xcodeproj -scheme LookTwice
+          -destination "$DEVICE"
+          -derivedDataPath .build/dd -xcconfig Config/CI.xcconfig CODE_SIGNING_ALLOWED=NO
+      - name: Start the simulator
+        env:
+          DEVICE: ${{ steps.simulators.outputs[matrix.device] }}
+        run: bash .github/rules/start_simulator.sh "${DEVICE##*id=}"
+      # The pictures say what went wrong. Without the last option xcodebuild would also gather the whole state of the
+      # simulator after a failure, which nobody could download from here and which takes minutes.
+      - name: Run the tests
         env:
           DEVICE: ${{ steps.simulators.outputs[matrix.device] }}
           # One job takes only the walks and the other skips them, so a new class of tests is never left out.
           WALKS: ${{ matrix.tests == 'screens' && 'only' || 'skip' }}
         run: >
-          xcodebuild test -project LookTwice.xcodeproj -scheme LookTwice
+          xcodebuild test-without-building -project LookTwice.xcodeproj -scheme LookTwice
           -destination "$DEVICE"
           "-$WALKS-testing:LookTwiceUITests/ScreenTests"
           "-$WALKS-testing:LookTwiceUITests/LargestTextTests"
           "-$WALKS-testing:LookTwiceUITests/DoubledWordsTests"
-          -derivedDataPath .build/dd -xcconfig Config/CI.xcconfig CODE_SIGNING_ALLOWED=NO
+          -derivedDataPath .build/dd
           -resultBundlePath "$RUNNER_TEMP/tests.xcresult" -test-timeouts-enabled YES
+          -collect-test-diagnostics never
       # The pictures are needed most when a test fails.
       - name: Take the pictures out of the results
         if: ${{ !cancelled() }}
@@ -136,7 +150,7 @@ jobs:
         id: library
         timeout-minutes: 45
         run: |
-          xcrun simctl bootstatus "${IPHONE##*id=}" -b
+          bash .github/rules/start_simulator.sh "${IPHONE##*id=}"
           python3 .github/rules/seed.py "${IPHONE##*id=}" .build/fixtures
       # Each of the next three runs whatever became of the one before, so one run says all there is to say. The kills
       # come first, because the app offers no second copy of an item.

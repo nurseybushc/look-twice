@@ -1,4 +1,4 @@
-"""Tests protected.py, simulators.py, product.py, seed.py and photos_tests.sh."""
+"""Tests protected.py, simulators.py, product.py, seed.py, start_simulator.sh and photos_tests.sh."""
 import contextlib
 import io
 import os
@@ -110,6 +110,22 @@ class SeedTests(unittest.TestCase):
             self.assertIn(said, output.getvalue())
 
 
+class StartSimulatorTests(unittest.TestCase):
+    def isReady(self, failing):
+        """Whether the script calls the simulator ready when one command of simctl fails."""
+        with tempfile.TemporaryDirectory() as folder:
+            scratch.write(folder, "xcrun", '#!/bin/bash\n[ "$2" != "%s" ]\n' % failing)
+            os.chmod(os.path.join(folder, "xcrun"), 0o755)
+            script = os.path.join(scratch.REPOSITORY, ".github/rules/start_simulator.sh")
+            return subprocess.run(["bash", script, "UDID"], env={"PATH": folder + ":/usr/bin:/bin"},
+                                  stdout=subprocess.DEVNULL).returncode == 0
+
+    def testOnlyASimulatorThatDoesNotStartStopsTheJob(self):
+        self.assertTrue(self.isReady(failing="none"))
+        self.assertTrue(self.isReady(failing="spawn"))
+        self.assertFalse(self.isReady(failing="bootstatus"))
+
+
 class PhotosTestsTests(unittest.TestCase):
     identifier = re.search(r"^LOOKTWICE_ID = (.+)$", rules.read("Config/Shared.xcconfig"), re.M).group(1)
 
@@ -140,7 +156,7 @@ class PhotosTestsTests(unittest.TestCase):
     def testEveryTestThatIsToBeRunIsThere(self):
         """xcodebuild runs nothing for a name that no test has, and calls that a success."""
         for path in (".github/workflows/ci.yml", "Tests/DeviceTests/README.md"):
-            named = re.findall(r"\bLookTwice((?:Photos|Device)\w*Tests)((?:/\w+)*)", rules.read(path))
+            named = re.findall(r"\bLookTwice(\w*Tests)((?:/\w+)*)", rules.read(path))
             self.assertGreater(len(named), 5, path)
             for folder, names in named:
                 files = pathlib.Path(scratch.REPOSITORY, "Tests", folder).glob("*.swift")
