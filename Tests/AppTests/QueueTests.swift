@@ -56,6 +56,67 @@ import Testing
         try await until { items.allSatisfy(session.isQueued) }
     }
 
+    /// Opens the final review and confirms it. Photos never answers.
+    private func sendWithoutAnswer(_ session: Session) async throws -> [ItemID] {
+        library.onPrompt { _ in .noAnswer(removing: false) }
+        await session.openReview(over: navigator)
+        let review = try #require(session.review)
+        review.hasRead = true
+        review.confirm()
+        try await until { session.queue.unresolved != nil }
+        return review.list.items
+    }
+
+    // MARK: While a request is open
+
+    /// Listed under “Needs another look”, it would have buttons that do nothing, and nobody would know that Photos may
+    /// still delete it.
+    @Test func anItemOfAnOpenRequestIsWaitingWhateverChangedAboutIt() async throws {
+        let session = try await open()
+        try await queue("bench", "tree", in: session)
+        let asked = try await sendWithoutAnswer(session)
+        library.setFavorite(true, "bench")
+        try await until { session.queue.decisions["bench"]?.stale == .favorited }
+        let batch = Batch(session)
+        #expect(batch.waiting == asked)
+        #expect(Set(asked) == ["bench", "tree"])
+        #expect(batch.stale.isEmpty)
+        #expect(batch.chosen.isEmpty)
+    }
+
+    /// Another keeper takes back what was queued against the earlier one. It does not take back the request.
+    @Test func anItemOfAnOpenRequestIsWaitingWithoutItsDecisionToo() async throws {
+        let session = try await open()
+        let group = try #require(session.queue.groups.first)
+        let next = try #require(group.members.first { $0 != group.keeper })
+        await session.queueOthers(in: group)
+        await session.keep(next)
+        try await until { session.queue.decisions.count == 2 }
+        let asked = try await sendWithoutAnswer(session)
+        await session.makeKeeper(next, in: group.id)
+        try await until { session.queue.decisions.isEmpty }
+        #expect(asked.count == 2)
+        #expect(Batch(session).waiting == asked)
+    }
+
+    @Test func whatChangedOutsideTheRequestStillNeedsAnotherLook() async throws {
+        let session = try await open()
+        try await queue("bench", in: session)
+        _ = try await sendWithoutAnswer(session)
+        try await queue("tree", in: session)
+        library.edit("tree")
+        try await until { session.queue.decisions["tree"]?.stale == .edited }
+        #expect(Batch(session).stale.map(\.item) == ["tree"])
+    }
+
+    @Test func whoWaitsForPhotosIsToldWhatHelps() async throws {
+        let session = try await open()
+        try await queue("bench", "tree", in: session)
+        _ = try await sendWithoutAnswer(session)
+        let request = try #require(session.queue.unresolved)
+        #expect(String(localized: request.line).contains("restart this device"))
+    }
+
     // MARK: The way into the final review
 
     @Test func aReviewComesUpOverTheQueueAndNowhereElse() async throws {

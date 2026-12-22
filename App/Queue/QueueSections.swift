@@ -14,7 +14,7 @@ struct BatchSection: View {
             ForEach(decisions) { QueueRow(decision: $0, isOffered: isOffered) }
         } header: {
             Reflow(spacing: 12) {
-                SectionTitle(title: title, decisions: decisions)
+                SectionTitle(title: title, items: decisions.map(\.item))
                 if isOffered {
                     let isAnyIn = decisions.contains { !$0.isLeftOut }
                     Button(isAnyIn ? "Leave all out" : "Include all") {
@@ -30,15 +30,15 @@ struct BatchSection: View {
     }
 }
 
-/// The items of a request that Photos has not answered. Nothing can be done with them.
+/// The items of a request that Photos has not answered.
 struct WaitingSection: View {
-    let decisions: [Decision]
+    let items: [ItemID]
 
     var body: some View {
         Section {
-            ForEach(decisions) { QueueRow(decision: $0, isOffered: false) }
+            ForEach(items, id: \.self) { WaitingRow(item: $0) }
         } header: {
-            SectionTitle(title: "Waiting for Photos", decisions: decisions).textCase(nil)
+            SectionTitle(title: "Waiting for Photos", items: items).textCase(nil)
         }
     }
 }
@@ -51,7 +51,7 @@ struct StaleSection: View {
         Section {
             ForEach(decisions) { StaleRow(decision: $0) }
         } header: {
-            SectionTitle(title: "Needs another look", decisions: decisions).textCase(nil)
+            SectionTitle(title: "Needs another look", items: decisions.map(\.item)).textCase(nil)
         } footer: {
             Text("These are not sent. Keep each one, or delete it again.")
         }
@@ -60,15 +60,15 @@ struct StaleSection: View {
 
 private struct SectionTitle: View {
     let title: LocalizedStringResource
-    let decisions: [Decision]
+    let items: [ItemID]
     @Environment(Session.self) private var session
 
     var body: some View {
-        let rows = decisions.compactMap { session.index.rows[$0.item] }
+        let rows = items.compactMap { session.index.rows[$0] }
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.headline).foregroundStyle(Color.primary)
             FlowLayout(spacing: 6) {
-                Text(ItemNoun(rows.map(\.media)).count(decisions.count))
+                Text(ItemNoun(rows.map(\.media)).count(items.count))
                 Text(SizeTotal(rows.map(\.size)).size.text)
             }
             .font(.subheadline)

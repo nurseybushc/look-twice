@@ -54,8 +54,8 @@ struct ReviewScreen: View {
             Outcome(
                 title: "Waiting for Photos", symbol: "hourglass",
                 lines: ["""
-                    iOS asks once more before anything is deleted. Until Photos answers, nothing else is sent \
-                    and these items can’t be changed.
+                    iOS asks once more before anything is deleted. Until Photos answers, nothing else is sent. \
+                    Closing this does not take the request back.
                     """]
             ) {
                 LeaveButton(name: "Close", review: review)

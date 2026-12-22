@@ -39,6 +39,17 @@ nonisolated enum ItemNoun {
     }
 }
 
+nonisolated extension Attempt {
+    /// While Photos has not answered. The next start of the app ends the wait. But where Photos is stuck, the next
+    /// request gets no answer either until the device is restarted.
+    var line: LocalizedStringResource {
+        """
+        A request to delete \(items.count) items is open. Until Photos answers, nothing else is sent. If no answer \
+        comes, restart this device. Look Twice checks these items when it next opens.
+        """
+    }
+}
+
 nonisolated extension MemoryGaps.Entry {
     var name: String {
         switch span {

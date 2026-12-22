@@ -12,17 +12,17 @@ struct QueueScreen: View {
         let batch = Batch(session)
         List {
             QueueNotices()
-            if session.queue.decisions.isEmpty {
+            if session.queue.decisions.isEmpty, batch.waiting.isEmpty {
                 EmptyQueue()
             } else {
-                if !batch.waiting.isEmpty { WaitingSection(decisions: batch.waiting) }
+                if !batch.waiting.isEmpty { WaitingSection(items: batch.waiting) }
                 ForEach(batch.sections, id: \.source) {
                     BatchSection(title: $0.source.name, decisions: $0.decisions, isOffered: true)
                 }
                 if !batch.raw.isEmpty {
                     BatchSection(title: "RAW photos", decisions: batch.raw, isOffered: batch.offersRAW)
                 }
-                if !session.queue.stale.isEmpty { StaleSection(decisions: session.queue.stale) }
+                if !batch.stale.isEmpty { StaleSection(decisions: batch.stale) }
             }
         }
         .readableRows()
@@ -43,27 +43,31 @@ struct QueueScreen: View {
 
 /// The queue, split into what can go into the next batch and what cannot.
 struct Batch {
-    /// In a request that Photos has not answered.
-    let waiting: [Decision]
+    /// What a request that Photos has not answered holds, whatever has become of the decisions since. An item that
+    /// went out of view with its decision is only in the number of the request.
+    let waiting: [ItemID]
     let sections: [(source: DecisionSource, decisions: [Decision])]
     let raw: [Decision]
     /// RAW photos go last and by themselves.
     let offersRAW: Bool
+    /// What the user has to decide again before it can be sent.
+    let stale: [Decision]
     /// What the final review is asked to show.
     let chosen: [ItemID]
     let noun: ItemNoun
 
     init(_ session: Session) {
-        let unresolved = session.queue.locks.unresolved
-        let active = session.queue.active
-        waiting = active.filter { unresolved.contains($0.item) }
-        let sendable = active.filter { !unresolved.contains($0.item) }
+        let queue = session.queue, rows = session.index.rows
+        waiting = (queue.unresolved?.items ?? []).filter { rows[$0] != nil || queue.decisions[$0] != nil }
+        let unresolved = queue.locks.unresolved
+        stale = queue.stale.filter { !unresolved.contains($0.item) }
+        let sendable = queue.active.filter { !unresolved.contains($0.item) }
         raw = sendable.filter(\.state.isRAW)
         let others = Dictionary(grouping: sendable.filter { !$0.state.isRAW }, by: \.source)
         sections = DecisionSource.allCases.compactMap { source in others[source].map { (source, $0) } }
         offersRAW = sections.isEmpty
         chosen = (offersRAW ? raw : sections.flatMap(\.decisions)).filter { !$0.isLeftOut }.map(\.item)
-        noun = ItemNoun(chosen.compactMap { session.index.rows[$0]?.media })
+        noun = ItemNoun(chosen.compactMap { rows[$0]?.media })
     }
 
     var isEmpty: Bool { sections.isEmpty && raw.isEmpty }
@@ -80,7 +84,7 @@ extension Session {
         // Nothing comes up over either.
         var isInPlace: Bool { review == nil && navigator.isInFront(nil, onTab: .queue) }
         let batch = Batch(self)
-        switch await engine.openReview(of: batch.chosen + queue.stale.map(\.item)) {
+        switch await engine.openReview(of: batch.chosen + batch.stale.map(\.item)) {
         case .opened(let list, let held):
             let gaps = await MemoryGaps.left(by: list.items, in: engine.index.state.value.rows)
             guard isInPlace else { return await engine.queue.closeReview(list.id) }
@@ -128,14 +132,7 @@ private struct QueueNotices: View {
     var body: some View {
         if let request = session.queue.unresolved {
             Section {
-                Banner(
-                    title: "Photos has not answered yet",
-                    line: """
-                        A request to delete \(request.items.count) items is open. Until Photos answers, nothing \
-                        else is sent, and these items can’t be kept or changed. If no answer comes, they are \
-                        checked when the app next starts.
-                        """,
-                    symbol: "hourglass", tint: .orange)
+                Banner(title: "Photos has not answered yet", line: request.line, symbol: "hourglass", tint: .orange)
             }
         }
         if session.queue.vanished > 0 {

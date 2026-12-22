@@ -13,14 +13,37 @@ struct QueueRow: View {
             VStack(alignment: .leading, spacing: 8) {
                 Reflow(spacing: 8) {
                     if isOffered { InBatch(decision: decision, name: row.spokenName) }
-                    QueuedItem(row: row, decision: decision)
-                    if session.locks(on: row).isEmpty { KeepButton(item: row.id) }
+                    QueuedItem(row: row, source: decision.source)
+                    KeepButton(item: row.id)
                 }
                 // Below the picture, and not below the tick.
                 SupportOf(decision: decision).padding(.leading, isOffered && !textSize.isAccessibilitySize ? 52 : 0)
             }
         } else {
             UnreadRow(item: decision.item)
+        }
+    }
+}
+
+/// An item of a request that Photos has not answered. It may be gone already, so nothing can be done with it.
+struct WaitingRow: View {
+    let item: ItemID
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        if let row = session.index.rows[item] {
+            // Another keeper or another level can take the decision away. The request is open all the same.
+            let decision = session.queue.decisions[item]
+            VStack(alignment: .leading, spacing: 8) {
+                QueuedItem(row: row, source: decision?.source ?? .groups)
+                if let reason = decision?.stale {
+                    Text(reason.line)
+                } else if let decision {
+                    SupportOf(decision: decision)
+                }
+            }
+        } else {
+            Text(UnreadRow.line)
         }
     }
 }
@@ -38,7 +61,7 @@ struct StaleRow: View {
             let isLast = reason == .lastOfGroup
                 && group?.members.allSatisfy { session.queue.decisions[$0] != nil } == true
             VStack(alignment: .leading, spacing: 10) {
-                QueuedItem(row: row, decision: decision)
+                QueuedItem(row: row, source: decision.source)
                 if reason == .lastOfGroup, !isLast {
                     Text("It was held back as the last one of its group. You can decide again now.")
                 } else {
@@ -91,12 +114,12 @@ private struct InBatch: View {
 /// The item itself, with the files a delete of a RAW photo takes along.
 private struct QueuedItem: View {
     let row: AssetRow
-    let decision: Decision
+    let source: DecisionSource
     @Environment(Session.self) private var session
 
     var body: some View {
         let marks = Mark.besidesQueued(for: row, in: session)
-        ItemLink(row: row, source: decision.source) {
+        ItemLink(row: row, source: source) {
             if !marks.isEmpty { FlowLayout(spacing: 4) { ForEach(marks, id: \.symbol) { $0 } } }
             if row.state.isRAW, let files = session.filesInRAW[row.id] { Text(files.formatted()).font(.footnote) }
         }
@@ -129,11 +152,12 @@ struct SupportOf: View {
 
 /// The index can be a moment behind the queue. The item is still queued, so it is not left out in silence.
 private struct UnreadRow: View {
+    static let line: LocalizedStringResource = "This one can’t be shown right now."
     let item: ItemID
 
     var body: some View {
         Reflow(spacing: 12) {
-            Text("This one can’t be shown right now.").frame(maxWidth: .infinity, alignment: .leading)
+            Text(Self.line).frame(maxWidth: .infinity, alignment: .leading)
             KeepButton(item: item)
         }
     }
