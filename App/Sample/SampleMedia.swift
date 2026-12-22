@@ -8,7 +8,7 @@ import Photos
 nonisolated struct SampleMedia: ItemMedia {
     private struct Film { let url, smaller, motion: URL? }
 
-    private let library: FakeLibrary
+    let library: FakeLibrary
     /// By the name of the original file, which is also how a copy names its original.
     private let films: [String: Film]
 
