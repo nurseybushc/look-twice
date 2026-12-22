@@ -10,7 +10,11 @@ struct ReviewSection: View {
         let groups = overview.groupsToReview.count
         let months = overview.months.monthsLeft
         Section("Review") {
-            PlaceLink(place: .similar, count: groups, spokenCount: "\(groups) groups") { Text("Groups to review") }
+            // A 0 would sound final while photos are still being compared.
+            let isFinal = groups > 0 || !session.status.isAnalyzing
+            PlaceLink(place: .similar, count: isFinal ? groups : nil, spokenCount: "\(groups) groups") {
+                Text("Groups to review")
+            }
             PlaceLink(place: .months, count: months, spokenCount: "\(months) months") { Text("Left to review") }
             ForEach(TriageList.Kind.allCases, id: \.self) { kind in
                 if let total = overview.total(of: kind, in: session.index.rows), total.count > 0 {
