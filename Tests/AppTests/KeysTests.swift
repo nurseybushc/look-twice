@@ -35,6 +35,26 @@ import Testing
         #expect(shown.deleted == [0, 1, 2, 3])
     }
 
+    /// Or Delete would act on a photo that is out of sight.
+    @Test func aKeyLeavesWithItsScreen() async throws {
+        let album = try await Album(["a", "b"])
+        album.navigator.go(to: .similar, [.group(album.groups[0].id)])
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        try await screen.until { screen.takes(Self.delete) }
+        try await screen.untilDrawn()
+        album.navigator.tab = .months
+        try await screen.untilDrawn()
+        #expect(!screen.takes(Self.delete))
+
+        album.navigator.tab = .similar
+        try await screen.until { screen.takes(Self.delete) }
+        try await screen.untilDrawn()
+        album.navigator.back()
+        try await screen.untilDrawn()
+        #expect(!screen.takes(Self.delete))
+    }
+
     @Test func onTheGroupScreenTheyMeanThePhotoOnScreen() async throws {
         let album = try await Album(["a", "b", "c", "d"])
         let group = album.groups[0].id

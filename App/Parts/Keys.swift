@@ -78,7 +78,11 @@ private struct FrontKey: ViewModifier {
             // SwiftUI keeps the action a key was given first, and with it the photo that was on screen then. So the key
             // belongs to a twin of the button that nobody sees, and each drawing makes another one. The last one leaves
             // at once, whatever is animated.
-            if takesKeys, let key { content.keyboardShortcut(key).hidden().id(drawing).transition(.identity) }
+            if let key {
+                // Under another screen it stays, and only its key goes. SwiftUI can overlook that a button left when it
+                // had only just come, and its key would go on working.
+                content.keyboardShortcut(takesKeys ? key : nil).hidden().id(drawing).transition(.identity)
+            }
         }
     }
 }
