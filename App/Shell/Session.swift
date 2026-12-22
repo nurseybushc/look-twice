@@ -189,6 +189,10 @@ final class Session {
 
     // MARK: Decisions
 
+    /// An alert is up: whether to queue a protected item, or what the tour asks in the place of iOS. It is answered
+    /// before a key can reach the screen behind it, or anything else comes up.
+    var isAsking: Bool { override != nil || samplePrompt?.count != nil }
+
     func isQueued(_ item: ItemID) -> Bool { queue.decisions[item].map { $0.stale == nil } ?? false }
     func locks(on row: AssetRow) -> Set<Lock> { queue.locks.on(row) }
 

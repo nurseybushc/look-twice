@@ -143,7 +143,7 @@ final class AppModel {
         guard showsOwnLibrary, let library, library.status.isReady, library.status.app.sharesLibrary == nil else {
             return false
         }
-        return !showsWelcome && !navigator.isCovered && !navigator.hasSheet && library.override == nil
+        return !showsWelcome && !navigator.isCovered && !navigator.hasSheet && !library.isAsking
     }
 
     func chooseMore() { own.chooseMore() }

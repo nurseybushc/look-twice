@@ -18,7 +18,8 @@ struct PlaceCommands: Commands {
 
         var body: some View {
             ForEach(model.commands(for: places), id: \.place) { place, key in
-                Button { model.navigator.chosen = place } label: { Text(place.name) }.key(key)
+                // Not with `key(_:)`, which is for a button on a screen and goes by which screen is in front.
+                Button { model.navigator.chosen = place } label: { Text(place.name) }.keyboardShortcut(key)
             }
             .disabled(!model.takesCommands)
         }
@@ -35,6 +36,6 @@ extension AppModel {
     /// A key must not change what is behind a question, a sheet or the final review.
     var takesCommands: Bool {
         guard phase == .ready, let session else { return false }
-        return navigator.isClear && !showsWelcome && session.override == nil && session.samplePrompt?.count == nil
+        return navigator.isClear && !showsWelcome && !session.isAsking
     }
 }

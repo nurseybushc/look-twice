@@ -110,8 +110,7 @@ private struct OnTop: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            // A question about one item is answered before a key can reach the next.
-            .environment(\.takesKeys, navigator.isInFront(step, onTab: tab) && session.override == nil)
+            .environment(\.takesKeys, navigator.isInFront(step, onTab: tab) && !session.isAsking)
             .messages()
     }
 }
