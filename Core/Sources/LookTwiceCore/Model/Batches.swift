@@ -72,7 +72,7 @@ public struct Watch: Identifiable, Hashable, Codable, Sendable {
     /// The attempt it follows.
     public let id: UUID
     public let sentAt: Date
-    public let count: Int
+    public var count: Int
     public let endsAt: Date
     /// Those not reported missing yet.
     public var supports: Set<ItemID>

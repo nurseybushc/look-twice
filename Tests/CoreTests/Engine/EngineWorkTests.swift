@@ -99,6 +99,8 @@ import Testing
         let store = MeasuredStore(store: bench.store)
         bench.store.fail()
         let engine = try await start { $0.store = store }
+        // Said at once, not only when the comparing is done.
+        #expect(engine.status.value.isUnsaved)
         await engine.finishWork()
         #expect(engine.status.value.isUnsaved)
         #expect(engine.index.state.value.rows.count == 1200)

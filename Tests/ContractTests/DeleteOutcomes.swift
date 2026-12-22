@@ -202,6 +202,30 @@ import Testing
         try await expectSettled(engine)
     }
 
+    /// The cut took one of the two out of view, so the user hears that it could not be checked and that the other is
+    /// still there. Then that one goes too. Without a photo that was still there, nothing new is told.
+    @Test(arguments: [true, false])
+    func whatWasSaidToBeStillThereIsCorrected(isOneInView: Bool) async throws {
+        let engine = try await launch()
+        let prompt = HeldPrompt(bench.library)
+        async let answer = engine.queue.send("a", "b")
+        await prompt.appears()
+        bench.library.setSelected(false, "a")
+        bench.library.setSelected(isOneInView, "b")
+        bench.library.setAccess(.limited)
+        await engine.deliver(bench.library)
+        let first = try #require(engine.settled.first)
+        #expect((first.present, first.notCheckable) == (isOneInView ? (1, 1) : (0, 2)))
+        await engine.dismiss(.attemptSettled(first))
+
+        prompt.answer(.delete)
+        #expect(await answer == .settledEarlier)
+        await engine.enterForeground()
+        #expect(engine.settled.map(\.notCheckable) == (isOneInView ? [2] : []))
+        #expect(engine.settled.allSatisfy { $0.present == 0 && $0.removed == 0 })
+        try await expectSettled(engine)
+    }
+
     /// The answer came, and the disk is full. The user has seen the result, and the next launch settles the
     /// attempt that is still on disk without calling anything removed or sending it again.
     @Test func anOutcomeThatCannotBeWrittenIsSettledAtTheNextLaunch() async throws {

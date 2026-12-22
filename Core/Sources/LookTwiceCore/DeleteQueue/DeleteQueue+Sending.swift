@@ -188,18 +188,17 @@ extension DeleteQueue {
         return summary
     }
 
-    /// Photos carried out a request that was closed with every photo still there, and the user has been told so. They
-    /// are told anew, and what the batch rested on is watched. It counts as if the photos had gone a moment earlier:
-    /// they could not be checked.
+    /// Photos carried out a request that was closed with photos still there, and the user has been told so. They are
+    /// told anew, and what the batch rested on is watched. It counts as if the photos had gone a moment earlier: they
+    /// could not be checked.
     private func correct(_ attempt: Attempt) {
-        guard let told = attempts.remains.closed.last(where: { $0.id == attempt.id }), told.notCheckable == 0
-        else { return }
         let found = read(Set(attempt.items).union(attempt.supports))
         let missing = attempt.items.filter { found[$0] == nil }
-        guard !missing.isEmpty else { return }
+        guard let told = attempts.remains.closed.last(where: { $0.id == attempt.id }), missing.count > told.notCheckable
+        else { return }
         let summary = AttemptSummary(
             id: told.id, startedAt: told.startedAt, closedAt: told.closedAt, outcome: told.outcome, removed: 0,
-            present: told.present - missing.count, notCheckable: missing.count, missingSupports: 0)
+            present: attempt.items.count - missing.count, notCheckable: missing.count, missingSupports: 0)
         for id in missing { decisions[id] = nil }
         attempts.change {
             $0.closed.removeAll { $0.id == told.id }
@@ -207,7 +206,11 @@ extension DeleteQueue {
             $0.untold.put(.attemptSettled(summary))
             // Those out of view went with the cut in access, and are not followed.
             let supports = attempt.supports.intersection(found.keys)
-            if let watch = Watch(attempt, missing: missing, supports: supports) { $0.watches.append(watch) }
+            if let watch = $0.watches.firstIndex(where: { $0.id == told.id }) {
+                $0.watches[watch].count = missing.count
+            } else if let watch = Watch(attempt, missing: missing, supports: supports) {
+                $0.watches.append(watch)
+            }
         }
     }
 }

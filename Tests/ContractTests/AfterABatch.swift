@@ -193,6 +193,34 @@ import Testing
         #expect(engine.status.value.app.notices.map(\.missing) == (isInView ? [0, 1] : [0]))
     }
 
+    /// The cut had taken another photo of the batch out of view, so it was watched already. That goes on, for both.
+    @Test(arguments: Support.allCases)
+    func aBatchThatWasHalfOutOfViewIsWatchedOnce(support: Support) async throws {
+        let engine = try await launch(support)
+        try await engine.queue.delete("bystander", from: .months)
+        let prompt = HeldPrompt(bench.library)
+        async let answer = engine.queue.send("photo", "bystander")
+        await prompt.appears()
+        bench.library.setSelected(false, "bystander")
+        bench.library.setAccess(.limited)
+        await engine.deliver(bench.library)
+        prompt.answer(.delete)
+        #expect(await answer == .settledEarlier)
+        await engine.deliver(bench.library)
+        await engine.enterForeground()
+
+        bench.library.remove([support.rawValue])
+        await engine.deliver(bench.library)
+        let counts = engine.status.value.app.notices.compactMap {
+            if case .keptItemMissing(_, _, let count, let missing) = $0 { [count, missing] } else { nil }
+        }
+        #expect(counts == [[2, 1]])
+
+        for notice in engine.status.value.app.notices { await engine.dismiss(notice) }
+        await engine.enterForeground()
+        #expect(engine.status.value.app.notices.isEmpty)
+    }
+
     /// Two batches, two keepers, and each notice names its own batch.
     @Test func eachBatchHasAWatchOfItsOwn() async throws {
         let bench = QueueBench()
