@@ -14,11 +14,13 @@ nonisolated struct Overview: Sendable {
     var groupsReviewed: [PhotoGroup.ID] = []
     /// Where each group stands among the queue's groups, so a card finds its own without a search.
     var groupPlaces: [PhotoGroup.ID: Int] = [:]
+    /// Copies and copy jobs. Newest first.
+    var copies: [CopyListEntry] = []
 
     init() {}
 
     @concurrent static func of(
-        _ index: IndexState, _ queue: QueueState, _ status: EngineStatus, gates: Gates
+        _ index: IndexState, _ queue: QueueState, _ status: EngineStatus, _ jobs: [CopyRecord], gates: Gates
     ) async -> Overview {
         var overview = Overview()
         overview.lists = Dictionary(
@@ -34,6 +36,9 @@ nonisolated struct Overview: Sendable {
         overview.groupsToReview = groups.filter { !$0.isReviewed }.map(\.id)
         overview.groupsReviewed = groups.filter(\.isReviewed).map(\.id)
         overview.groupPlaces = Dictionary(uniqueKeysWithValues: queue.groups.enumerated().map { ($1.id, $0) })
+        if gates.copyJobs {
+            overview.copies = CopyListEntry.all(rows: index.rows, records: jobs, pairs: queue.pairs)
+        }
         return overview
     }
 }

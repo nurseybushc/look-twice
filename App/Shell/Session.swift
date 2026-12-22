@@ -9,6 +9,7 @@ import SwiftUI
 final class Session {
     let engine: ReviewEngine
     let pictures: Pictures
+    let copyRunner = CopyRunner()
     /// Only the sample library has one. For the user's own, iOS asks.
     let samplePrompt: SamplePrompt?
     var isSample: Bool { samplePrompt != nil }
@@ -16,7 +17,8 @@ final class Session {
     private(set) var index = IndexState() { didSet { refresh() } }
     private(set) var queue = QueueState() { didSet { refresh() } }
     private(set) var status = EngineStatus() { didSet { refresh() } }
-    private(set) var copying: CopyProgress?
+    /// A job that starts or ends changes the list of copies. Its progress does not.
+    private(set) var copying: CopyProgress? { didSet { if copying?.job != oldValue?.job { refresh() } } }
     private(set) var overview = Overview()
     /// The names of the files in each RAW photo shown so far. The index keeps no names.
     private(set) var filesInRAW: [ItemID: [String]] = [:]
@@ -57,6 +59,7 @@ final class Session {
     func stop() async {
         for task in reading { task.cancel() }
         refreshing?.cancel()
+        copyRunner.stop()
         samplePrompt?.answer(.dontAllow)
         await engine.stop()
     }
@@ -80,7 +83,7 @@ final class Session {
         refreshing = Task { [weak self] in
             while let self, isOutOfDate, !Task.isCancelled {
                 isOutOfDate = false
-                overview = await Overview.of(index, queue, status, gates: engine.gates)
+                overview = await Overview.of(index, queue, status, engine.copies.records, gates: engine.gates)
                 try? await Task.sleep(for: .milliseconds(200))
             }
             self?.refreshing = nil
@@ -150,6 +153,12 @@ final class Session {
         } catch {
             say(error.line)
         }
+    }
+
+    /// Takes a copy job that saved nothing off the list.
+    func dismissCopyJob(_ id: UUID) async {
+        await engine.copies.dismiss(id)
+        refresh()
     }
 
     /// Queues what the user has just confirmed all the same.

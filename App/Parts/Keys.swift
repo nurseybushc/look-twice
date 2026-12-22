@@ -9,6 +9,8 @@ extension KeyboardShortcut {
     static let next = KeyboardShortcut(.rightArrow, modifiers: [])
     static let previous = KeyboardShortcut(.leftArrow, modifiers: [])
     static let play = KeyboardShortcut(.space, modifiers: [])
+    /// Where two videos can play, the second one's.
+    static let playOther = KeyboardShortcut(.space, modifiers: .shift)
     static let zoomIn = KeyboardShortcut("+")
     static let zoomOut = KeyboardShortcut("-")
     static let fullQuality = KeyboardShortcut("f", modifiers: [])
