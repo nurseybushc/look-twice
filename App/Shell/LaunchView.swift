@@ -24,6 +24,7 @@ struct LaunchView: View {
         case .ready:
             if let session = model.session {
                 RootView()
+                    .modifier(ReviewCover(session: session))
                     .environment(session)
                     .modifier(Questions(session: session))
                     // Another library is another set of screens. Nothing of one is left in the other.

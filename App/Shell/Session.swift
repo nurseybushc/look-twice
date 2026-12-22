@@ -25,6 +25,12 @@ final class Session {
     var message: Message?
     /// A protected item the user wants to queue, until they have confirmed it.
     var override: Override?
+    /// The final review on screen, or the request it sent. It is here and not in the queue screen because
+    /// turning a phone can swap the whole layout, and a request has to outlive that.
+    var review: FinalReview?
+    /// When each item was queued that the user left out of the next batch. An item queued again is a new
+    /// decision, so it is back in.
+    var leftOut: [ItemID: Date] = [:]
 
     private var reading: [Task<Void, Never>] = []
     private var refreshing: Task<Void, Never>?
