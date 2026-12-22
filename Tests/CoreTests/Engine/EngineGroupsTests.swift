@@ -218,7 +218,7 @@ import Testing
         await engine.deliver(bench.library)
         #expect(engine.queue.updates.value.groups.map(\.members) == [["a", "c", "d"]])
         #expect(engine.decided == ["c": .waiting, "d": .waiting])
-        #expect(try bench.store.distances().allSatisfy { !$0.pair.contains("b") })
+        #expect(try bench.store.distances().allSatisfy { $0.pair.first != "b" && $0.pair.second != "b" })
 
         bench.analyzer.resetCounts()
         bench.library.setAccess(.full)

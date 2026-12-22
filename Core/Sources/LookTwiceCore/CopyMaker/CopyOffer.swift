@@ -16,7 +16,7 @@ public struct CopyOffer: Hashable, Sendable {
 }
 
 /// Why an item is left out of copy jobs.
-public enum CopyExclusion: String, Error, Codable, Sendable, CaseIterable {
+public enum CopyExclusion: Sendable {
     /// Neither a video nor a Live Photo.
     case noSmallerKind
     case slowMotion, cinematic, spatial

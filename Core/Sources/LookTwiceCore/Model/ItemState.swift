@@ -51,7 +51,7 @@ public struct ItemState: Hashable, Codable, Sendable {
 }
 
 /// What a change notice says about one item.
-public enum ChangeKind: String, Codable, Sendable {
+public enum ChangeKind: String, Sendable {
     /// The image or video itself changed.
     case content
     /// Only its favorite mark, date or another property changed.
@@ -68,7 +68,7 @@ public enum Protection: String, Codable, Sendable, CaseIterable, Comparable {
 }
 
 /// Why an item cannot be queued at all.
-public enum Lock: String, Codable, Sendable, CaseIterable, Comparable {
+public enum Lock: String, Sendable, CaseIterable, Comparable {
     /// The device delete matrix has not passed for RAW photos on this iOS version.
     case rawUntested
     /// The device delete matrix has not passed for bursts on this iOS version.

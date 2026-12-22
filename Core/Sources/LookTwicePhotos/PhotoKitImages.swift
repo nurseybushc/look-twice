@@ -6,7 +6,7 @@ import UIKit
 
 /// Pictures and players for the screens. Everything but a thumbnail may make iOS download from iCloud, so
 /// a screen asks for it only when the user does.
-public struct PhotoKitImages: ItemImages {
+public struct PhotoKitImages: Sendable {
     public init() {}
 
     /// The best picture on this device: a sharp one, else a blurred one, else none.

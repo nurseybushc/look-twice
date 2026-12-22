@@ -28,8 +28,8 @@ public protocol PhotoLibrary: Sendable {
     /// Every item in view whose capture date is within a second of one of these dates.
     func items(capturedNear dates: Set<Date>) -> [LibraryItem]
     func historyToken() -> HistoryToken?
-    /// What changed since the token was taken.
-    func history(since token: HistoryToken) throws(HistoryUnavailable) -> LibraryHistory
+    /// Every item added, changed or removed since the token was taken.
+    func history(since token: HistoryToken) throws(HistoryUnavailable) -> Set<ItemID>
     /// A notice for every change while the app runs. One consumer at a time.
     func notices() -> AsyncStream<LibraryNotice>
 }
@@ -42,17 +42,6 @@ public struct HistoryToken: Hashable, Codable, Sendable {
 /// The token expired, or Photos has no details for part of the history.
 public struct HistoryUnavailable: Error, Hashable, Sendable {
     public init() {}
-}
-
-public struct LibraryHistory: Hashable, Sendable {
-    /// Every item added, changed or removed since the token.
-    public var touched: Set<ItemID>
-    public var token: HistoryToken
-
-    public init(touched: Set<ItemID>, token: HistoryToken) {
-        self.touched = touched
-        self.token = token
-    }
 }
 
 /// What Photos says when the library changes while the app is running.

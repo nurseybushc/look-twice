@@ -4,7 +4,11 @@ import Photos
 import SwiftUI
 
 /// Pictures, and what plays. Photos answers for the real library, and bundled files for the sample one.
-protocol ItemMedia: ItemImages {
+protocol ItemMedia: Sendable {
+    /// Never downloads.
+    func thumbnail(of item: ItemID, longEdge: Int) async -> CGImage?
+    /// The user asked for it, so iOS may download it.
+    func fullImage(of item: ItemID) async throws -> CGImage
     /// The original with its motion and sound. The user asked for it, so iOS may download it.
     func livePhoto(of item: ItemID) async throws -> PHLivePhoto
     /// The user asked for it, so iOS may download it.

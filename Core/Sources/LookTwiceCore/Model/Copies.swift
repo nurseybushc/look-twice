@@ -42,7 +42,6 @@ public struct CopyRecord: Identifiable, Hashable, Codable, Sendable {
     public let startedAt: Date
     /// The original when the job started, moved on past changes the app saw and knows were not edits.
     public var originalState: ItemState
-    public var originalLength: Int64?
     public var file: CheckedFile?
     /// The new item. Its identifier is written before the save commits.
     public var copy: ItemID?
@@ -55,16 +54,12 @@ public struct CopyRecord: Identifiable, Hashable, Codable, Sendable {
     public var originalMovedOn = false
     public var end: End?
 
-    public init(
-        id: UUID, original: ItemID, kind: CopyKind, startedAt: Date, originalState: ItemState,
-        originalLength: Int64? = nil
-    ) {
+    public init(id: UUID, original: ItemID, kind: CopyKind, startedAt: Date, originalState: ItemState) {
         self.id = id
         self.original = original
         self.kind = kind
         self.startedAt = startedAt
         self.originalState = originalState
-        self.originalLength = originalLength
     }
 
     /// The job still holds its original's lock.
@@ -103,7 +98,7 @@ public enum CopyFault: String, Codable, Sendable, CaseIterable {
 }
 
 /// How a copy stands toward the original it names.
-public enum CopyStanding: String, Codable, Sendable {
+public enum CopyStanding: String, Sendable {
     /// It passed both checks, and neither it nor its original has changed since.
     case replacement
     /// Its modification date moved, so its file has to be read again before anything can rest on it.

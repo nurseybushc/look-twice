@@ -19,8 +19,8 @@ public enum CopyRefusal: Error, Hashable, Sendable {
 /// The queue starts copy jobs because a job locks its original, and locks are the queue's.
 extension DeleteQueue {
     /// Writes a job to the copy journal with the original as it is now, and locks the original. One step.
-    public func beginCopy(of id: ItemID, as kind: CopyKind, originalLength: Int64?, overriding: Bool = false)
-        throws(CopyRefusal) -> CopyRecord
+    public func beginCopy(of id: ItemID, as kind: CopyKind, overriding: Bool = false) throws(CopyRefusal)
+        -> CopyRecord
     {
         if rules.hold(.oneJobWithFullAccess) {
             guard library.access() == .full else { throw .needsFullAccess }
@@ -33,8 +33,7 @@ extension DeleteQueue {
             throw item.media == .video ? .needsOverride : .notOffered
         }
         let record = CopyRecord(
-            id: UUID(), original: id, kind: kind, startedAt: now(), originalState: ItemState(item),
-            originalLength: originalLength)
+            id: UUID(), original: id, kind: kind, startedAt: now(), originalState: ItemState(item))
         do { try copies.begin(record) } catch { throw .journalFailed }
         if let list = snapshot, !list.isUsed, list.concerned.contains(id) { snapshot = nil }
         validate([id])

@@ -9,7 +9,7 @@ import Testing
     @Test(arguments: RankField.allCases) func onlyATieIsCalledLevel(field: RankField) {
         let reason = PhotoGroup.Reason.field(field)
         for line in [reason.keeperLine, reason.otherLine] {
-            #expect(String(localized: line).contains("level") == field.isTieBreak)
+            #expect(String(localized: line).contains("level") == [.captureTime, .identifier].contains(field))
         }
     }
 

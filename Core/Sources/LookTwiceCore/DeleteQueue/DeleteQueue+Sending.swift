@@ -67,7 +67,7 @@ extension DeleteQueue {
         }
         guard !entries.isEmpty else { return nil }
         return Snapshot(
-            id: UUID(), createdAt: now(), entries: entries, supports: seen.items.filter { supports.contains($0.key) },
+            id: UUID(), entries: entries, supports: seen.items.filter { supports.contains($0.key) },
             needsSharedLibraryTick: needsTick)
     }
 

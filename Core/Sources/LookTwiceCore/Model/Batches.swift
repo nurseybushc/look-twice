@@ -12,7 +12,6 @@ public struct Snapshot: Identifiable, Hashable, Sendable {
     }
 
     public let id: UUID
-    public let createdAt: Date
     /// In the order shown.
     public let entries: [Entry]
     /// Each keeper or copy that a delete in the list rests on, as it was when the list was frozen.

@@ -188,7 +188,7 @@ extension Outside: PhotoLibrary, PhotoDeleter {
         return bench.library.items(capturedNear: dates)
     }
     func historyToken() -> HistoryToken? { bench.library.historyToken() }
-    func history(since token: HistoryToken) throws(HistoryUnavailable) -> LibraryHistory {
+    func history(since token: HistoryToken) throws(HistoryUnavailable) -> Set<ItemID> {
         try bench.library.history(since: token)
     }
     func notices() -> AsyncStream<LibraryNotice> { bench.library.notices() }

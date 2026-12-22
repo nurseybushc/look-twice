@@ -14,9 +14,7 @@ public struct LibraryItem: Identifiable, Hashable, Sendable {
         public static let hdr = Traits(rawValue: 1 << 3)
         public static let depth = Traits(rawValue: 1 << 4)
         public static let panorama = Traits(rawValue: 1 << 5)
-        public static let animated = Traits(rawValue: 1 << 6)
         public static let slowMotion = Traits(rawValue: 1 << 7)
-        public static let timelapse = Traits(rawValue: 1 << 8)
         public static let cinematic = Traits(rawValue: 1 << 9)
         public static let spatial = Traits(rawValue: 1 << 10)
         /// A Live Photo set to loop, bounce or long exposure.
@@ -73,12 +71,11 @@ public struct LibraryItem: Identifiable, Hashable, Sendable {
 }
 
 /// One file inside an item. A Live Photo holds a still and a video, and a photo can hold RAW and JPEG.
-public struct LibraryFile: Hashable, Codable, Sendable {
-    public enum Role: String, Codable, Sendable {
-        case photo, video, audio, alternatePhoto, pairedVideo
-        case fullSizePhoto, fullSizeVideo, fullSizePairedVideo
-        case adjustmentData, adjustmentBasePhoto, adjustmentBaseVideo, adjustmentBasePairedVideo
-        case photoProxy, other
+public struct LibraryFile: Hashable, Sendable {
+    public enum Role: Sendable {
+        case photo, video, alternatePhoto, pairedVideo
+        /// What Photos keeps beside those, such as the data of an edit.
+        case other
     }
 
     public var role: Role

@@ -102,7 +102,7 @@ nonisolated final class HeldLibrary: PhotoLibrary {
 
     func items(capturedNear dates: Set<Date>) -> [LibraryItem] { library.items(capturedNear: dates) }
     func access() -> PhotosAccess { library.access() }
-    func history(since token: HistoryToken) throws(HistoryUnavailable) -> LibraryHistory {
+    func history(since token: HistoryToken) throws(HistoryUnavailable) -> Set<ItemID> {
         try library.history(since: token)
     }
     func notices() -> AsyncStream<LibraryNotice> { library.notices() }

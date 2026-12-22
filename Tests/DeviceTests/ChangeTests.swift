@@ -40,7 +40,7 @@ extension OnADevice {
                 let said = kinds.map { $0?.rawValue ?? "nothing about its kind" }
                 results.append("\(step): \(said.formatted(.list(type: .and)))")
             }
-            #expect(try library.history(since: token).touched.contains(photo.id))
+            #expect(try library.history(since: token).contains(photo.id))
             Attachment.record(TestRun.report("Changes made in Photos", results), named: "changes.txt")
         }
 

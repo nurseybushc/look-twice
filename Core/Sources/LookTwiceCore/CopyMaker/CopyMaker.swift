@@ -80,8 +80,7 @@ public actor CopyMaker {
         -> CopyRecord
     {
         guard try await offer(for: original).kinds.contains(kind) else { throw .notOffered }
-        let record = try await queue.beginCopy(
-            of: original, as: kind, originalLength: await length(of: original), overriding: overriding)
+        let record = try await queue.beginCopy(of: original, as: kind, overriding: overriding)
         // Running a job again takes the place of the attempt that came to nothing.
         let earlier = journal.records.filter { $0.original == original && $0.kind == kind && cameToNothing($0) }
         journal.drop(Set(earlier.map(\.id)))
@@ -108,7 +107,7 @@ public actor CopyMaker {
             return end(record, .failed([.originalUnavailable]))
         }
         guard let planned = fileName(for: item, record) else { return end(record, .failed([.fileName])) }
-        let length = record.originalLength ?? SizeProvider.size(of: item).bytes
+        let length = await length(of: record.original) ?? SizeProvider.size(of: item).bytes
         if let free = freeSpace(), free < length + StartingValues.spareSpace {
             return end(record, .failed([.noSpace]))
         }
@@ -138,7 +137,6 @@ public actor CopyMaker {
         do {
             try journal.advance(record.id) {
                 $0.file = CopyRecord.CheckedFile(name: name, content: digest)
-                $0.originalLength = checked.originalLength
             }
         } catch {
             return end(record, .failed([.journalWriteFailed]))
@@ -227,26 +225,24 @@ public actor CopyMaker {
         }
     }
 
-    private func check(_ file: URL, of record: CopyRecord) async
-        -> (faults: [CopyFault], digest: FileDigest?, originalLength: Int64?)
-    {
-        guard let digest = try? await exporter.digest(ofFile: file) else { return ([.exportFailed], nil, nil) }
-        // Making the copy may have brought the original onto the device, so this can know more than before.
-        let whole = await length(of: record.original, measuring: true)
+    private func check(_ file: URL, of record: CopyRecord) async -> (faults: [CopyFault], digest: FileDigest?) {
+        guard let digest = try? await exporter.digest(ofFile: file) else { return ([.exportFailed], nil) }
         guard record.kind.isVideo else {
             guard let still = try? await files.stillDigest(of: record.original) else {
-                return ([.originalUnread], digest, whole)
+                return ([.originalUnread], digest)
             }
-            return (still == digest ? [] : [.stillBytes], digest, whole)
+            return (still == digest ? [] : [.stillBytes], digest)
         }
+        // Making the copy may have brought the original onto the device, so this can know more than before.
+        let whole = await length(of: record.original, measuring: true)
         // Without a length for the original, nothing shows that the copy is smaller. The tracks of what the export read
         // give one even when another of the original's files is only in iCloud.
         guard let original = try? await exporter.facts(of: record.original), let length = whole ?? original.trackLength
-        else { return ([.originalUnread], digest, whole) }
-        guard let copy = try? await exporter.facts(ofFile: file) else { return ([.exportFailed], digest, whole) }
+        else { return ([.originalUnread], digest) }
+        guard let copy = try? await exporter.facts(ofFile: file) else { return ([.exportFailed], digest) }
         var faults = FidelityCheck.video(record.kind, original: original, copy: copy)
         if !FidelityCheck.isSmallEnough(digest.length, original: length) { faults.append(.notSmaller) }
-        return (faults, digest, length)
+        return (faults, digest)
     }
 
     /// The bytes of the whole original: what iOS reports, else what the app can read on the device. A track
@@ -349,7 +345,6 @@ public actor CopyMaker {
             }
             await queue.copyChanged(journal[record.id] ?? record)
         }
-        journal.compact()
         defer { leftUnchecked = false }
         return leftUnchecked
     }
@@ -369,10 +364,7 @@ public actor CopyMaker {
                 copy, named: file.name, of: original, placements: saver.placements(of: [original.id, copyID]),
                 albums: false)
             if !faults.isEmpty {
-                journal.note(record.id) {
-                    $0.check = .failed(faults)
-                    $0.copyState = ItemState(copy)
-                }
+                journal.note(record.id) { $0.check = .failed(faults) }
                 return
             }
         }
@@ -444,11 +436,10 @@ public actor CopyMaker {
         var faults: [CopyFault] = []
         do {
             content = try await self.content(of: copyID)
-            whole = await length(of: originalID, measuring: true)
             if kind.isVideo {
                 let from = try await exporter.facts(of: originalID), to = try await exporter.facts(of: copyID)
                 faults = FidelityCheck.video(kind, original: from, copy: to)
-                whole = whole ?? from.trackLength
+                whole = await length(of: originalID, measuring: true) ?? from.trackLength
             } else if try await files.stillDigest(of: originalID) != content.digest {
                 faults = [.stillBytes]
             }
@@ -476,7 +467,6 @@ public actor CopyMaker {
         guard library.access() == .full else { throw .needsFullAccess }
         faults += FidelityCheck.saved(copy, named: name, of: original, placements: placements)
 
-        record.originalLength = whole
         record.file = CopyRecord.CheckedFile(name: name, content: digest)
         return try await finish(record, with: faults, content.state)
     }

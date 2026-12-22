@@ -1,5 +1,3 @@
-import CoreGraphics
-
 /// Vision, behind a protocol because its aesthetics request fails in the Simulator.
 public protocol ImageAnalyzer: Sendable {
     /// Distances between prints of different revisions mean nothing, so a new revision starts over.
@@ -38,8 +36,10 @@ public enum AnalysisSkip: String, Codable, Error, Sendable, CaseIterable {
     case failed
 }
 
-/// Pictures for the screens. Only `fullImage` may make iOS download, and only when the user asks.
-public protocol ItemImages: Sendable {
-    func thumbnail(of item: ItemID, longEdge: Int) async -> CGImage?
-    func fullImage(of item: ItemID) async throws -> CGImage
+extension AnalysisSkip {
+    /// Why there is no picture to compare. A photo that left the library meanwhile, or whose request was cancelled, is
+    /// not called unreadable.
+    public init(_ error: any Error) {
+        if case .failed = error as? ItemFileError { self = .failed } else { self = .noLocalPreview }
+    }
 }

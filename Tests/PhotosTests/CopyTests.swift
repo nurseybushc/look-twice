@@ -75,7 +75,8 @@ extension OnFixtures {
                     #expect(!copy.isLive)
                     #expect(try await PhotoKitFiles().stillDigest(of: original.id).digest == file.content.digest)
                 }
-                report.append("\(kind.rawValue): \(record.originalLength ?? 0) bytes became \(file.content.length)")
+                let whole = (try? await PhotoKitFiles().measuredLength(of: original.id)) ?? 0
+                report.append("\(kind.rawValue): \(whole) bytes became \(file.content.length)")
                 let (from, to) = (await rows(original), await rows(copy))
                 report += zip(from, to).map { "    \($0.0): \($0.1) -> \($1.1)" }
                 copies.append(id)
@@ -141,9 +142,9 @@ extension OnFixtures {
             #expect(notice.kinds[copy] == nil, "It was added, not changed.")
 
             let history = try photos.history(since: token)
-            #expect(history.touched.contains(copy))
+            #expect(history.contains(copy))
             let item = try #require(photos.items([copy])[copy])
-            #expect(photos.items(history.touched)[copy] == item)
+            #expect(photos.items(history)[copy] == item)
             #expect(photos.items(capturedNear: Set([item.capturedAt].compactMap { $0 })).contains(item))
         }
 

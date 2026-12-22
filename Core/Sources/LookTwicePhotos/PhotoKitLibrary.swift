@@ -46,24 +46,23 @@ public final class PhotoKitLibrary: PhotoLibrary {
         return try? HistoryToken(PHPhotoLibrary.shared().currentChangeToken)
     }
 
-    public func history(since token: HistoryToken) throws(HistoryUnavailable) -> LibraryHistory {
+    public func history(since token: HistoryToken) throws(HistoryUnavailable) -> Set<ItemID> {
         // At limited access the history covers the selected items alone, and iOS does not say that a change
         // of the selection is part of it.
         guard canRead, access() == .full else { throw HistoryUnavailable() }
         do {
-            guard var last = try NSKeyedUnarchiver.unarchivedObject(
+            guard let token = try NSKeyedUnarchiver.unarchivedObject(
                 ofClass: PHPersistentChangeToken.self, from: token.data)
             else { throw HistoryUnavailable() }
             var touched: Set<ItemID> = []
-            for change in try PHPhotoLibrary.shared().fetchPersistentChanges(since: last) {
+            for change in try PHPhotoLibrary.shared().fetchPersistentChanges(since: token) {
                 // Photos says so when it no longer has the details of a change.
                 let details = try change.changeDetails(for: .asset)
                 touched.formUnion(details.insertedLocalIdentifiers.map { ItemID($0) })
                 touched.formUnion(details.updatedLocalIdentifiers.map { ItemID($0) })
                 touched.formUnion(details.deletedLocalIdentifiers.map { ItemID($0) })
-                last = change.changeToken
             }
-            return LibraryHistory(touched: touched, token: try HistoryToken(last))
+            return touched
         } catch {
             throw HistoryUnavailable()
         }

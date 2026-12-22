@@ -20,9 +20,8 @@ extension LibraryItem.Traits {
     init(_ asset: PHAsset) {
         let subtypes: [(PHAssetMediaSubtype, LibraryItem.Traits)] = [
             (.photoScreenshot, .screenshot), (.videoScreenRecording, .screenRecording), (.photoLive, .live),
-            (.photoHDR, .hdr), (.photoDepthEffect, .depth), (.photoPanorama, .panorama), (.photoAnimation, .animated),
-            (.videoHighFrameRate, .slowMotion), (.videoTimelapse, .timelapse), (.videoCinematic, .cinematic),
-            (.spatialMedia, .spatial),
+            (.photoHDR, .hdr), (.photoDepthEffect, .depth), (.photoPanorama, .panorama),
+            (.videoHighFrameRate, .slowMotion), (.videoCinematic, .cinematic), (.spatialMedia, .spatial),
         ]
         self.init(subtypes.filter { asset.mediaSubtypes.contains($0.0) }.map(\.1))
         if asset.playbackVariation != .none { insert(.liveEffect) }
@@ -49,19 +48,9 @@ extension LibraryFile.Role {
             switch type {
             case .photo: .photo
             case .video: .video
-            case .audio: .audio
             case .alternatePhoto: .alternatePhoto
             case .pairedVideo: .pairedVideo
-            case .fullSizePhoto: .fullSizePhoto
-            case .fullSizeVideo: .fullSizeVideo
-            case .fullSizePairedVideo: .fullSizePairedVideo
-            case .adjustmentData: .adjustmentData
-            case .adjustmentBasePhoto: .adjustmentBasePhoto
-            case .adjustmentBaseVideo: .adjustmentBaseVideo
-            case .adjustmentBasePairedVideo: .adjustmentBasePairedVideo
-            case .photoProxy: .photoProxy
-            // Apple adds kinds of files with new versions of iOS.
-            @unknown default: .other
+            default: .other
             }
     }
 }

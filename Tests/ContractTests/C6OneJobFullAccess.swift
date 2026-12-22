@@ -21,7 +21,7 @@ import Testing
         await #expect(throws: CopyRefusal.needsFullAccess) { try await maker.make(.video1080, of: "video") }
         // The queue starts jobs, so it looks for itself.
         await #expect(throws: CopyRefusal.needsFullAccess) {
-            try await queue.beginCopy(of: "video", as: .video1080, originalLength: nil)
+            try await queue.beginCopy(of: "video", as: .video1080)
         }
         #expect(journal.records.isEmpty)
         #expect(bench.library.entries.count == 1)

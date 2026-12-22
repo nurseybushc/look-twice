@@ -214,9 +214,9 @@ public actor ReviewEngine {
         // and not missed.
         let token = library.historyToken()
         let history = app.historyToken.flatMap { try? library.history(since: $0) }
-        if !afterLaunch { await queue.libraryChangedWhileAway(history?.touched) }
+        if !afterLaunch { await queue.libraryChangedWhileAway(history) }
         if let history, !accessChanged {
-            await index.apply(history.touched)
+            await index.apply(history)
         } else {
             await index.reconcile()
         }

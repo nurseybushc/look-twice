@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import LookTwiceCore
 import Synchronization
@@ -72,18 +71,16 @@ public final class FakeLibrary: PhotoLibrary, Sendable {
         state.withLock { HistoryToken(data: Data(String($0.tick).utf8)) }
     }
 
-    public func history(since token: HistoryToken) throws(HistoryUnavailable) -> LibraryHistory {
-        let found: LibraryHistory? = state.withLock { state in
+    public func history(since token: HistoryToken) throws(HistoryUnavailable) -> Set<ItemID> {
+        let touched: Set<ItemID>? = state.withLock { state in
             // Below full access the app gets no history from Photos either.
             guard state.access == .full, let since = Int(String(decoding: token.data, as: UTF8.self)),
                 since >= state.historyStart
             else { return nil }
-            return LibraryHistory(
-                touched: Set(state.changes.filter { $0.tick > since }.map(\.item)),
-                token: HistoryToken(data: Data(String(state.tick).utf8)))
+            return Set(state.changes.filter { $0.tick > since }.map(\.item))
         }
-        guard let found else { throw HistoryUnavailable() }
-        return found
+        guard let touched else { throw HistoryUnavailable() }
+        return touched
     }
 
     public func notices() -> AsyncStream<LibraryNotice> {

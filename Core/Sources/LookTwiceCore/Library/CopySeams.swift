@@ -45,7 +45,7 @@ public struct Placement: Hashable, Sendable {
         }
     }
 
-    public struct Album: Hashable, Sendable, Identifiable {
+    public struct Album: Hashable, Sendable {
         public var id: String
         public var title: String
         public var acceptsAdditions: Bool
@@ -89,8 +89,8 @@ public struct ExportInterrupted: Error {
 }
 
 /// The properties a copy has to keep.
-public struct MediaFacts: Hashable, Codable, Sendable {
-    public enum DynamicRange: String, Codable, Sendable {
+public struct MediaFacts: Hashable, Sendable {
+    public enum DynamicRange: String, Sendable {
         case standard, hlg, hdr10, dolbyVision
         /// Footage that a smaller copy cannot hold. An export marks Log with other colors than it has.
         case log, raw
@@ -163,12 +163,4 @@ public enum ItemFileError: Error, Hashable, Sendable {
     /// A video that is here, and still the app cannot tell what a copy of it has to keep.
     case unreadable
     case failed(String)
-}
-
-extension AnalysisSkip {
-    /// Why there is no picture to compare. A photo that left the library meanwhile, or whose request was cancelled, is
-    /// not called unreadable.
-    public init(_ error: any Error) {
-        if case .failed = error as? ItemFileError { self = .failed } else { self = .noLocalPreview }
-    }
 }

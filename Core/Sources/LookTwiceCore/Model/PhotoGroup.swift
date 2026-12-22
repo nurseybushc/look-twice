@@ -92,7 +92,4 @@ public enum RankField: String, Codable, Sendable, CaseIterable {
     case pixels
     case captureTime
     case identifier
-
-    /// The last two fields only break ties, so a line about them says the photos rank the same.
-    public var isTieBreak: Bool { self == .captureTime || self == .identifier }
 }

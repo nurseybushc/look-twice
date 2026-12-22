@@ -103,15 +103,13 @@ extension DeleteQueue {
     ///   was not about it.
     @discardableResult
     public func queueOthers(
-        in id: PhotoGroup.ID, keeping shown: ItemID? = nil, from source: DecisionSource = .groups
+        in id: PhotoGroup.ID, keeping shown: ItemID? = nil
     ) throws(DecisionRefusal) -> DecisionEffect {
         guard let group = groups[id], shown == nil || shown == group.keeper else { throw .regrouped }
-        return try change { () throws(DecisionRefusal) in try decideOthers(of: group, from: source) }
+        return try change { () throws(DecisionRefusal) in try decideOthers(of: group) }
     }
 
-    private func decideOthers(
-        of group: PhotoGroup, from source: DecisionSource
-    ) throws(DecisionRefusal) -> DecisionEffect {
+    private func decideOthers(of group: PhotoGroup) throws(DecisionRefusal) -> DecisionEffect {
         let seen = look(at: Set(group.members))
         voidReview(of: group.members)
         guard let keeper = seen.items[group.keeper] else { throw .unavailable }
@@ -139,7 +137,7 @@ extension DeleteQueue {
             }
             if rules.hold(.keeperStays), seen.pairs.isCopy(keeper.id, of: member) { continue }
             record(
-                Decision(item: member, scope: .group(keeper: support), state: state, source: source, decidedAt: now()),
+                Decision(item: member, scope: .group(keeper: support), state: state, source: .groups, decidedAt: now()),
                 seen.pairs, &effect)
         }
         return effect

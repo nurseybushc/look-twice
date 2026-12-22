@@ -2,8 +2,7 @@ import Foundation
 
 /// Everything the app keeps besides the two journals. It holds no images, thumbnails or feature prints.
 ///
-/// Calls are synchronous and are made from one actor at a time per kind of record. A SQLite store can
-/// replace the SwiftData one if batch writes prove slow.
+/// Calls are synchronous and are made from one actor at a time per kind of record.
 public protocol Store: Sendable {
     func rows() throws -> [AssetRow]
     func save(rows: [AssetRow]) throws
@@ -29,18 +28,16 @@ public protocol Store: Sendable {
 }
 
 /// Two photos the similarity pass compared, in identifier order.
-public struct ItemPair: Hashable, Codable, Sendable {
+public struct ItemPair: Hashable, Sendable {
     public let first: ItemID
     public let second: ItemID
 
     public init(_ a: ItemID, _ b: ItemID) {
         (first, second) = a < b ? (a, b) : (b, a)
     }
-
-    public func contains(_ item: ItemID) -> Bool { first == item || second == item }
 }
 
-public struct PairDistance: Hashable, Codable, Sendable {
+public struct PairDistance: Hashable, Sendable {
     public let pair: ItemPair
     public let distance: Double
     public let revision: Int
@@ -66,7 +63,7 @@ public struct AppState: Hashable, Codable, Sendable {
     public init() {}
 }
 
-public struct YearMonth: Hashable, Codable, Sendable, Comparable, CodingKeyRepresentable {
+public struct YearMonth: Hashable, Codable, Sendable, CodingKeyRepresentable {
     public var year: Int
     public var month: Int
 
@@ -80,8 +77,6 @@ public struct YearMonth: Hashable, Codable, Sendable, Comparable, CodingKeyRepre
         year = parts.year ?? 0
         month = parts.month ?? 0
     }
-
-    public static func < (a: YearMonth, b: YearMonth) -> Bool { (a.year, a.month) < (b.year, b.month) }
 
     public var codingKey: any CodingKey { Key(stringValue: "\(year)-\(month)") }
     public init?(codingKey: some CodingKey) {
