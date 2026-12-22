@@ -140,7 +140,7 @@ private struct QueueNotices: View {
                 Banner(
                     title: "\(session.queue.vanished) items left the queue",
                     line: """
-                        What left can’t be found in your library any more. It may be deleted, hidden or out of \
+                        What left could no longer be found in your library. It may be deleted, hidden or out of \
                         this app’s reach.
                         """,
                     symbol: "questionmark.folder", tint: .orange

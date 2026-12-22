@@ -5,28 +5,29 @@ import SwiftUI
 // every screen and a translator meets it once.
 
 nonisolated extension StaleReason {
-    /// Why a queued item needs another look.
+    /// Why a queued item needs another look. The reason stays when its cause is gone again, so each line tells what
+    /// happened and none says what is so now.
     var line: LocalizedStringResource {
         switch self {
         case .edited: "It changed in Photos after you queued it."
-        case .favorited: "You marked it as a favorite after you queued it."
+        case .favorited: "It was marked as a favorite after you queued it."
         case .becameProtected: "It became protected after you queued it."
-        case .changedWhileProtected: "You queued it although it is protected, and it has changed in Photos since."
-        // The lock may be gone again. While it is there it has a line of its own.
+        case .changedWhileProtected: "You queued it although it was protected, and it changed in Photos after that."
         case .becameLocked: "It was locked after you queued it."
-        case .keeperUnavailable: "Its keeper can’t be found any more."
+        case .keeperUnavailable: "Its keeper could not be found at some point after you queued this."
         case .keeperEdited: "Its keeper changed in Photos after you queued this."
-        case .keeperQueued: "Its keeper is marked for deletion too."
-        case .keeperIsItsCopy: "Its keeper is a smaller copy of it."
-        case .regrouped: "Its group has changed, and it has another keeper now or none."
-        case .lastOfGroup: "Every photo of its group is queued, so this one is held back."
-        case .copyUnavailable: "Its smaller copy can’t be found any more."
-        case .copyChanged: "Its smaller copy no longer counts as a replacement."
+        case .keeperQueued: "Its keeper was marked for deletion after you queued this."
+        case .keeperIsItsCopy: "Its keeper turned out to be a smaller copy of it."
+        case .regrouped: "Its group changed after you queued this."
+        case .lastOfGroup: "Every photo of its group was queued, so this one needs another look."
+        case .copyUnavailable: "Its smaller copy could not be found at some point after you queued this."
+        case .copyChanged: "Its smaller copy stopped counting as a replacement after you queued this."
         }
     }
 }
 
 nonisolated extension Lock {
+    /// Why nothing can be done with an item right now. Only for a lock that is looked up at that moment.
     var line: LocalizedStringResource {
         switch self {
         case .rawUntested: "RAW photos can’t be deleted in this version."
@@ -130,19 +131,30 @@ nonisolated extension DecisionSource {
 }
 
 nonisolated extension HoldReason {
+    /// Why an item is held back, at the moment the app finds that out.
     var line: LocalizedStringResource {
         switch self {
         case .stale(let reason): reason.line
         case .locked(let locks): locks.line ?? "It can’t be deleted right now."
-        case .copyBeingChecked: "Its smaller copy was touched and is being read again."
+        case .copyBeingChecked:
+            """
+            Something touched its smaller copy, so that copy is read again before it counts. If it is only in iCloud, \
+            open it in Photos first.
+            """
         }
+    }
+
+    /// The same later on, while the list it was left out of is on screen. A lock can be gone by then.
+    func line(now locks: Set<Lock>) -> LocalizedStringResource {
+        guard case .locked(let earlier) = self else { return line }
+        return earlier.intersection(locks).line ?? "It was locked when you opened this list."
     }
 }
 
 nonisolated extension ReviewRefusal {
     var line: LocalizedStringResource {
         switch self {
-        case .nothingToSend: "None of these can be deleted right now."
+        case .nothingToSend: "Nothing in this batch can be deleted right now."
         case .mixesRAW: "RAW photos are deleted in a batch of their own."
         case .rawGoesLast: "RAW photos go last. Delete or keep the rest of the queue first."
         }
@@ -156,7 +168,8 @@ nonisolated extension SendRefusal {
         case .noOpenReview: "This list is no longer open. Go back to the queue and review it again."
         case .attemptUnresolved: "Photos has not answered the last request yet, so nothing else is sent."
         case .needsSharedLibraryTick: "Tick the statement about your Shared Library first."
-        case .changed: "Something in this list changed, so nothing was sent. The photos are back in the queue."
+        // It can be in the list, or a keeper or copy that the list rests on.
+        case .changed: "Something changed after this list was opened, so nothing was sent. Go back to the queue and review it again."
         case .journalFailed: "The request could not be written down on this device, so nothing was sent. Check that there is some space left."
         case .deletesSwitchedOff: "This version can’t delete from your library yet. Nothing was sent."
         }

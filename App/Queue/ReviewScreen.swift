@@ -64,7 +64,7 @@ struct ReviewScreen: View {
             Outcome(
                 title: "This list is out of date", symbol: "arrow.trianglehead.2.clockwise",
                 lines: ["""
-                    Something in it changed, here or in Photos, so it can’t be confirmed any more. Nothing was \
+                    Something changed, here or in Photos, so this list can’t be confirmed any more. Nothing was \
                     sent. Go back to the queue and review it again.
                     """]
             ) {
@@ -99,8 +99,8 @@ struct ReviewScreen: View {
             Outcome(
                 title: "This could not be checked", symbol: "questionmark.circle",
                 lines: ["""
-                    Access to your library changed before Photos answered. Look in Photos, under Recently \
-                    Deleted and Hidden, to see what became of these items.
+                    Your library, or this app’s access to it, changed before Photos answered. Look in Photos, \
+                    under Recently Deleted and Hidden, to see what became of these items.
                     """]
             ) {
                 LeaveButton(name: "Done", review: review)

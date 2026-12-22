@@ -53,7 +53,7 @@ struct StaleSection: View {
         } header: {
             SectionTitle(title: "Needs another look", items: decisions.map(\.item)).textCase(nil)
         } footer: {
-            Text("These are not sent. Keep each one, or delete it again.")
+            Text("Nothing here is sent. Keep each one, or delete it again.")
         }
     }
 }

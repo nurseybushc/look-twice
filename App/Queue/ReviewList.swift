@@ -258,11 +258,11 @@ private struct HeldBack: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Held back").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-            Text("These are queued too, but not in this list. They wait in the queue.")
+            Text("Everything here is queued too, but not in this list. It waits in the queue.")
             LazyVStack(alignment: .leading, spacing: 12) {
                 ForEach(held.keys.sorted(), id: \.self) { item in
                     if let row = session.index.rows[item], let reason = held[item] {
-                        NamedItem(row: row, line: reason.line)
+                        NamedItem(row: row, line: reason.line(now: session.locks(on: row)))
                     }
                 }
             }

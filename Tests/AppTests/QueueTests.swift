@@ -161,4 +161,22 @@ import Testing
         #expect(!session.isOpeningReview)
         #expect(session.review != nil)
     }
+
+    // MARK: Photos of one group
+
+    /// That a photo is held back as the last of its group is said for as long as it is so, and no longer.
+    @Test func aGroupIsAllQueuedUntilOneOfItsPhotosIsKept() async throws {
+        let session = try await open()
+        let group = try #require(session.queue.groups.first)
+        await session.queueOthers(in: group)
+        #expect(!session.isAllQueued(group))
+        await session.delete(group.keeper, from: .groups)
+        try await until { session.isAllQueued(group) }
+        let last = try #require(session.queue.stale.first { $0.stale == .lastOfGroup })
+        let other = try #require(group.members.first { $0 != last.item })
+        await session.keep(other)
+        try await until { session.queue.decisions[other] == nil }
+        #expect(!session.isAllQueued(group))
+        #expect(session.queue.decisions[last.item]?.stale == .lastOfGroup)
+    }
 }

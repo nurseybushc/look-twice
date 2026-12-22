@@ -58,17 +58,16 @@ struct StaleRow: View {
         if let row = session.index.rows[decision.item], let reason = decision.stale {
             let group = session.queue.groups.first { $0.members.contains(row.id) }
             // Queued again now, the last one of a group would only be held back again.
-            let isLast = reason == .lastOfGroup
-                && group?.members.allSatisfy { session.queue.decisions[$0] != nil } == true
+            let isLast = reason == .lastOfGroup && group.map(session.isAllQueued) == true
             VStack(alignment: .leading, spacing: 10) {
                 QueuedItem(row: row, source: decision.source)
-                if reason == .lastOfGroup, !isLast {
-                    Text("It was held back as the last one of its group. You can decide again now.")
+                if isLast {
+                    Text("Every photo of its group is queued, so this one is held back.")
+                    Text("Delete the others first. Then this one can be queued again.")
                 } else {
                     Text(reason.line)
                 }
-                if let lock = session.locks(on: row).line, lock.key != reason.line.key { Text(lock) }
-                if isLast { Text("Delete the others first. Then this one can be queued again.") }
+                if let lock = session.locks(on: row).line { Text(lock) }
                 FlowLayout(spacing: 8) {
                     if isLast {
                         KeepButton(item: row.id)
@@ -82,6 +81,14 @@ struct StaleRow: View {
         } else {
             UnreadRow(item: decision.item)
         }
+    }
+}
+
+extension Session {
+    /// Whether every photo of a group holds a decision, as far as the group is in view. Its keeper is held back then.
+    func isAllQueued(_ group: PhotoGroup) -> Bool {
+        let inView = present(in: group)
+        return inView.count > 1 && inView.allSatisfy { queue.decisions[$0] != nil }
     }
 }
 
