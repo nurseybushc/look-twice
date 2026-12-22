@@ -14,7 +14,7 @@ struct ListScreen: View {
         content
             .navigationTitle(Text(place.name))
             .navigationBarTitleDisplayMode(.inline)
-            .onChange(of: session.isGathering ? nil : list?.items, initial: true) { _, items in
+            .onChange(of: session.hasWholeLibrary ? list?.items : nil, initial: true) { _, items in
                 if let items { rows.takeIn(items) }
             }
             .onChange(of: measuring.progress == nil) { _, hasEnded in
@@ -26,7 +26,7 @@ struct ListScreen: View {
         let items = items
         if let list, !items.isEmpty {
             table(of: items, in: list)
-        } else if rows.order == nil || session.isGathering {
+        } else if rows.order == nil || !session.hasWholeLibrary {
             GatheringView()
         } else {
             ContentUnavailableView {

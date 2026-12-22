@@ -108,7 +108,7 @@ final class Session {
                     // A library that is read again keeps the rows it has, so it is whole once none is missing.
                     let isWhole = !isReading || index.reading.map { index.rows.count >= $0.total } ?? false
                     overview = await Overview.of(index, queue, status, engine.copies.records, gates: engine.gates)
-                    isGathering = !isWhole
+                    hasWholeLibrary = isWhole
                 }
                 // A large library takes longer, and a scan changes it all the time.
                 try? await Task.sleep(for: max(.milliseconds(200), time * 3))
@@ -131,9 +131,11 @@ final class Session {
         !status.isReady || index.reading != nil
             || (index.rows.isEmpty && (status.app.historyToken == nil || !engine.index.state.value.rows.isEmpty))
     }
-    /// The lists and months are not whole yet: part of the library is still to be read, or what was read is being
-    /// worked out. It changes together with the overview, so that nobody takes a part for the whole.
-    private(set) var isGathering = true
+    /// Nothing can be said about the library yet: it is being read, or what was read is being worked out.
+    var isGathering: Bool { isReading || overview.lists.isEmpty }
+    /// The lists and months hold every item, also while the library is read again. It changes together with the
+    /// overview, so that nobody takes a part for the whole.
+    private(set) var hasWholeLibrary = false
 
     // MARK: Months
 

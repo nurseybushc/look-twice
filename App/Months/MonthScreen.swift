@@ -15,7 +15,7 @@ struct MonthScreen: View {
             let run = session.run(of: found)
             // What the screen holds belongs to one month.
             MonthPage(month: found, run: run).id(ObjectIdentifier(run))
-        } else if session.isGathering {
+        } else if !session.hasWholeLibrary {
             GatheringView()
         } else {
             Missing(title: "Nothing from this month can be found in your library any more.")
@@ -43,7 +43,7 @@ private struct MonthPage: View {
         .navigationTitle(month.name)
         .navigationBarTitleDisplayMode(.inline)
         // The items of half a library would be in the wrong order for good.
-        .onChange(of: session.isGathering ? nil : month, initial: true) { _, whole in
+        .onChange(of: session.hasWholeLibrary ? month : nil, initial: true) { _, whole in
             if let whole { run.takeIn(whole.left, in: session) }
         }
         .onChange(of: upcoming.first, initial: true) { _, item in run.show(item, in: session) }

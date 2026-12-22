@@ -17,7 +17,7 @@ import Testing
         library = try #require(session.pictures.media as? SampleMedia).library
         await session.start()
         await session.engine.finishWork()
-        try await until { !session.isGathering }
+        try await until { session.hasWholeLibrary }
     }
 
     /// Gives up when the time limit cancels the test.
@@ -118,7 +118,7 @@ import Testing
         try await tap(.keep, in: try open(7))
         let renamed = library.replaceIdentifiers()
         let first = try #require(renamed["beach-walk"])
-        try await until { try !session.isGathering && month(7).left.first == first }
+        try await until { try session.hasWholeLibrary && month(7).left.first == first }
         let run = try open(7)
         #expect(!run.canUndo(in: session))
         #expect(run.position(of: first) == 1)
@@ -131,7 +131,7 @@ import Testing
         library.setAccess(.declined)
         try await until { session.overview.months.months.isEmpty }
         library.setAccess(.full)
-        try await until { !session.isGathering && !session.overview.months.months.isEmpty }
+        try await until { session.hasWholeLibrary && !session.overview.months.months.isEmpty }
         let run = try open(7)
         #expect(!run.canUndo(in: session))
         #expect(onScreen(run) == "beach-walk")

@@ -11,7 +11,7 @@ import Testing
         let session = try await OwnLibrary.inMemory(.full).open()
         await session.start()
         await session.engine.finishWork()
-        try await until { !session.isGathering }
+        try await until { session.hasWholeLibrary }
         return session
     }
 
@@ -98,10 +98,10 @@ import Testing
         part.reading = .init(done: 1, total: all.rows.count)
         part.rows = part.rows.filter { $0.key == "traffic" }
         index.send(part)
-        try await until { session.isGathering }
+        try await until { !session.hasWholeLibrary }
 
         index.send(all)
-        try await until { !session.isGathering }
+        try await until { session.hasWholeLibrary }
         #expect(session.overview.lists[.videos]?.items == ["waves", "traffic"])
         #expect(session.overview.months.months.count == 12)
     }
@@ -113,7 +113,7 @@ import Testing
         session.catchUp()
         #expect(session.isReading)
         try await until { !session.overview.lists.isEmpty }
-        #expect(session.isGathering)
+        #expect(!session.hasWholeLibrary)
     }
 
     /// As at every start with limited access. The rows are there, so nothing takes their place.
@@ -125,7 +125,8 @@ import Testing
         again.rows["traffic"]?.size = ItemSize(bytes: 10_000_000, source: .measured)
         session.engine.index.state.send(again)
         try await until { session.overview.lists[.videos]?.items.first == "traffic" }
-        #expect(session.isReading)
-        #expect(!session.isGathering)
+        #expect(session.hasWholeLibrary)
+        // What the screens say about the library as a whole waits for the end of it.
+        #expect(session.isGathering)
     }
 }

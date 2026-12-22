@@ -10,15 +10,15 @@ struct MonthsScreen: View {
     var body: some View {
         content
             .title(of: .months)
-            .onChange(of: session.isGathering, initial: true) { _, isGathering in
-                if !isGathering { wereWhole = true }
+            .onChange(of: session.hasWholeLibrary, initial: true) { _, isWhole in
+                if isWhole { wereWhole = true }
             }
     }
 
     @ViewBuilder private var content: some View {
         let review = session.overview.months
         let isEmpty = review.months.isEmpty && review.undated == 0
-        if session.isGathering, isEmpty || !wereWhole {
+        if !session.hasWholeLibrary, isEmpty || !wereWhole {
             GatheringView()
         } else if !isEmpty {
             List {
