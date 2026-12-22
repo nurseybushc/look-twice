@@ -1,14 +1,34 @@
 import LookTwiceCore
 import SwiftUI
 
-/// Starts a smaller copy of a video or a Live Photo. It is not there while the feature is switched off.
+/// Starts a smaller copy of a video or a Live Photo, or leads to the one there is. It is not there while
+/// the feature is switched off.
 struct MakeCopyButton: View {
     let row: AssetRow
     @Environment(Session.self) private var session
+    @Environment(Navigator.self) private var navigator
+    @State private var isAsking = false
 
     var body: some View {
         if session.engine.gates.copyJobs, row.moves {
-            Button("Make a smaller copy", systemImage: "arrow.down.right.and.arrow.up.left") {}
+            if session.copyRunner.holds(row.id) {
+                Button("See its copy being made", systemImage: symbol) { navigator.go(to: .copies) }
+            } else if let copy = readyCopy {
+                Button("Compare with its smaller copy", systemImage: "rectangle.on.rectangle") {
+                    navigator.open(.copyCompare(copy))
+                }
+                .keyboardShortcut(.compare)
+            } else {
+                Button("Make a smaller copy", systemImage: symbol) { isAsking = true }
+                    .keyboardShortcut(.makeCopy)
+                    .sheet(isPresented: $isAsking) { MakeCopySheet(items: [row.id]) }
+            }
         }
+    }
+
+    private let symbol = "arrow.down.right.and.arrow.up.left"
+
+    private var readyCopy: ItemID? {
+        session.overview.copies.first { $0.isReplacement && $0.originals == [row.id] }?.copy
     }
 }
