@@ -6,6 +6,8 @@ import SwiftUI
 struct DecisionButton: View {
     let row: AssetRow
     let source: DecisionSource
+    /// Which of two pictures on the screen it belongs to.
+    var side: LocalizedStringResource?
     /// Only where one item is on screen. In a list the keys would not say which row they mean.
     var hasKeys = false
 
@@ -19,6 +21,7 @@ struct DecisionButton: View {
                 taps.take { Task { await session.delete(row.id, from: source) } }
             }
             .key(hasKeys ? .delete : nil)
+            .inputLabel("Delete", on: side)
         }
         // An item in an open request may be gone already, so it can't be kept.
         if session.queue.decisions[row.id] != nil, !locks.contains(.unresolvedAttempt) {
@@ -26,11 +29,17 @@ struct DecisionButton: View {
                 taps.take { Task { await session.keep(row.id) } }
             }
             .key(hasKeys ? .keep : nil)
+            .inputLabel("Keep", on: side)
         }
     }
 }
 
 extension View {
+    /// Lets Voice Control tell two buttons with one name apart, where each belongs to one of two pictures.
+    func inputLabel(_ name: LocalizedStringResource, on side: LocalizedStringResource?) -> some View {
+        accessibilityInputLabels((side.map { [Text("\($0): \(name)")] } ?? []) + [Text(name)])
+    }
+
     /// Makes a picture or a row one thing for VoiceOver and Voice Control: what it is, where it stands, and
     /// Delete and Keep as named actions.
     /// - Parameter open: what a tap does. One element for all of it passes no press on to a button inside. Without it

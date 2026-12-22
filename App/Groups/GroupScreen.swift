@@ -41,15 +41,17 @@ private struct GroupView: View {
 
     var body: some View {
         let photos = session.present(in: group)
-        // The photo on screen can go while the group stays.
-        let current = photos.contains(item) ? item : photos.contains(group.keeper) ? group.keeper : photos[0]
-        if let row = session.index.rows[current] {
+        // The photo on screen can go while the group stays, and all of them can go at once.
+        if let current = [item, group.keeper].first(where: photos.contains) ?? photos.first,
+            let row = session.index.rows[current]
+        {
             let viewer = ItemViewer(row: row, original: original, zoom: $zoom)
             let details = VStack(alignment: .leading, spacing: 12) {
                 MemberStrip(group: group, photos: photos, current: Binding { current } set: { item = $0 })
                 MemberDetails(row: row, group: group)
                 FlowLayout(spacing: 8) {
-                    MemberButtons(row: row, group: group, source: .groups)
+                    DecisionButton(row: row, source: .groups, hasKeys: true)
+                    KeeperButton(row: row, group: group, hasKeys: true)
                     if let step = Step.compare(row.id, in: group) {
                         Button("Compare") { navigator.open(step) }.key(.compare)
                     }
@@ -156,20 +158,21 @@ struct MemberDetails: View {
     }
 }
 
-/// What can be decided about one photo of a group.
-struct MemberButtons: View {
+/// Makes one photo of a group its keeper.
+struct KeeperButton: View {
     let row: AssetRow
     let group: PhotoGroup
-    let source: DecisionSource
+    /// Which of two pictures on the screen it belongs to.
+    var side: LocalizedStringResource?
     /// Only for one photo on the screen, so that the keys say which one they mean.
-    var hasKeys = true
+    var hasKeys = false
 
     @Environment(Session.self) private var session
 
     var body: some View {
-        DecisionButton(row: row, source: source, hasKeys: hasKeys)
         Button("Make keeper") { Task { await session.changeKeeper(to: row.id, in: group) } }
             .disabled(row.id == group.keeper)
             .key(hasKeys ? .makeKeeper : nil)
+            .inputLabel("Make keeper", on: side)
     }
 }

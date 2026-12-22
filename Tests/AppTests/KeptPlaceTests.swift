@@ -9,6 +9,19 @@ import Testing
     private let navigator = Navigator()
     private let group = PhotoGroup.ID(rawValue: "group")
 
+    @Test func aComparisonIsKeptUntilItIsClosed() {
+        navigator.go(to: .similar, [.group(group), .compare(group, "a", "b")])
+        navigator.photoInGroup[group] = "c"
+        navigator.photosInCompare[group] = ["a", "c"]
+        navigator.tab = .queue
+        navigator.tab = .similar
+        #expect(navigator.photosInCompare[group] == ["a", "c"])
+        navigator.back()
+        // Opened again, it starts with the photos it is opened for.
+        #expect(navigator.photosInCompare[group] == nil)
+        #expect(navigator.photoInGroup[group] == "c")
+    }
+
     @Test func reviewedGroupsStayOnShowUntilSimilarIsOpenedAnew() {
         navigator.go(to: .similar)
         navigator.showsReviewed = true
@@ -31,5 +44,11 @@ import Testing
         navigator.tab = .queue
         navigator.tab = .similar
         #expect(navigator.visits > first)
+    }
+
+    @Test func aDoubleTapOpensOneScreen() {
+        navigator.go(to: .similar, [.group(group)])
+        for _ in 0..<2 { navigator.open(.compare(group, "a", "b")) }
+        #expect(navigator.path == [.group(group), .compare(group, "a", "b")])
     }
 }

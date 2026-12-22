@@ -47,4 +47,17 @@ import Testing
         #expect(album.navigator.photoInGroup[group] == "c")
         #expect(Set(album.session.queue.decisions.keys) == ["c"])
     }
+
+    @Test func inAComparisonTheyMeanTheSecondPicture() async throws {
+        let album = try await Album(["a", "b", "c", "d"])
+        let group = album.groups[0].id
+        album.navigator.go(to: .similar, [.compare(group, "d", "a")])
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        for _ in 0..<2 { try await screen.press(UIKeyCommand.inputRightArrow) }
+        try await screen.press(Self.delete)
+        try await screen.until { !album.session.queue.decisions.isEmpty }
+        #expect(album.navigator.photosInCompare[group] == ["d", "c"])
+        #expect(Set(album.session.queue.decisions.keys) == ["c"])
+    }
 }

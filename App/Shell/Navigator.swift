@@ -38,10 +38,14 @@ final class Navigator {
     /// How deep the user is in each place.
     private var steps: [Place: [Step]] = [:] {
         didSet {
-            // A group that was opened or closed, in whichever way, starts where its step says.
-            for (place, now) in steps {
-                for case .group(let id, _) in Set(now).symmetricDifference(oldValue[place] ?? []) {
-                    photoInGroup[id] = nil
+            // A group or comparison that was opened or closed, in whichever way, starts where its step says.
+            for place in Set(steps.keys).union(oldValue.keys) {
+                for step in Set(steps[place] ?? []).symmetricDifference(oldValue[place] ?? []) {
+                    switch step {
+                    case .group(let id, _): photoInGroup[id] = nil
+                    case .compare(let id, _, _): photosInCompare[id] = nil
+                    default: break
+                    }
                 }
             }
         }
@@ -51,6 +55,8 @@ final class Navigator {
     /// The photo on screen in an open group. The two layouts have no view in common, so a view alone would forget it
     /// when a window is resized.
     var photoInGroup: [PhotoGroup.ID: ItemID] = [:]
+    /// The two photos on screen in an open comparison.
+    var photosInCompare: [PhotoGroup.ID: [ItemID]] = [:]
     /// Whether Similar shows the groups that were kept whole.
     var showsReviewed = false
     /// The final review covers everything else, and what comes up then belongs to it.
@@ -88,7 +94,12 @@ final class Navigator {
     }
 
     func open(_ step: Step) {
-        if case .place(let place) = step { go(to: place) } else { steps[place, default: []].append(step) }
+        if case .place(let place) = step {
+            go(to: place)
+        } else if path.last != step {
+            // Or the second half of a double tap would open the same screen on top of itself.
+            steps[place, default: []].append(step)
+        }
     }
 
     /// Leaves the screen on top. A place that has no tab was opened from Home.

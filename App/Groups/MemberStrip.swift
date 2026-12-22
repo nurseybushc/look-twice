@@ -33,11 +33,12 @@ struct MemberStrip: View {
 
     private func step(_ name: LocalizedStringResource, _ symbol: String, by distance: Int) -> some View {
         let place = (photos.firstIndex(of: current) ?? 0) + distance
-        return Button { current = photos[place] } label: {
+        let next = photos.indices.contains(place) ? photos[place] : nil
+        return Button { if let next { current = next } } label: {
             Image(systemName: symbol).frame(width: 44, height: 72).contentShape(.rect)
         }
         .accessibilityLabel(Text(name))
-        .disabled(!photos.indices.contains(place))
+        .disabled(next == nil)
     }
 }
 
