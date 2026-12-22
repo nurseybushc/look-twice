@@ -44,7 +44,8 @@ enum SampleLibrary {
         #if DEBUG
         if let opened = ProcessInfo.processInfo.environment["SAMPLE_GATES"] { return Gates(debug: opened) }
         #endif
-        return .allClosed
+        let build = Gates(builtIn: Bundle.main.url(forResource: "Gates", withExtension: "json"))
+        return (try? SampleManifest.load())?.gates(offering: build) ?? .allClosed
     }
 }
 

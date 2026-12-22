@@ -1,4 +1,6 @@
 {
+  "levels": { "strict": 0.4, "standard": 1, "relaxed": 2 },
+  "faceBandWidth": 0.1,
   "items": [
     { "file": "beach-1.heic", "taken": "2026-07-14T19:42:08", "look": 100.0, "aesthetics": 0.62, "albums": ["Summer"] },
     { "file": "beach-2.heic", "taken": "2026-07-14T19:42:10", "look": 100.3, "aesthetics": 0.71, "albums": ["Summer"] },

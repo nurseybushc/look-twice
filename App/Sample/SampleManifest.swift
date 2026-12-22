@@ -40,6 +40,19 @@ nonisolated struct SampleManifest: Decodable, Sendable {
     }
 
     let items: [Item]
+    /// The threshold of each level, by its name. It fits the looks above, which are made up, on a scale of their own.
+    var levels: [String: Double]?
+    /// The same for the faces.
+    var faceBandWidth: Double?
+
+    /// What the tour offers in a build with these gates: the same features, and none that is closed there. A level that
+    /// has no threshold here stays closed too.
+    func gates(offering build: Gates) -> Gates {
+        var gates = build
+        for level in build.levels.keys { gates.levels[level] = levels?[level.rawValue] }
+        if build.faceBandWidth != nil { gates.faceBandWidth = faceBandWidth }
+        return gates
+    }
 
     static func load(from bundle: Bundle = .main) throws -> SampleManifest {
         guard let url = bundle.url(forResource: "sample-library", withExtension: "json") else {
