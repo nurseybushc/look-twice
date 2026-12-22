@@ -50,7 +50,7 @@ final class TaskTests: AppTestCase {
         open()
         go(to: .videos)
         tap("Video", within: 20)
-        find("Length")
+        find("Length, 8 seconds")
         tap("Delete")
         find("Keep")
         back()

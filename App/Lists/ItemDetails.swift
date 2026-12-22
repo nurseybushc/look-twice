@@ -24,15 +24,15 @@ struct ItemStanding: View {
 /// What the index knows about an item, in words.
 struct ItemFacts: View {
     let row: AssetRow
+    let measuring: Measuring
     @Environment(Session.self) private var session
-    @State private var measuring = Measuring()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Fact(name: "Date", value: row.dateText)
             Fact(name: "Size", value: "\(String(localized: row.size.text)) (\(String(localized: row.size.mark)))")
             if row.size.isEstimate { measure }
-            if row.media == .video { Fact(name: "Length", value: row.durationText) }
+            if row.media == .video { Fact(name: "Length", value: row.durationText, spoken: row.spokenDuration) }
             if row.pixelWidth > 0 { Fact(name: "Pixels", value: pixels) }
         }
     }
@@ -58,17 +58,20 @@ struct ItemFacts: View {
 private struct Fact: View {
     let name: LocalizedStringResource
     let value: String
+    /// What VoiceOver says instead of the value, where that would be read as digits.
+    var spoken: String?
 
     var body: some View {
+        let value = Text(value).foregroundStyle(.secondary).accessibilityLabel(spoken ?? value)
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
                 Text(name)
                 Spacer(minLength: 0)
-                Text(value).foregroundStyle(.secondary)
+                value
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
-                Text(value).foregroundStyle(.secondary)
+                value
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

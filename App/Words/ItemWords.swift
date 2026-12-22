@@ -30,7 +30,9 @@ nonisolated extension AssetRow {
         Duration.seconds(duration).formatted(.time(pattern: duration >= 3600 ? .hourMinuteSecond : .minuteSecond))
     }
 
-    var spokenDuration: String { Duration.seconds(duration).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide)) }
+    var spokenDuration: String {
+        Duration.seconds(duration).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
+    }
 }
 
 nonisolated extension ItemSize {

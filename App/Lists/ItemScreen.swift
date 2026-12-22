@@ -41,6 +41,8 @@ private struct ItemPage: View {
     @Environment(\.verticalSizeClass) private var height
     @State private var original = Original()
     @State private var zoom = Zoom()
+    /// Here and not beside its button, because that one is drawn anew when a phone is turned.
+    @State private var measuring = Measuring()
     @State private var space = CGSize.zero
 
     var body: some View {
@@ -83,7 +85,7 @@ private struct ItemPage: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
             ItemStanding(row: row)
-            ItemFacts(row: row)
+            ItemFacts(row: row, measuring: measuring)
             ItemRelations(row: row, source: source)
             MakeCopyButton(row: row).buttonStyle(.roomy)
         }
@@ -93,8 +95,9 @@ private struct ItemPage: View {
 
     @ViewBuilder private var buttons: some View {
         DecisionButton(row: row, source: source, hasKeys: true)
-        // Without any button the bar would be an empty line.
-        if session.queue.decisions[row.id] == nil, !session.locks(on: row).isEmpty {
+        let locks = session.locks(on: row)
+        // Without any button the bar would be an empty line. An item in an open request can't be kept either.
+        if locks.contains(.unresolvedAttempt) || (session.queue.decisions[row.id] == nil && !locks.isEmpty) {
             Label("Locked", systemImage: "lock.fill").foregroundStyle(.secondary).frame(minHeight: 44)
         }
     }
