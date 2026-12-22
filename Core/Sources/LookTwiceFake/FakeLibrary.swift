@@ -8,7 +8,7 @@ import Synchronization
 /// It answers the way Photos does where that matters to the contracts: a hidden item cannot be told from
 /// a deleted one, a change to one item can be reported late, and a request can end without an answer.
 public final class FakeLibrary: PhotoLibrary, Sendable {
-    public struct Entry: Sendable {
+    public struct Entry: Hashable, Sendable {
         public var item: LibraryItem
         /// The bytes of its original file.
         public var content: Data
@@ -33,6 +33,8 @@ public final class FakeLibrary: PhotoLibrary, Sendable {
         var holdsNotices = false
         var reader: AsyncStream<LibraryNotice>.Continuation?
         var requests: [[ItemID]] = []
+        /// The items of each request without an answer, by its number.
+        var asked: [Int: Set<ItemID>] = [:]
         var prompt: @Sendable ([ItemID]) async -> PromptChoice = { _ in .delete }
         var saving = SaveBehavior()
     }
@@ -152,14 +154,17 @@ public final class FakeLibrary: PhotoLibrary, Sendable {
     public func replaceIdentifiers() -> [ItemID: ItemID] {
         var renamed: [ItemID: ItemID] = [:]
         change([], notice: .withoutDetails) { state in
-            for (id, entry) in state.entries {
-                var entry = entry
+            // An item added since the last time can have the name that another one had before it.
+            let entries = state.entries
+            state.entries = [:]
+            for (id, var entry) in entries {
                 let new = ItemID(id.rawValue + "'")
                 entry.item = entry.item.withID(new)
-                state.entries[id] = nil
                 state.entries[new] = entry
                 renamed[id] = new
             }
+            // A request holds on to its items, whatever they are called.
+            state.asked = state.asked.mapValues { Set($0.compactMap { renamed[$0] }) }
             state.historyStart = state.tick
         }
         return renamed
@@ -254,18 +259,21 @@ extension FakeLibrary: PhotoDeleter {
     public var requests: [[ItemID]] { state.withLock { $0.requests } }
 
     public func delete(_ items: [ItemID]) async -> DeleteAnswer {
-        let prompt = state.withLock { state in
+        let (number, prompt) = state.withLock { state in
             state.requests.append(items)
-            return state.prompt
+            state.asked[state.requests.count] = Set(items)
+            return (state.requests.count, state.prompt)
         }
-        switch await prompt(items) {
+        let choice = await prompt(items)
+        let asked = state.withLock { $0.asked.removeValue(forKey: number) ?? [] }
+        switch choice {
         case .delete:
-            remove(Set(items))
+            remove(asked)
             return .success
         case .dontAllow: return .refused
         case .fail(let message): return .failed(message)
         case .noAnswer(let removing):
-            if removing { remove(Set(items)) }
+            if removing { remove(asked) }
             return await forever()
         }
     }

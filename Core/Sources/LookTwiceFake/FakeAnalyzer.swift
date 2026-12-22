@@ -28,6 +28,13 @@ public final class FakeAnalyzer: ImageAnalyzer, Sendable {
     /// Where a photo sits on the line. Photos without a place are far from everything.
     public func set(look: Double, for item: ItemID) { state.withLock { $0.looks[item] = look } }
     public func set(_ scores: ImageScores, for item: ItemID) { state.withLock { $0.scores[item] = scores } }
+    /// Makes an item look and score like another one, as a copy does, or the same item under a new identifier.
+    public func set(_ item: ItemID, like other: ItemID) {
+        state.withLock {
+            $0.looks[item] = $0.looks[other]
+            $0.scores[item] = $0.scores[other]
+        }
+    }
     /// Makes both requests fail for a photo, or work again.
     public func set(skip: AnalysisSkip?, for item: ItemID) { state.withLock { $0.skips[item] = skip } }
 

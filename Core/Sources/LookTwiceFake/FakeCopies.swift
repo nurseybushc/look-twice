@@ -162,6 +162,8 @@ public final class FakeExporter: CopyExporter, Sendable {
     public func onWrite(_ change: (inout Behavior) -> Void) { behavior.withLock { change(&$0) } }
     /// Says what an original holds, where the defaults will not do.
     public func set(_ facts: MediaFacts, for item: ItemID) { self.facts.withLock { $0[item] = facts } }
+    /// Says that an item holds what another one does, as the same item does under a new identifier.
+    public func set(_ item: ItemID, like other: ItemID) { facts.withLock { $0[item] = $0[other] } }
 
     public func facts(of id: ItemID) async -> MediaFacts? {
         guard let item = library.items([id])[id], library[id]?.isOnDevice == true else { return nil }
