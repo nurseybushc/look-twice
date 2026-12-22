@@ -1,8 +1,276 @@
 import LookTwiceCore
 import SwiftUI
 
+/// An original beside its copy, before the user decides about the original. It is there only while the copy
+/// is a tested replacement.
 struct CopyCompareScreen: View {
     let copy: ItemID
 
-    var body: some View { Text(verbatim: "CopyCompareScreen") }
+    @Environment(Session.self) private var session
+    @Environment(Navigator.self) private var navigator
+
+    var body: some View {
+        Group {
+            let entry = session.overview.copies.first { $0.copy == copy }
+            if session.status.access != .full {
+                NeedsFullAccess()
+            } else if let entry, entry.isReplacement, let row = session.index.rows[copy],
+                let original = session.index.rows[entry.originals[0]]
+            {
+                CopyComparison(original: original, copy: row, copySize: entry.copySize ?? row.size)
+            } else {
+                gone(entry)
+            }
+        }
+        .navigationTitle("Original and copy")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func gone(_ entry: CopyListEntry?) -> some View {
+        Explanation(
+            title: "Nothing to compare now", symbol: "rectangle.on.rectangle.slash",
+            lines: entry.map { [$0.line, "The original can’t be queued as replaced by this copy."] }
+                ?? ["This copy can’t be found in your library any more."]
+        )
+        .actionBar { Button("See all copies") { navigator.go(to: .copies) } }
+    }
+}
+
+private struct CopyComparison: View {
+    let original: AssetRow
+    let copy: AssetRow
+    let copySize: ItemSize
+
+    @Environment(Session.self) private var session
+    @Environment(Navigator.self) private var navigator
+    @Environment(\.dynamicTypeSize) private var textSize
+    @State private var zoom = Zoom()
+    @State private var originalFile = Original()
+    @State private var copyFile = Original()
+    @State private var space = CGSize.zero
+    @State private var position = ScrollPosition(edge: .top)
+    /// About as high as the three lines under a picture.
+    @ScaledMetric private var words = 66.0
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                CopyDecisionNote(original: original, copy: copy)
+                if let saving {
+                    Text("The copy is \(ItemSize.format(saving)) smaller than its original.")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                pair
+                VStack(alignment: .leading, spacing: 12) {
+                    if original.size.isEstimate { UnknownSaving(original: original) }
+                    if original.media == .photo {
+                        Text("The copy is a still photo. It has neither the motion nor the sound of the original.")
+                        Button("Full quality", systemImage: "photo.badge.arrow.down") {
+                            originalFile.showFullQuality(of: original, in: session)
+                            copyFile.showFullQuality(of: copy, in: session)
+                        }
+                        .keyboardShortcut(.fullQuality)
+                        .buttonStyle(.roomy)
+                    }
+                    OriginalNote(original: originalFile)
+                    if case .failed = copyFile.state {
+                        Label(
+                            "The copy could not be loaded. It may be in iCloud and out of reach right now.",
+                            systemImage: "exclamationmark.icloud"
+                        )
+                        .font(.footnote)
+                    }
+                }
+                .frame(maxWidth: 560, alignment: .leading)
+            }
+            .padding()
+        }
+        .scrollPosition($position)
+        .onGeometryChange(for: CGSize.self) {
+            $0.size
+        } action: {
+            space = $0
+        }
+        .toolbar { ToolbarItem { ZoomButtons(zoom: $zoom) } }
+        .actionBar { actions }
+        .onDisappear {
+            originalFile.close()
+            copyFile.close()
+        }
+        // What has just been queued is said at the top.
+        .onChange(of: isAnyQueued) { if isAnyQueued { position.scrollTo(edge: .top) } }
+    }
+
+    /// Only from two sizes that are known. An estimate can be far off.
+    private var saving: Int64? {
+        let saved = original.size.bytes - copySize.bytes
+        return original.size.isEstimate || copySize.isEstimate || saved <= 0 ? nil : saved
+    }
+
+    // MARK: The two pictures
+
+    private var pair: some View {
+        let layout =
+            isSideBySide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 20))
+        return layout {
+            side("Original", original, original.size, originalFile, .play)
+            side("Copy", copy, copySize, copyFile, .playOther)
+        }
+    }
+
+    private func side(
+        _ name: LocalizedStringResource, _ row: AssetRow, _ size: ItemSize, _ file: Original, _ key: KeyboardShortcut
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ItemViewer(row: row, original: file, zoom: $zoom)
+                .frame(height: pictureHeight)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    facts(name, row, size)
+                    Spacer(minLength: 0)
+                    playButton(name, row, file, key)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    facts(name, row, size)
+                    playButton(name, row, file, key)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        // One half is read to its end before the other begins.
+        .accessibilityElement(children: .contain)
+    }
+
+    private func facts(_ name: LocalizedStringResource, _ row: AssetRow, _ size: ItemSize) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name).font(.headline)
+            SizeText(size: size)
+            Text(row.pixelText).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(String(localized: name)): \(row.spokenName)"))
+        .accessibilityValue(value(row, size))
+    }
+
+    @ViewBuilder private func playButton(
+        _ name: LocalizedStringResource, _ row: AssetRow, _ file: Original, _ key: KeyboardShortcut
+    ) -> some View {
+        if row.moves {
+            Button("Play", systemImage: "play.fill") { file.play(row, in: session) }
+                .keyboardShortcut(key)
+                .buttonStyle(.roomy)
+                .accessibilityLabel(Text("Play, \(String(localized: name))"))
+        }
+    }
+
+    private func value(_ row: AssetRow, _ size: ItemSize) -> String {
+        [String(localized: size.text), String(localized: size.mark), row.pixelText].formatted(
+            .list(type: .and, width: .narrow))
+    }
+
+    /// Whichever makes the pictures larger. Large text needs the whole width for itself.
+    private var isSideBySide: Bool {
+        if textSize.isAccessibilitySize, space.width < 700 { return false }
+        return pictureHeight(sideBySide: true) > pictureHeight(sideBySide: false)
+    }
+
+    /// Never so low that there is nothing left to see. The screen scrolls then.
+    private var pictureHeight: Double { max(140, pictureHeight(sideBySide: isSideBySide)) }
+
+    /// As high as the width allows, while both pictures and the words under them fit on the screen at once.
+    private func pictureHeight(sideBySide: Bool) -> Double {
+        let width = sideBySide ? (space.width - 44) / 2 : space.width - 32
+        let height = sideBySide ? space.height - words - 80 : (space.height - 2 * words) / 2 - 50
+        return min(width / original.ratio, height)
+    }
+
+    // MARK: Deciding
+
+    private var isAnyQueued: Bool { session.isQueued(original.id) || session.isQueued(copy.id) }
+
+    @ViewBuilder private var actions: some View {
+        let isLocked = !session.locks(on: original).isEmpty
+        // While Photos has not answered a request about one of them, there is nothing to take back.
+        if !isLocked || !isAnyQueued {
+            Button("Keep both") { Task { await keepBoth() } }
+                .keyboardShortcut(.keepBoth)
+        }
+        if session.isQueued(original.id) || (isLocked && isAnyQueued) {
+            Button("See the queue") { navigator.go(to: .queue) }
+        } else if !isLocked {
+            Button("Queue the original", role: .destructive) { Task { await session.queueOriginal(of: copy.id) } }
+                .keyboardShortcut(.queueOriginal)
+        }
+    }
+
+    /// Takes back what is queued, or leaves when there is nothing to take back.
+    private func keepBoth() async {
+        let queued = [original.id, copy.id].filter { session.queue.decisions[$0] != nil }
+        if queued.isEmpty { return navigator.back() }
+        for item in queued { await session.keep(item) }
+    }
+}
+
+/// Where the two stand with the delete queue, and what that means for the other half.
+private struct CopyDecisionNote: View {
+    let original: AssetRow
+    let copy: AssetRow
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        if let lock = session.locks(on: original).line {
+            Banner(title: "The original is locked", line: lock, symbol: "lock.fill")
+        } else if let decision = session.queue.decisions[original.id] {
+            if let reason = decision.stale {
+                // The lock is gone by now: making the copy was most likely what locked it.
+                let line = reason == .becameLocked ? "It was locked for a while after you queued it." : reason.line
+                Banner(
+                    title: "The original needs another look", line: line, symbol: Mark.needsLook.symbol, tint: .orange)
+            } else if decision.replacedBy?.item == copy.id {
+                Banner(
+                    title: "The original is in the delete queue",
+                    line:
+                        "It is deleted only while this copy stays. So the copy can’t be deleted for as long as the original is in the queue.",
+                    symbol: Mark.queued.symbol, tint: .red)
+            } else {
+                Banner(
+                    title: "The original is in the delete queue",
+                    line:
+                        "It was queued by itself, not as replaced by this copy. To tie it to the copy, choose Keep both and then Queue the original.",
+                    symbol: Mark.queued.symbol, tint: .red)
+            }
+        } else if session.queue.decisions[copy.id] != nil {
+            Banner(
+                title: "The copy is in the delete queue",
+                line:
+                    "A copy and its original are never deleted together. Queueing the original takes the copy out of the queue.",
+                symbol: Mark.queued.symbol, tint: .red)
+        }
+    }
+}
+
+/// Reads the original on the user's request, so that the two sizes can be compared.
+private struct UnknownSaving: View {
+    let original: AssetRow
+    @Environment(Session.self) private var session
+    @State private var failed = false
+
+    var body: some View {
+        Text("The size of the original is an estimate, so what the copy saves is not known yet.")
+        Button("Measure", systemImage: "ruler") {
+            Task {
+                do { try await session.engine.measure(original.id) } catch { failed = true }
+            }
+        }
+        .keyboardShortcut(.measure)
+        .buttonStyle(.roomy)
+        if failed { Text("The original is not on this device, so it can’t be measured.").font(.footnote) }
+    }
+}
+
+nonisolated extension AssetRow {
+    fileprivate var pixelText: String {
+        "\(pixelWidth.formatted(.number.grouping(.never))) × \(pixelHeight.formatted(.number.grouping(.never)))"
+    }
 }
