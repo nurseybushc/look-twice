@@ -8,8 +8,10 @@ import SwiftUI
 @Observable
 final class Session {
     let engine: ReviewEngine
-    let isSample: Bool
     let pictures: Pictures
+    /// Only the sample library has one. For the user's own, iOS asks.
+    let samplePrompt: SamplePrompt?
+    var isSample: Bool { samplePrompt != nil }
 
     private(set) var index = IndexState()
     private(set) var queue = QueueState()
@@ -23,9 +25,9 @@ final class Session {
 
     private var reading: [Task<Void, Never>] = []
 
-    init(engine: ReviewEngine, media: any ItemMedia, isSample: Bool) {
+    init(engine: ReviewEngine, media: any ItemMedia, samplePrompt: SamplePrompt? = nil) {
         self.engine = engine
-        self.isSample = isSample
+        self.samplePrompt = samplePrompt
         pictures = Pictures(media)
     }
 
@@ -43,6 +45,7 @@ final class Session {
 
     func stop() async {
         for task in reading { task.cancel() }
+        samplePrompt?.answer(.dontAllow)
         await engine.stop()
     }
 

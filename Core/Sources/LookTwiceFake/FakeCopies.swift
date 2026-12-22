@@ -144,6 +144,10 @@ public final class FakeExporter: CopyExporter, Sendable {
         public var alter: (@Sendable (inout MediaFacts) -> Void)?
         /// Runs once the file is written, before the export returns.
         public var afterwards: (@Sendable () -> Void)?
+        /// What the written file holds, where a cut of the original's bytes will not do.
+        public var content: (@Sendable (CopyKind, LibraryItem) -> Data?)?
+        /// How long writing takes.
+        public var pace = Duration.zero
 
         public init() {}
     }
@@ -187,14 +191,21 @@ public final class FakeExporter: CopyExporter, Sendable {
         }
         if let error = behavior.error { throw ItemFileError.failed(error) }
         try Task.checkCancellation()
-        progress(0.5)
+        if behavior.pace > .zero {
+            for step in 1..<20 {
+                try await Task.sleep(for: behavior.pace / 20)
+                progress(Double(step) / 20)
+            }
+        } else {
+            progress(0.5)
+        }
+        var content = entry.content
         if kind.isVideo {
             if kind == .video1080 { (facts.pixelWidth, facts.pixelHeight) = item.fitted1080 }
             facts.isHEVC = true
-            try entry.content.prefix(Int(Double(entry.content.count) * behavior.share)).write(to: file)
-        } else {
-            try entry.content.write(to: file)
+            content = content.prefix(Int(Double(content.count) * behavior.share))
         }
+        try (behavior.content?(kind, item) ?? content).write(to: file)
         behavior.alter?(&facts)
         written.withLock { [facts] in $0[file] = facts }
         progress(1)
