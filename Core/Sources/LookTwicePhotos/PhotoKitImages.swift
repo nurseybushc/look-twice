@@ -1,6 +1,5 @@
 #if os(iOS)
 import AVFoundation
-import ImageIO
 import LookTwiceCore
 import Photos
 import UIKit
@@ -32,16 +31,7 @@ public struct PhotoKitImages: ItemImages {
                 answer(data.map(Result.success) ?? .failure(ItemFileError(info)))
             }
         }
-        // A thumbnail with no size limit is the whole picture, turned the right way up and decoded here.
-        let whole = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceShouldCacheImmediately: true,
-        ]
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-            let picture = CGImageSourceCreateThumbnailAtIndex(
-                source, CGImageSourceGetPrimaryImageIndex(source), whole as CFDictionary)
-        else { throw ItemFileError.failed("This picture cannot be read.") }
-        return picture
+        return try await PictureDecoder.shared.picture(in: data)
     }
 
     /// The Live Photo with its motion and sound, at full quality.

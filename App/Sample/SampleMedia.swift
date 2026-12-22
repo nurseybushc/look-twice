@@ -1,5 +1,4 @@
 import AVFoundation
-import ImageIO
 import LookTwiceCore
 import LookTwiceFake
 import Photos
@@ -29,12 +28,12 @@ nonisolated struct SampleMedia: ItemMedia {
             frames.maximumSize = CGSize(width: longEdge, height: longEdge)
             return try? await frames.image(at: .zero).image
         }
-        return picture(entry.content, longEdge: longEdge)
+        return try? await PictureDecoder.shared.picture(in: entry.content, longEdge: longEdge)
     }
 
     @concurrent func fullImage(of item: ItemID) async throws -> CGImage {
-        if let entry = library[item], entry.item.media == .photo, let image = picture(entry.content, longEdge: 8192) {
-            return image
+        if let entry = library[item], entry.item.media == .photo {
+            return try await PictureDecoder.shared.picture(in: entry.content)
         }
         guard let frame = await thumbnail(of: item, longEdge: 8192) else { throw ItemFileError.unavailable }
         return frame
@@ -65,14 +64,5 @@ nonisolated struct SampleMedia: ItemMedia {
         guard let name = item.fileName else { return nil }
         guard let copy = CopyName(name) else { return films[name]?.url }
         return films[copy.original]?.smaller ?? films[copy.original]?.url
-    }
-
-    private func picture(_ data: Data, longEdge: Int) -> CGImage? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: longEdge,
-        ]
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 }

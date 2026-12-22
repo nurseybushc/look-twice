@@ -20,7 +20,7 @@ let package = Package(
         ),
     ],
     targets: [
-        // Both contracts and everything they need. Foundation and CryptoKit only.
+        // Both contracts and everything they need. Nothing here imports Photos, Vision or AVFoundation.
         .target(name: "LookTwiceCore"),
         // The fake Photos library behind the sample tour and every test.
         .target(name: "LookTwiceFake", dependencies: ["LookTwiceCore"]),
