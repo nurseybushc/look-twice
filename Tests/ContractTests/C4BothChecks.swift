@@ -159,6 +159,20 @@ import Testing
         try await expectNoReplacement(queue)
     }
 
+    /// Nobody can say what its file holds, but the rest of what it lost shows. Without its own name or its date nothing
+    /// but the record ties the copy to its original, so the record has to stay.
+    @Test(arguments: [LibraryLoss.noDate, .otherDate, .otherPlace, .favorite, .oneAlbum, .name, .otherName])
+    func aCopyThatLostSomethingReplacesNothingWhenItsFileCannotBeRead(loss: LibraryLoss) async throws {
+        let (queue, maker) = try await launch(.video("original"))
+        bench.library.onSave(
+            SaveBehavior(alter: {
+                loss.apply(&$0)
+                $0.isOnDevice = false
+            }))
+        #expect(try await maker.make(.video1080, of: "original").check == .failed([loss.fault]))
+        try await expectNoReplacement(queue)
+    }
+
     /// A favorite mark or an album gives the new item another date while its file is read. That is no change of the
     /// file, so it is read again, and nothing rests on the copy before a read has found it at rest.
     @Test(arguments: [1, 2, 50])

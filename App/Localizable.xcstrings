@@ -2327,6 +2327,9 @@
     "The copy would save too little." : {
 
     },
+    "The copy’s file could not be read, so it has not been checked." : {
+
+    },
     "The file could not be written." : {
 
     },

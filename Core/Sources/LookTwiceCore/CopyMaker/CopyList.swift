@@ -17,8 +17,7 @@ public struct CopyListEntry: Identifiable, Hashable, Sendable {
     public let originals: [ItemID]
     public let copy: ItemID?
     public let record: CopyRecord?
-    /// Why a pair that is known from the copy's file name alone cannot be checked again. nil when it can, and for every
-    /// other entry.
+    /// Why a pair without a check result cannot be checked again. nil when it can, and for every other entry.
     public let checkRefusal: CheckAgainRefusal?
 
     public var offersCheckAgain: Bool { status == .pair(.notChecked) && checkRefusal == nil }
@@ -38,6 +37,7 @@ extension CopyListEntry {
             // The copy of a job that is still running can be in view already.
             if let copy { listed.insert(copy.id) }
             let status: Status
+            var refusal: CheckAgainRefusal?
             if let end = record.end {
                 // The copy was out of view when the job was settled, and is back. So it was saved after all.
                 if let copy = record.copy, rows[copy] != nil { continue }
@@ -46,13 +46,16 @@ extension CopyListEntry {
                 status = .running
             } else if let copy {
                 status = .pair(record.standing(original: original.state, copy: copy.state))
+                if record.check == .unread, let name = record.file?.name {
+                    refusal = CheckAgainRefusal(name, originals: [original.state])
+                }
             } else {
                 continue
             }
             entries.append(
                 (record.startedAt, CopyListEntry(
                     id: record.id.uuidString, status: status, originals: [record.original], copy: record.pairedCopy,
-                    record: record, checkRefusal: nil)))
+                    record: record, checkRefusal: refusal)))
         }
         for copy in rows.values where !listed.contains(copy.id) {
             guard let name = copy.markedName else { continue }

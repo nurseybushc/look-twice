@@ -279,18 +279,15 @@ public actor CopyMaker {
         // A result holds only while both halves are in view, so without one there is nothing to record.
         guard let copy = items[copyID] else { return end(record, .interrupted) }
         guard let original = items[record.original] else { return journal.drop([id]) }
-        // A file that cannot be read now may be the right one. Without a record the pair counts as not checked, and the
-        // user can check it again.
-        guard content != nil || copy.isEdited else { return journal.drop([id]) }
 
         var faults = FidelityCheck.saved(copy, named: file.name, of: original, placements: placements)
-        if content?.digest != FileDigest(length: file.length, digest: file.digest) || copy.isEdited {
-            faults.append(.content)
-        }
+        let isAnother = content != nil && content?.digest != FileDigest(length: file.length, digest: file.digest)
+        if isAnother || copy.isEdited { faults.append(.content) }
         if (journal[id] ?? record).showsEarlierVersion(of: original) { faults.append(.originalChanged) }
         journal.note(id) {
             guard $0.isRunning else { return }
-            $0.check = faults.isEmpty ? .passed : .failed(faults)
+            // A file that cannot be read now may be the right one.
+            $0.check = !faults.isEmpty ? .failed(faults) : content == nil ? .unread : .passed
             $0.copyState = content?.state ?? ItemState(copy)
         }
         await breakOnPurpose(id, copyID)
@@ -401,25 +398,27 @@ public actor CopyMaker {
 
     // MARK: Check again
 
-    /// Runs every check on a pair that was rebuilt from a file name. Passing counts as passing both.
-    /// Nothing is downloaded for it.
+    /// Runs every check on a pair without a result: one that was rebuilt from a file name, or one whose copy could not
+    /// be read. Passing counts as passing both. Nothing is downloaded for it.
     @discardableResult
     public func checkAgain(_ copyID: ItemID) async throws(CheckAgainRefusal) -> CopyRecord {
         guard gates.copyJobs else { throw .switchedOff }
         guard library.access() == .full else { throw .needsFullAccess }
-        guard journal.record(ofCopy: copyID) == nil else { throw .alreadyChecked }
+        let unread = try unreadRecord(ofCopy: copyID)
         guard let seen = library.items([copyID])[copyID], let name = seen.fileName else { throw .unavailable }
         // An original without a capture date cannot be looked up by it, but the index knows the pair.
         let known = library.items(queue.updates.value.pairs.originals(of: copyID))
         let sameDate = library.items(capturedNear: Set([seen.capturedAt].compactMap { $0 }))
-        let originals = library.items(CopyPairs(namedIn: sameDate + known.values + [seen]).originals(of: copyID))
+        let named = CopyPairs(namedIn: sameDate + known.values + [seen]).originals(of: copyID)
+        let originals = library.items(unread.map { [$0.original] } ?? named)
         guard let (originalID, before) = originals.first else { throw .noOriginal }
         if let refusal = CheckAgainRefusal(name, originals: originals.values.map(ItemState.init)) { throw refusal }
 
         let isOwnSize = (seen.pixelWidth, seen.pixelHeight) == (before.pixelWidth, before.pixelHeight)
         let kind: CopyKind = seen.media == .photo ? .still : isOwnSize ? .videoOwnSize : .video1080
         var record = CopyRecord(
-            id: UUID(), original: originalID, kind: kind, startedAt: now(), originalState: ItemState(before))
+            id: unread?.id ?? UUID(), original: originalID, kind: kind, startedAt: now(),
+            originalState: ItemState(before))
         record.copy = copyID
         // An edited copy is held as more than one file, so there is none to compare.
         if seen.isEdited { return try await finish(record, with: [.content], ItemState(seen)) }
@@ -441,6 +440,10 @@ public actor CopyMaker {
             throw error == .notOnDevice ? .notOnDevice : .unreadable
         }
         guard let digest = content.digest else { return try await finish(record, with: [.content], content.state) }
+        // The journal knows which file was saved. A name does not.
+        if let file = unread?.file, digest != FileDigest(length: file.length, digest: file.digest) {
+            faults.append(.content)
+        }
         if kind.isVideo {
             guard let whole else { throw .unreadable }
             if !FidelityCheck.isSmallEnough(digest.length, original: whole) { faults.append(.notSmaller) }
@@ -470,9 +473,16 @@ public actor CopyMaker {
         record.copyState = copyState
         record.check = faults.isEmpty ? .passed : .failed(faults)
         // The check took time, and the same pair may have been checked twice at once.
-        guard let copy = record.copy, journal.record(ofCopy: copy) == nil else { throw .alreadyChecked }
+        if let copy = record.copy { _ = try unreadRecord(ofCopy: copy) }
         do { try journal.begin(record) } catch { throw .journalFailed }
         await queue.copyChanged(record)
+        return record
+    }
+
+    /// The record that a check of this copy takes the place of. nil when the pair is known from the name alone.
+    private func unreadRecord(ofCopy copy: ItemID) throws(CheckAgainRefusal) -> CopyRecord? {
+        let record = journal.record(ofCopy: copy)
+        guard record == nil || record?.check == .unread else { throw .alreadyChecked }
         return record
     }
 

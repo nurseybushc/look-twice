@@ -6,7 +6,8 @@ import Testing
 
 /// A copy job, with something going wrong just before each single call it makes to Photos, to a file or to the
 /// disk. Whatever it was and wherever it struck, the copy contract holds: nothing in the library is touched,
-/// every saved copy is on record, and no copy is offered as a replacement that is not one.
+/// every saved copy is on record, no copy is offered as a replacement that is not one, and no batch takes a copy
+/// together with its original.
 @Suite struct CopyInterruptions {
     enum Interruption: CaseIterable {
         /// The app is killed. After the last step the job would have ended well.
@@ -18,6 +19,8 @@ import Testing
         case edited, hidden, removed, favorited, dated
         /// The copy does, once it is there.
         case copyTouched, copyEdited, copySwapped
+        /// Its file is only in iCloud, so nobody can read it, and its date is another one than its original's.
+        case copyDatedInICloud
         /// Access is cut. The app hears of it once the job is over, or at once.
         case limitedLate, declinedLate, limited, declined
 
@@ -37,6 +40,9 @@ import Testing
             case .copyTouched: library.touch("copy-1")
             case .copyEdited: library.edit("copy-1")
             case .copySwapped: library.replaceContent(Data("another".utf8), of: "copy-1")
+            case .copyDatedInICloud:
+                library.setOnDevice(false, "copy-1")
+                Change.dated.happen(to: "copy-1", in: library)
             case .limitedLate, .limited: library.setAccess(.limited)
             case .declinedLate, .declined: library.setAccess(.declined)
             }
@@ -106,6 +112,11 @@ import Testing
             #expect(list.contains { $0.copy == copy }, place)
         }
         for entry in list where entry.isReplacement { try checkReplacement(entry, bench, place) }
+        // The user queues everything there is.
+        for id in library.identifiers() { try await last.queue.delete(id, from: .videos, overriding: .all) }
+        await last.queue.sendEverything()
+        let batch = try #require(library.requests.first, place)
+        #expect(Set(["original"] + outside.saved).intersection(batch).count < 2, place)
         return true
     }
 

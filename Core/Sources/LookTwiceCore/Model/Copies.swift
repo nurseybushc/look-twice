@@ -31,6 +31,9 @@ public struct CopyRecord: Identifiable, Hashable, Codable, Sendable {
     public enum Check: Hashable, Codable, Sendable {
         case passed
         case failed([CopyFault])
+        /// Nothing was found wrong, but its file could not be read. The record still ties the two together, and the
+        /// user can check the copy again.
+        case unread
     }
 
     /// Why a job ended with nothing saved.
@@ -85,6 +88,7 @@ public struct CopyRecord: Identifiable, Hashable, Codable, Sendable {
     public func standing(original: ItemState, copy: ItemState) -> CopyStanding {
         switch check {
         case nil: return .unfinished
+        case .unread: return .notChecked
         case .failed: return .failed
         case .passed: break
         }
@@ -111,7 +115,7 @@ public enum CopyStanding: String, Codable, Sendable {
     case replacement
     /// Its modification date moved, so its file has to be read again before anything can rest on it.
     case awaitingDigest
-    /// The pair was rebuilt from the file name, so it has no check result.
+    /// It has no check result: the pair was rebuilt from the file name, or the copy's file could not be read.
     case notChecked
     case failed
     /// It was edited, or its file no longer has the checked digest.
