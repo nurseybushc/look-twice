@@ -54,6 +54,25 @@ import Testing
         #expect(session.index.rows.isEmpty)
     }
 
+    /// Access can be taken away and come back while the app runs. The word that everything was read can then come in a
+    /// moment before the items do.
+    @Test func aLibraryThatComesBackIsNeverSaidToBeEmpty() async throws {
+        let photos = try await OwnPhotos()
+        let session = try await photos.session()
+        await session.start()
+        try await until { !session.isGathering && !session.isStarting }
+        photos.library.setAccess(.declined)
+        try await until { session.status.access == .declined && session.index.rows.isEmpty }
+
+        photos.library.setAccess(.full)
+        var wasSaidToBeEmpty = false
+        try await until {
+            if session.index.rows.isEmpty, !session.isGathering { wasSaidToBeEmpty = true }
+            return !session.index.rows.isEmpty
+        }
+        #expect(!wasSaidToBeEmpty)
+    }
+
     // MARK: Later launches
 
     /// Only what has changed since is read, so nobody is told to wait, and no number starts at zero.
