@@ -57,16 +57,18 @@ struct Recheck {
         return nil
     }
 
-    /// Rule 4 and rule 7, second halves: no group is emptied, and no copy goes with its original.
+    /// Rule 4 and rule 7, second halves: a group whose photos are all queued keeps its keeper, and no copy goes with its
+    /// original.
     private var batchFault: RecheckFault? {
         let batch = Set(list.items)
         if rules.hold(.copyIntactAndPairsApart) {
             for item in list.items where !pairs.partners(of: item).isDisjoint(with: batch) { return .pairInBatch(item) }
         }
         if rules.hold(.keeperStays) {
+            // The one photo that was not queued can have gone just now, before any notice.
             for group in groups {
-                let inView = group.members.filter { items[$0] != nil }
-                if inView.count > 1, batch.isSuperset(of: inView) { return .groupEmptied(group.keeper) }
+                let keeper = group.heldBack(by: decisions) { items[$0] != nil }
+                if let keeper, batch.contains(keeper) { return .groupEmptied(group.keeper) }
             }
         }
         let raw = list.items.filter { items[$0]?.isRAW == true }

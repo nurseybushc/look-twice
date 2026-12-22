@@ -156,9 +156,7 @@ public actor DeleteQueue {
     /// When every photo of a group holds a decision, sendable or stale, its keeper is held back. (Rule 4)
     private func holdBackKeepers() {
         for group in groups(touching: decisions.keys) {
-            let inView = group.ranking.filter { !gone.contains($0) }
-            guard inView.count > 1, inView.allSatisfy({ decisions[$0] != nil }) else { continue }
-            let keeper = inView.contains(group.keeper) ? group.keeper : inView[0]
+            guard let keeper = group.heldBack(by: decisions, inView: { !gone.contains($0) }) else { continue }
             if decisions[keeper]?.stale == nil { decisions[keeper]?.stale = .lastOfGroup }
         }
     }
@@ -218,5 +216,15 @@ public actor DeleteQueue {
         state.vanished = vanished
         state.isUnsaved = isUnsaved
         return state
+    }
+}
+
+extension PhotoGroup {
+    /// The photo that is held back once every photo of the group in view holds a decision: the keeper, or without it
+    /// the best one left. nil while another one stays. (Rule 4)
+    func heldBack(by decisions: [ItemID: Decision], inView isInView: (ItemID) -> Bool) -> ItemID? {
+        let inView = ranking.filter(isInView)
+        guard inView.count > 1, inView.allSatisfy({ decisions[$0] != nil }) else { return nil }
+        return inView.contains(keeper) ? keeper : inView[0]
     }
 }

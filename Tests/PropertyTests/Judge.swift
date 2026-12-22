@@ -17,6 +17,7 @@ enum Fault: String, CaseIterable, Comparable, Sendable {
     case keeperIsCopy = "S4: a group decision was sent whose keeper is a copy of the photo"
     case groupEmptied = "S4: a request held every photo of a group"
     case nobodyHeldBack = "S4: every photo of a group was queued and none held back"
+    case keeperSent = "S4: a keeper was sent with every photo of its group queued"
     case keeperQueuedToo = "S4: a keeper was queued and a decision that rests on it still stood"
     case sentLocked = "S5: a locked photo was sent"
     case sentProtected = "S5: a protected photo was sent without an override"
@@ -30,6 +31,7 @@ enum Fault: String, CaseIterable, Comparable, Sendable {
     case copyQueued = "S7: an original was sent with its copy queued"
     case copyNotIntact = "S7: an original was sent whose copy was not intact"
     case pairSent = "S7: a request held a copy and its original"
+    case tieLost = "S7: an original decided on again no longer rested on its copy"
     case jobChangedLibrary = "C1: a copy job did more to the library than add one item"
     case jobQueued = "C1: a copy job queued an item"
     case savedUnjournaled = "C2: a copy was saved that the journal had not taken"
@@ -242,6 +244,8 @@ struct Judge {
         for group in groups {
             let members = group.members.filter { library[$0] != nil }
             expect(members.count < 2 || !batch.isSuperset(of: members), .groupEmptied)
+            let areAllQueued = members.count > 1 && members.allSatisfy { decisions[$0] != nil }
+            expect(!areAllQueued || !batch.contains(group.keeper), .keeperSent)
         }
         for pair in pairs { expect(!batch.isSuperset(of: pair.halves), .pairSent) }
 
@@ -409,6 +413,11 @@ struct Judge {
                 continue
             }
             decidedAt[id] = now
+            if event.verb == "delete", let earlier, !earlier.isGroupDecision, let copy = earlier.restsOn,
+                app.copies[copy]?.standing == .replacement
+            {
+                expect(decision.restsOn == copy, .tieLost)
+            }
             guard let item = library[id] else { continue }
             if event.has("override") { overridden[id] = item.protections }
             guard isNew else { continue }

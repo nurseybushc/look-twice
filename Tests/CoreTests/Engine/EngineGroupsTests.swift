@@ -121,6 +121,34 @@ import Testing
         #expect(engine.group(of: "a")?.kind == .lookAlike(.strict))
     }
 
+    /// The keeper is gone, so no group is listed at either level, and its photo still waits for another look.
+    @Test func anotherLevelClearsAGroupDecisionWithNoGroupListed() async throws {
+        add("a", "b")
+        let engine = try await bench.launch()
+        try await engine.queue.queueOthers(in: #require(engine.group(of: "a")).id)
+        bench.library.remove(["a"])
+        await engine.deliver(bench.library)
+        #expect(engine.queue.updates.value.groups.isEmpty)
+        #expect(engine.decided == ["b": .stale(.keeperUnavailable)])
+
+        await engine.setLevel(.strict)
+        await engine.finishWork()
+        #expect(engine.decided.isEmpty)
+    }
+
+    /// Without a capture date a photo has no neighbors to be compared with.
+    @Test func aPhotoThatIsGivenADateIsCompared() async throws {
+        add("a", "b")
+        bench.library.setDate(nil, "b")
+        let engine = try await bench.launch()
+        // The app hears of the new photos first, so the date is the only news after that.
+        await engine.deliver(bench.library)
+        #expect(engine.queue.updates.value.groups.isEmpty)
+        bench.library.setDate(Date(timeIntervalSinceReferenceDate: 750_000_001), "b")
+        await engine.deliver(bench.library)
+        #expect(engine.group(of: "a")?.members == ["a", "b"])
+    }
+
     @Test func aRelaunchBringsEverythingBackWithoutLookingAgain() async throws {
         add("a", "b", "c")
         add("d", "e", at: 100)

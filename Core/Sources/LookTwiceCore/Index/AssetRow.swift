@@ -53,7 +53,8 @@ public struct AssetRow: Identifiable, Hashable, Codable, Sendable {
     mutating func keepFindings(of earlier: AssetRow) {
         isUtility = earlier.isUtility
         faceCount = earlier.faceCount
-        if analysis == .pending { analysis = earlier.analysis }
+        // What was left out for its kind, such as a photo without a date, is no longer of that kind.
+        if analysis == .pending, earlier.analysis != .skipped(.excludedType) { analysis = earlier.analysis }
         if size.isEstimate && !(earlier.size.source == .estimate) { size = earlier.size }
     }
 }

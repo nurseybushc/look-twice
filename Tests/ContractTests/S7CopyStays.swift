@@ -106,6 +106,51 @@ import Testing
         }
     }
 
+    /// Each of these takes the original back to "Needs another look" and says nothing against its copy.
+    enum Detour: CaseIterable { case markedAsFavorite, copiedAgain, lastOfItsGroup, copyTouchedToo }
+
+    /// The user looks again and chooses Delete. That says nothing new about the copy, so the original rests on it as
+    /// before.
+    @Test(arguments: Detour.allCases)
+    func anOriginalDecidedOnAgainStaysTiedToItsCopy(detour: Detour) async throws {
+        let (queue, maker, copy) = try await bench.launchWithCopy(of: .live("live"), as: .still)
+        bench.library.add(.photo("other", at: 1))
+        await queue.deliver(bench.library)
+        await queue.update(groups: [.of("live", "other")])
+        try await queue.deleteOriginal(replacedBy: copy)
+        switch detour {
+        case .markedAsFavorite:
+            bench.library.setFavorite(true, "live")
+        case .copiedAgain:
+            _ = try await maker.make(.still, of: "live")
+        case .lastOfItsGroup:
+            try await queue.delete("other", from: .months)
+            await queue.send("other")
+        case .copyTouchedToo:
+            bench.library.setFavorite(true, "live")
+            bench.library.touch(copy)
+        }
+        await queue.deliver(bench.library)
+        #expect(queue["live"]?.stale != nil)
+
+        try await queue.delete("live", from: .months, overriding: .all)
+        #expect(queue["live"]?.stale == nil && queue["live"]?.replacedBy?.item == copy)
+        bench.library.remove([copy])
+        await queue.send("live")
+        #expect(bench.library.requests.allSatisfy { !$0.contains("live") })
+        #expect(bench.library.keeps("live"))
+    }
+
+    /// Once the copy replaces the original no longer, what the user decides is about the original alone.
+    @Test func anOriginalDecidedOnAgainWithoutItsCopyRestsOnNothing() async throws {
+        let (queue, _, copy) = try await launchReplaced()
+        bench.library.edit(copy)
+        await queue.deliver(bench.library)
+        #expect(queue["video"]?.stale == .copyChanged)
+        try await queue.delete("video", from: .copies)
+        #expect(queue["video"]?.stale == nil && queue["video"]?.replacedBy == nil)
+    }
+
     // MARK: The original stays as it was checked
 
     @Test(arguments: Moment.allCases)

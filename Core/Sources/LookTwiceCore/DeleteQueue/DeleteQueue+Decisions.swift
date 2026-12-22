@@ -8,7 +8,7 @@ import Foundation
 /// | none | Queue the others | a group decision |
 /// | photo decision | Queue the others | unchanged |
 /// | group decision | Delete | a photo decision |
-/// | photo decision | Delete | unchanged |
+/// | photo decision | Delete | unchanged, and an original queued as replaced stays tied to its copy |
 /// | either | Keep, or made the keeper | none |
 /// | either | its copy or its original is queued | none |
 ///
@@ -75,10 +75,22 @@ extension DeleteQueue {
         var effect = DecisionEffect()
         record(
             Decision(
-                item: id, replacedBy: replacedBy, state: state, source: source,
+                item: id, replacedBy: replacedBy ?? tie(of: decisions[id], to: item), state: state, source: source,
                 overridden: state.protections.intersection(overridden), decidedAt: now()),
             seen.pairs, &effect)
         return effect
+    }
+
+    /// An original queued as replaced stays tied to its copy when it is decided on again, while that copy replaces it.
+    /// One that is being read again may still do so, unless that is what the user has just been told about.
+    private func tie(of earlier: Decision?, to original: LibraryItem) -> Support? {
+        guard let earlier, let copy = earlier.replacedBy?.item, let item = read([copy])[copy] else { return nil }
+        switch standing(of: item, toward: original) {
+        case .replacement: break
+        case .awaitingDigest where earlier.stale != .copyChanged && earlier.stale != .copyUnavailable: break
+        default: return nil
+        }
+        return Support(item: copy, state: ItemState(item))
     }
 
     /// Queues every photo of a group except its keeper, against that keeper.

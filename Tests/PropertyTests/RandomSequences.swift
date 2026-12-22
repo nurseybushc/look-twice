@@ -60,7 +60,7 @@ import Testing
         ([.snapshotUsedOnce], [.sentTwice]),
         (
             [.keeperStays],
-            [.keeperGone, .keeperQueued, .keeperEdited, .groupEmptied, .nobodyHeldBack, .keeperQueuedToo]
+            [.keeperGone, .keeperQueued, .keeperEdited, .groupEmptied, .nobodyHeldBack, .keeperSent, .keeperQueuedToo]
         ),
         ([.locksAndProtections], [.queuedLocked, .queuedProtected, .sentLocked, .sentProtected]),
         ([.oneAttemptAtATime], [.sentWhileOpen]),

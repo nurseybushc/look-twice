@@ -396,6 +396,8 @@ public actor ReviewEngine {
             // Side by side, so that no group has to wait until the last video is read.
             async let tracks: Void = sizes.readTracks(input.rows) { await self.take($0, from: input) }
             await similarity.update(input) { await self.take($0, from: input) }
+            // Groups are reported when they change. With none at either level, the group decisions left have to go too.
+            if levelChanged { await take(AnalysisUpdate(groups: queue.updates.value.groups), from: input) }
             if !Task.isCancelled { updateStatus { $0.isAnalyzing = false } }
             await noteWhetherSaved()
             await tracks

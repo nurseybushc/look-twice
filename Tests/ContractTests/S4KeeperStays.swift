@@ -183,6 +183,27 @@ import Testing
         #expect(bench.library.requests == [["b"]])
     }
 
+    /// The one photo that nobody queued goes just before Confirm. All that are left are queued then, so their keeper
+    /// is held back, with the others on the list or without them.
+    @Test(arguments: [["keeper"], ["a"], ["keeper", "a"]] as [[ItemID]], [Moment.duringReview, .duringReviewUnseen])
+    func theKeeperIsHeldBackOnceEveryPhotoLeftIsQueued(listed: [ItemID], moment: Moment) async throws {
+        let queue = try await bench.launch(group: ["keeper", "a", "last"])
+        bench.library.holdNotices()
+        for id in ["keeper", "a"] as [ItemID] { try await queue.delete(id, from: .months) }
+        let list = try #require(await queue.openReview(of: listed).list)
+        bench.library.remove(["last"])
+        if moment.isSeen { await queue.deliver(bench.library) }
+        _ = await queue.confirm(list.id)
+        #expect(bench.library.keeps("keeper"))
+
+        // Nor does it go with a second list, before the user has looked at it again.
+        await queue.deliver(bench.library)
+        await queue.send("keeper", "a")
+        await queue.send("keeper", "a")
+        #expect(queue["keeper"]?.stale == .lastOfGroup)
+        #expect(bench.library.requests == [["a"]])
+    }
+
     /// Photos queued one by one turn out to be a whole group. The list that was open goes with it.
     @Test func aRegroupHoldsBackTheKeeperOfAGroupThatIsAlreadyQueued() async throws {
         let queue = try await bench.launch(photos: ["a", "b", "c"])
