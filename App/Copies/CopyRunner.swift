@@ -32,7 +32,9 @@ final class CopyRunner {
 
     /// Nothing is running, waiting or left to be read.
     var isEmpty: Bool { current == nil && waiting.isEmpty && refused.isEmpty }
-    func holds(_ item: ItemID) -> Bool { current?.item == item || waiting.contains { $0.item == item } }
+    /// What is being made, and what waits after it.
+    var items: [ItemID] { ([current].compactMap(\.self) + waiting).map(\.item) }
+    func holds(_ item: ItemID) -> Bool { items.contains(item) }
 
     func add(_ jobs: [Job], in session: Session) {
         let items = Set(jobs.map(\.item))

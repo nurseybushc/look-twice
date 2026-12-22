@@ -7,6 +7,7 @@ struct MakeCopySheet: View {
     var items: [ItemID] = []
     @Environment(Session.self) private var session
     @Environment(\.dismiss) private var dismiss
+    @State private var offers = Offers()
 
     var body: some View {
         NavigationStack {
@@ -14,9 +15,9 @@ struct MakeCopySheet: View {
                 if session.status.access != .full {
                     NeedsFullAccess()
                 } else if items.isEmpty {
-                    CopyPicker { dismiss() }
+                    CopyPicker(offers: offers) { dismiss() }
                 } else {
-                    CopyChoices(items: items) { dismiss() }
+                    CopyChoices(items: items, offers: offers) { dismiss() }
                 }
             }
             .toolbar {
@@ -29,26 +30,46 @@ struct MakeCopySheet: View {
 
 /// What can be made of each chosen item, and what its copy would leave behind.
 struct CopyChoices: View {
-    let items: [ItemID]
+    let offers: Offers
     let finish: () -> Void
 
     @Environment(Session.self) private var session
-    @State private var offers: [ItemID: Result<CopyOffer, CopyRefusal>] = [:]
+    /// Those the user came with. The picker lists an item no more once its copy is being made, and by then this screen
+    /// is still on its way out.
+    @State private var items: [ItemID]
+    /// What the user has chosen where there is a choice.
     @State private var kinds: [ItemID: CopyKind] = [:]
     /// The edited videos whose edits may become permanent in the copy.
     @State private var overridden: Set<ItemID> = []
+    /// The sheet is on its way out. A small copy can be done by then, and one more tap would make another one.
+    @State private var hasStarted = false
+
+    init(items: [ItemID], offers: Offers, finish: @escaping () -> Void) {
+        _items = State(initialValue: items)
+        self.offers = offers
+        self.finish = finish
+    }
 
     var body: some View {
+        let rows = items.compactMap { session.index.rows[$0] }
+        let isLooking = rows.contains { offers.isOpen($0, in: session) }
         List {
             Section { ForEach(CopyFact.all(in: session), id: \.symbol) { $0 } }
             ForEach(items, id: \.self) { item in
                 Section {
                     if let row = session.index.rows[item] {
                         CopySubject(row: row)
-                        switch offers[item] {
-                        case nil: ProgressView().frame(maxWidth: .infinity)
-                        case .failure(let refusal): Text(refusal.line)
-                        case .success(let offer): choices(for: item, offer)
+                        if let answer = offers[item] {
+                            if let reason = offers.reason(for: row, in: session) {
+                                Label {
+                                    Text(reason)
+                                } icon: {
+                                    Image(systemName: "minus.circle")
+                                }
+                            }
+                            if case .success(let offer) = answer { choices(for: item, offer) }
+                        } else {
+                            ProgressView().frame(maxWidth: .infinity)
                         }
                     } else {
                         Text("This can’t be found in your library any more.")
@@ -61,9 +82,12 @@ struct CopyChoices: View {
         .actionBar {
             Button {
                 session.copyRunner.add(jobs, in: session)
+                hasStarted = true
                 finish()
             } label: {
-                if !jobs.isEmpty {
+                if isLooking {
+                    Text("Looking at what you chose")
+                } else if !jobs.isEmpty {
                     Text("Make \(jobs.count) copies")
                 } else if waitsForOverride {
                     Text("Allow the edits first")
@@ -71,26 +95,22 @@ struct CopyChoices: View {
                     Text("Make copies")
                 }
             }
-            .disabled(jobs.isEmpty)
+            // An item without an answer would be left out without a word.
+            .disabled(isLooking || jobs.isEmpty || hasStarted)
+            .key(.defaultAction)
             .buttonStyle(.roomy(prominent: true, wide: true))
             .accessibilityIdentifier("make")
         }
-        // An item can change, and access can, while the sheet is open.
-        .task(id: Situation(states: items.map { session.index.rows[$0]?.state }, access: session.status.access)) {
-            for item in items { await ask(about: item) }
-        }
+        // The button of the picker was where the one of this screen is.
+        .settles()
+        .asks(offers, about: rows)
     }
 
     @ViewBuilder private func choices(for item: ItemID, _ offer: CopyOffer) -> some View {
-        if let line = offer.exclusionLine {
-            Label {
-                Text(line)
-            } icon: {
-                Image(systemName: "minus.circle")
-            }
-        }
         ForEach(offer.kinds, id: \.self) { kind in
-            KindRow(kind: kind, isChosen: kinds[item] == kind, isOnly: offer.kinds.count == 1) { kinds[item] = kind }
+            KindRow(kind: kind, isChosen: self.kind(of: item, offer) == kind, isOnly: offer.kinds.count == 1) {
+                kinds[item] = kind
+            }
         }
         if !offer.kinds.isEmpty, session.isQueued(item) {
             CopyFact(
@@ -116,21 +136,16 @@ struct CopyChoices: View {
         }
     }
 
-    private func ask(about item: ItemID) async {
-        do {
-            let offer = try await session.engine.copies.offer(for: item)
-            offers[item] = .success(offer)
-            if !offer.kinds.contains(where: { $0 == kinds[item] }) { kinds[item] = offer.kinds.first }
-        } catch {
-            offers[item] = .failure(error)
-        }
+    /// What the user has chosen, while it is still offered.
+    private func kind(of item: ItemID, _ offer: CopyOffer) -> CopyKind? {
+        kinds[item].flatMap { offer.kinds.contains($0) ? $0 : nil } ?? offer.kinds.first
     }
 
     /// Everything that can start now.
     private var jobs: [CopyRunner.Job] {
         items.compactMap { item in
-            guard session.index.rows[item] != nil, case .success(let offer)? = offers[item], let kind = kinds[item],
-                offer.kinds.contains(kind), !offer.needsOverride || overridden.contains(item)
+            guard session.index.rows[item] != nil, case .success(let offer)? = offers[item],
+                let kind = kind(of: item, offer), !offer.needsOverride || overridden.contains(item)
             else { return nil }
             return CopyRunner.Job(item: item, kind: kind, isOverriding: offer.needsOverride)
         }
@@ -141,11 +156,6 @@ struct CopyChoices: View {
         items.contains {
             if case .success(let offer)? = offers[$0] { offer.needsOverride && !offer.kinds.isEmpty } else { false }
         }
-    }
-
-    private struct Situation: Equatable {
-        let states: [ItemState?]
-        let access: PhotosAccess
     }
 }
 
