@@ -13,9 +13,15 @@ extension OnFixtures {
         private let photos = Fixtures.photos
 
         @Test func everySeededFileIsFoundOnce() throws {
-            let found = Fixtures.items().flatMap(\.files).compactMap(\.name)
-            for name in try Fixtures.files().keys.sorted() {
-                let count = found.count { $0 == name }
+            let items = Fixtures.items(), names = try Fixtures.files().keys.sorted()
+            func stem(_ name: String?) -> String? { (name as NSString?)?.deletingPathExtension }
+            for name in names {
+                // iOS can give the film of a Live Photo a name of its own, so that one goes by its still.
+                let still = name.hasSuffix(".mov") ? names.first { $0 != name && stem($0) == stem(name) } : nil
+                let count = items.count { item in
+                    if let still { return item.fileName == still && item.files.count { $0.role == .pairedVideo } == 1 }
+                    return item.files.contains { $0.name == name }
+                }
                 #expect(count == 1, "\(name) is there \(count) times.")
             }
         }
@@ -37,6 +43,9 @@ extension OnFixtures {
                 #expect(item.traits.subtracting(expected.traits).isEmpty, "\(name) has a mark its file does not give.")
                 if item.traits != expected.traits { notes.append("\(name): not a \(sample.kind?.rawValue ?? "")") }
                 if (item.burst == nil) != (sample.burst == nil) { notes.append("\(name): no part of a burst") }
+                if let film = item.files.first(where: { $0.role == .pairedVideo }) {
+                    notes.append("\(name): its film is called \(film.name ?? "nothing")")
+                }
 
                 if let taken = expected.capturedAt, let captured = item.capturedAt {
                     #expect(showsTheSameTime(captured, taken), "\(name) was taken at \(taken), not at \(captured).")
@@ -102,7 +111,7 @@ extension OnFixtures {
         }
 
         @Test func anIdentifierOfAnotherLibraryFindsNothing() {
-            let unknown: Set<ItemID> = ["9F983DBA-EC35-42B8-8773-B597CF782EDD/L0/001", "no identifier at all"]
+            let unknown: Set<ItemID> = [ItemID("\(UUID().uuidString)/L0/001"), "no identifier at all"]
             #expect(photos.items(unknown).isEmpty)
         }
     }

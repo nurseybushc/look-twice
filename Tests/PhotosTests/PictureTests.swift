@@ -2,6 +2,7 @@ import AVFoundation
 import LookTwiceCore
 import LookTwicePhotos
 import Testing
+import Vision
 
 @testable import LookTwice
 
@@ -54,10 +55,32 @@ extension OnFixtures {
             let far = try print.distance(to: await vision.featurePrint(of: other.id))
             #expect(try print.distance(to: print) == 0)
             #expect(try print.distance(to: again) == 0)
+            var lines = ["to its neighbor: \(near)", "to another scene: \(far)"]
+            defer { Attachment.record(TestRun.report("Feature prints", lines), named: "prints.txt") }
+            #if targetEnvironment(simulator)
+            let files = try Fixtures.files()
+            if let file = files[one.fileName ?? ""], let otherFile = files[other.fileName ?? ""] {
+                let itself = try await distances(from: file, to: otherFile)
+                lines += itself.map { "to another scene, by Vision alone on \($0): \($1)" }.sorted()
+                if far == 0, itself["its own choice"] == 0 {
+                    Issue.record("Vision gives every picture the same print in this simulator.", severity: .warning)
+                    try Test.cancel("Vision does not look at the picture here, so only a device can show this.")
+                }
+            }
+            #endif
             #expect(near < far)
-            Attachment.record(
-                TestRun.report("Feature prints", ["to its neighbor: \(near)", "to another scene: \(far)"]),
-                named: "prints.txt")
+        }
+
+        /// How far apart Vision finds two files without the app in between, on each processor it offers.
+        private func distances(from one: URL, to other: URL) async throws -> [String: Double] {
+            let request = GenerateImageFeaturePrintRequest(.revision2)
+            var found = ["its own choice": try await request.perform(on: one).distance(to: request.perform(on: other))]
+            for device in request.supportedComputeStageDevices[.main] ?? [] {
+                var pinned = request
+                pinned.setComputeDevice(device, for: .main)
+                found["\(device)"] = try? await pinned.perform(on: one).distance(to: pinned.perform(on: other))
+            }
+            return found
         }
 
         @Test(arguments: [Kind.photo, .live, .portrait, .hdr, .editedPhoto])

@@ -5,8 +5,14 @@ import XCTest
 final class FirstLaunchTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
+    /// A question that a failed test leaves open stays on the screen when the app is gone, and then XCTest would answer
+    /// it for the next test.
+    override func tearDown() async throws {
+        await MainActor.run { if Answer.declined.button.exists { Answer.declined.button.tap() } }
+    }
+
     @MainActor func testFullAccess() throws {
-        let app = launchForTheFirstTime(answering: "Allow Full Access")
+        let app = launchForTheFirstTime(answering: .full)
         XCTAssertTrue(app.words("You are looking at sample photos").waitForNonExistence(timeout: 60))
         XCTAssertTrue(app.words("Reading your library").waitForNonExistence(timeout: 300), "The scan did not end.")
         XCTAssertFalse(app.words("Only the photos you chose").exists)
@@ -59,12 +65,15 @@ final class FirstLaunchTests: XCTestCase {
     }
 
     @MainActor func testLimitedAccess() {
-        let app = launchForTheFirstTime(answering: "Limit Access") { app in
+        let app = launchForTheFirstTime(answering: .limited) { app in
             // This sheet belongs to iOS, and so do its words and the place where a test finds them.
             let hosts = [app, .springboard]
             let isPhoto = NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo, '")
             let picker = hosts.first { $0.images.matching(isPhoto).firstMatch.waitForExistence(timeout: 30) }
-            guard let picker else { return XCTFail("The sheet to choose photos has no pictures a test can find.") }
+            guard let picker else {
+                for host in hosts { add(XCTAttachment(string: host.debugDescription)) }
+                return XCTFail("The sheet to choose photos has no pictures a test can find.")
+            }
             show(picker, "The sheet of iOS")
             for number in 0..<3 { picker.images.matching(isPhoto).element(boundBy: number).tap() }
             picker.buttons.matching(NSPredicate(format: "label IN {'Done', 'Add', 'Select'}")).firstMatch.tapOnceThere()
@@ -76,11 +85,21 @@ final class FirstLaunchTests: XCTestCase {
     }
 
     @MainActor func testDeclinedAccess() {
-        let app = launchForTheFirstTime(answering: "Don")
+        let app = launchForTheFirstTime(answering: .declined)
         XCTAssertTrue(app.buttons["Open the Settings app"].waitForExistence(timeout: 60))
         XCTAssertTrue(app.words("You are looking at sample photos").exists)
         show(app, "No access")
-        // iOS asks once, and so does the app.
+
+        // The app and its help send people to these words, which are not the app's own.
+        app.buttons["Open the Settings app"].tap()
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.words("Photos").tapOnceThere()
+        XCTAssertTrue(settings.words("Limited Access").waitForExistence(timeout: 60))
+        XCTAssertTrue(settings.words("Full Access").exists)
+        show(settings, "Photos in the Settings app")
+
+        // iOS asks once, and so does the app. From here on it goes by what it remembers.
+        app.launchArguments.removeAll { ["-hasSeenWelcome", "NO"].contains($0) }
         app.launch()
         XCTAssertTrue(app.words("You are looking at sample photos").waitForExistence(timeout: 60))
         XCTAssertFalse(XCUIApplication.springboard.alerts.firstMatch.waitForExistence(timeout: 5))
@@ -88,7 +107,7 @@ final class FirstLaunchTests: XCTestCase {
 
     /// Goes through the welcome and answers iOS, which must not ask any earlier.
     @MainActor private func launchForTheFirstTime(
-        answering answer: String, then choose: (XCUIApplication) -> Void = { _ in }
+        answering answer: Answer, then choose: (XCUIApplication) -> Void = { _ in }
     ) -> XCUIApplication {
         let app = XCUIApplication.lookTwice(isNew: true), iOS = XCUIApplication.springboard
         app.resetAuthorizationStatus(for: .photos)
@@ -98,8 +117,23 @@ final class FirstLaunchTests: XCTestCase {
         app.buttons["No"].firstMatch.tapOnceThere()
         XCTAssertFalse(iOS.alerts.firstMatch.exists, "iOS asked before the user had read what it is about.")
         app.buttons["Continue"].firstMatch.tapOnceThere()
-        iOS.alerts.button(answer).tapOnceThere()
+        answer.button.tapOnceThere()
         choose(app)
         return app
+    }
+}
+
+/// What iOS lets the user choose from when it asks for access. It has changed the words before, and it documents the
+/// identifiers no more than those, so either will do.
+@MainActor private enum Answer: String {
+    case full = "identifier == 'kTCCServicePhotos-allow-button' OR label BEGINSWITH 'Allow Full Access'"
+    case limited = """
+        identifier == 'kTCCServicePhotos-limited-button' OR label BEGINSWITH 'Limit Access' \
+        OR label BEGINSWITH 'Select Photos'
+        """
+    case declined = "identifier == 'kTCCServicePhotos-deny-button' OR label BEGINSWITH 'Don'"
+
+    var button: XCUIElement {
+        XCUIApplication.springboard.alerts.buttons.matching(NSPredicate(format: rawValue)).firstMatch
     }
 }
