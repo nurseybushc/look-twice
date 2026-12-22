@@ -1,0 +1,89 @@
+import LookTwiceCore
+import SwiftUI
+
+extension Session {
+    /// The group as it stands now. The overview may be a moment behind, so its place is only a first guess.
+    func group(_ id: PhotoGroup.ID) -> PhotoGroup? {
+        if let place = overview.groupPlaces[id], queue.groups.indices.contains(place), queue.groups[place].id == id {
+            return queue.groups[place]
+        }
+        return queue.groups.first { $0.id == id }
+    }
+
+    /// The photos of a group that the index can show. One may be gone before the photos are grouped again.
+    func present(in group: PhotoGroup) -> [ItemID] { group.members.filter { index.rows[$0] != nil } }
+
+    /// Makes a photo the keeper, and says which decisions went with the earlier one.
+    func changeKeeper(to item: ItemID, in group: PhotoGroup) async {
+        let against = group.members.filter { queue.decisions[$0]?.isGroupDecision == true }
+        await makeKeeper(item, in: group.id)
+        let kept = against.count { engine.queue.updates.value.decisions[$0] == nil }
+        if kept > 0 { say("\(kept) photos left the queue. They were queued against the earlier keeper.") }
+    }
+
+    func keepWhole(_ group: PhotoGroup) async {
+        let queued = group.members.filter { queue.decisions[$0] != nil }
+        await keepAll(in: group.id)
+        let now = engine.queue.updates.value
+        guard now.groups.contains(where: { $0.id == group.id && $0.isReviewed }) else { return }
+        let kept = queued.count { now.decisions[$0] == nil }
+        say((kept > 0 ? ["\(kept) photos left the queue."] : []) + ["The group is under Reviewed now."])
+    }
+
+    func moveBack(_ group: PhotoGroup) async {
+        await setReviewed(false, group.id)
+        if engine.queue.updates.value.groups.contains(where: { $0.id == group.id && !$0.isReviewed }) {
+            say("The group is under To review now.")
+        }
+    }
+
+    /// Whether Queue the others would do anything in this group, and what to say about it.
+    func others(of group: PhotoGroup) -> (canQueue: Bool, line: LocalizedStringResource?) {
+        guard queue.decisions[group.keeper] == nil else { return (false, DecisionRefusal.keeperQueued.line) }
+        let others = group.members.filter { $0 != group.keeper }.compactMap { index.rows[$0] }
+        let queued = others.count { isQueued($0.id) }
+        let canQueue = others.contains { row in
+            let decision = queue.decisions[row.id]
+            return locks(on: row).isEmpty && row.state.protections.isEmpty
+                && (decision == nil || decision?.isGroupDecision == true && decision?.stale != nil)
+        }
+        if queued > 0 { return (canQueue, "\(queued) photos of this group are in the queue.") }
+        if canQueue || others.isEmpty { return (canQueue, nil) }
+        if group.isBurst, !queue.locks.allowsBursts { return (false, Lock.burstUntested.line) }
+        return (false, "The others are protected, locked or need another look, so they are not queued together.")
+    }
+}
+
+/// Queue the others and Keep all, for one group. A button that has nothing to do stays in its place, so that
+/// a second tap never lands on the other one.
+struct GroupButtons: View {
+    let group: PhotoGroup
+    /// Only where one group is on screen.
+    var hasKeys = false
+
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        Button("Queue the others") { Task { await session.queueOthers(in: group.id) } }
+            .disabled(!session.others(of: group).canQueue)
+            .keyboardShortcut(hasKeys ? .queueOthers : nil)
+        Button("Keep all") { Task { await session.keepWhole(group) } }
+            .keyboardShortcut(hasKeys ? .keepAll : nil)
+    }
+}
+
+/// Lists a reviewed group under To review again.
+struct MoveBackButton: View {
+    let group: PhotoGroup
+    /// Only where one group is on screen.
+    var hasKeys = false
+
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        if group.isReviewed {
+            Button("Move back") { Task { await session.moveBack(group) } }
+                .keyboardShortcut(hasKeys ? .moveBack : nil)
+        }
+    }
+}
