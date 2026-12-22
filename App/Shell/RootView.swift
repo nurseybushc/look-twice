@@ -35,10 +35,11 @@ private struct TabLayout: View {
 private struct SidebarLayout: View {
     @Environment(Navigator.self) private var navigator
     @Environment(Session.self) private var session
+    @State private var columns = NavigationSplitViewVisibility.automatic
 
     var body: some View {
         @Bindable var navigator = navigator
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             List(selection: $navigator.chosen) {
                 Section {
                     PlaceRow(place: .home)
@@ -63,6 +64,7 @@ private struct SidebarLayout: View {
             // Each place is a screen of its own, so nothing of one is left in the next.
             .id(navigator.place)
         }
+        .onChange(of: navigator.needsFullWidth) { columns = navigator.needsFullWidth ? .detailOnly : .automatic }
     }
 }
 

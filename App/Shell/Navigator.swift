@@ -37,6 +37,8 @@ final class Navigator {
     private var onHome: Place?
     /// The height of each action bar on screen.
     var bars: [UUID: Double] = [:]
+    /// The final review covers everything else, and what comes up then belongs to it.
+    var isCovered = false
 
     func go(to place: Place, _ steps: [Step] = []) {
         self.place = place
@@ -53,6 +55,14 @@ final class Navigator {
     func back() { _ = steps[place]?.popLast() }
 
     // MARK: The wide layout
+
+    /// Two pictures side by side get the whole width.
+    var needsFullWidth: Bool {
+        switch path.last {
+        case .compare, .copyCompare: true
+        default: false
+        }
+    }
 
     /// The place chosen in the sidebar. Choosing the present one again goes back to its start.
     var chosen: Place? {
