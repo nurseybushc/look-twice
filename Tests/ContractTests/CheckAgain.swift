@@ -1,0 +1,205 @@
+import Bench
+import Foundation
+import LookTwiceCore
+import LookTwiceFake
+import Testing
+
+/// Check again, for a pair that was rebuilt from a file name after its record was lost. Passing it counts as
+/// passing both checks. Nothing else brings such a copy back as a replacement.
+@Suite struct CheckAgain {
+    let bench = QueueBench()
+
+    @Test(arguments: [CopyKind.video1080, .videoOwnSize, .still])
+    func aCopyThatPassesIsAReplacementAgain(kind: CopyKind) async throws {
+        let (queue, maker) = try await launch(kind)
+        let before = bench.library.entries
+        await #expect(throws: DecisionRefusal.notAReplacement(.notChecked)) {
+            try await queue.deleteOriginal(replacedBy: "copy-1")
+        }
+        let record = try await maker.checkAgain("copy-1")
+        #expect(record.check == .passed)
+        #expect(record.kind == kind)
+        #expect(record.original == "original")
+        await #expect(throws: CheckAgainRefusal.alreadyChecked) { try await maker.checkAgain("copy-1") }
+
+        // The check only read.
+        #expect(bench.library.entries.mapValues(\.item) == before.mapValues(\.item))
+        #expect(queue.updates.value.decisions.isEmpty)
+        try await queue.deleteOriginal(replacedBy: "copy-1")
+        await queue.send("original")
+        #expect(bench.library.requests == [["original"]])
+    }
+
+    /// The new record holds a digest of its own, so a later change of the copy's file still shows.
+    @Test func aCopyTrimmedAfterCheckAgainReplacesNothing() async throws {
+        let (queue, maker) = try await launch(.video1080)
+        _ = try await maker.checkAgain("copy-1")
+        try await queue.deleteOriginal(replacedBy: "copy-1")
+        bench.library.replaceContent(Data("trimmed".utf8), of: "copy-1")
+        #expect(await queue.openReview(of: ["original"]).held == ["original": .copyBeingChecked])
+        await maker.rereadTouchedCopies()
+        #expect(queue["original"]?.stale == .copyChanged)
+        #expect(await queue.send("original") == nil)
+        #expect(bench.library.requests.isEmpty)
+    }
+
+    // MARK: Refused
+
+    enum Obstacle: CaseIterable {
+        case limited, copyHidden, originalHidden, originalMoved, secondOriginal, madeFromEdited, originalEdited
+        case copyInCloud, originalInCloud, journal
+
+        var refusal: CheckAgainRefusal {
+            switch self {
+            case .limited: .needsFullAccess
+            case .copyHidden: .unavailable
+            case .originalHidden, .originalMoved: .noOriginal
+            case .secondOriginal: .ambiguous
+            case .madeFromEdited: .madeFromEdited
+            case .originalEdited: .originalEdited
+            case .copyInCloud, .originalInCloud: .notOnDevice
+            case .journal: .journalFailed
+            }
+        }
+
+        func arrange(_ bench: QueueBench) {
+            let library = bench.library
+            switch self {
+            case .limited: library.setAccess(.limited)
+            case .copyHidden: library.setHidden(true, "copy-1")
+            case .originalHidden: library.setHidden(true, "original")
+            case .originalMoved: Change.dated.happen(to: "original", in: library)
+            case .secondOriginal: library.add(.video("second", name: "original.MOV"))
+            // The job ran on an edited original, and the edit has been taken back since.
+            case .madeFromEdited: library.revert("original")
+            case .originalEdited: library.edit("original")
+            case .copyInCloud: library.setOnDevice(false, "copy-1")
+            case .originalInCloud: library.setOnDevice(false, "original")
+            case .journal: bench.copyStorage.fail()
+            }
+        }
+    }
+
+    @Test(arguments: Obstacle.allCases)
+    func aCopyThatCannotBeCheckedStaysUnchecked(obstacle: Obstacle) async throws {
+        let (queue, maker) = try await launch(.video1080, ofEdited: obstacle == .madeFromEdited)
+        obstacle.arrange(bench)
+        await #expect(throws: obstacle.refusal) { try await maker.checkAgain("copy-1") }
+        #expect(throws: Never.self) { try #require(try CopyJournal(bench.copyStorage).records.isEmpty) }
+        await #expect(throws: DecisionRefusal.self) { try await queue.deleteOriginal(replacedBy: "copy-1") }
+        #expect(bench.library.entries.count == (obstacle == .secondOriginal ? 3 : 2))
+        #expect(bench.library.requests.isEmpty)
+    }
+
+    /// Nothing is downloaded for a check.
+    @Test func aCheckNeverDownloads() async throws {
+        let (_, maker) = try await launch(.video1080)
+        for id in ["copy-1", "original"] as [ItemID] { bench.library.setOnDevice(false, id) }
+        _ = try? await maker.checkAgain("copy-1")
+        #expect(bench.library["copy-1"]?.isOnDevice == false && bench.library["original"]?.isOnDevice == false)
+    }
+
+    /// The files are read while the user can still use Photos.
+    @Test(arguments: ["original", "copy-1"] as [ItemID], [Change.edited, .favorited])
+    func aChangeDuringTheCheckVoidsIt(id: ItemID, change: Change) async throws {
+        let bench = EngineBench(), outside = Outside(bench)
+        bench.library.add(.video("original"), content: .file)
+        bench.library.holdNotices()
+        _ = try await (try await bench.launch()).copies.make(.video1080, of: "original")
+        try bench.copyStorage.replace(with: [])
+        let engine = try await outside.launch()
+        outside.before(.named("facts of an item")) { change.happen(to: id, in: bench.library) }
+        await #expect(throws: CheckAgainRefusal.changedMeanwhile) { try await engine.copies.checkAgain("copy-1") }
+        #expect(outside.interrupted != nil)
+        #expect(bench.copyStorage.entries.isEmpty)
+    }
+
+    // MARK: Failed
+
+    enum Loss: CaseIterable {
+        case saving, place, favorite, albums
+
+        var fault: CopyFault {
+            switch self {
+            case .saving: .notSmaller
+            case .place: .place
+            case .favorite: .favorite
+            case .albums: .albums
+            }
+        }
+
+        func apply(_ copy: inout FakeLibrary.Entry) {
+            switch self {
+            case .saving: copy.content = .file
+            case .place: copy.placement.place = nil
+            case .favorite: copy.item.isFavorite = true
+            case .albums: copy.placement.albums = []
+            }
+        }
+    }
+
+    /// Check again holds a copy to the whole table, and one that fails is on record as failed.
+    @Test(arguments: Loss.allCases)
+    func aCopyThatLostSomethingFails(loss: Loss) async throws {
+        let (queue, maker) = try await launch(.video1080)
+        bench.library.alter("copy-1", loss.apply)
+        #expect(try await maker.checkAgain("copy-1").check == .failed([loss.fault]))
+        await #expect(throws: DecisionRefusal.notAReplacement(.failed)) {
+            try await queue.deleteOriginal(replacedBy: "copy-1")
+        }
+        await #expect(throws: CheckAgainRefusal.alreadyChecked) { try await maker.checkAgain("copy-1") }
+    }
+
+    /// The file itself lost something. The fake exporter keeps no facts about a saved copy, so they are given.
+    @Test func aCopyWhoseFileLostSomethingFails() async throws {
+        let (_, maker) = try await launch(.video1080)
+        bench.exporter.set(MediaFacts(duration: 9, pixelWidth: 1920, pixelHeight: 1080, frameRate: 30), for: "copy-1")
+        #expect(try await maker.checkAgain("copy-1").check == .failed([.duration, .audio]))
+    }
+
+    /// A still is held to the bytes of the photo it was made from.
+    @Test func aStillWithOtherBytesFails() async throws {
+        let (_, maker) = try await launch(.still)
+        bench.library.replaceContent(Data("another".utf8), of: "copy-1")
+        #expect(try await maker.checkAgain("copy-1").check == .failed([.stillBytes]))
+    }
+
+    // MARK: Out of view and back
+
+    /// The check result goes with the half that left view. When it returns, the pair is known from the name.
+    @Test(arguments: ["original", "copy-1"] as [ItemID])
+    func aPairThatWasOutOfViewHasToPassAgain(id: ItemID) async throws {
+        let (queue, maker, copy) = try await bench.launchWithCopy(of: .video("original"))
+        bench.library.setHidden(true, id)
+        await queue.deliver(bench.library)
+        if id == "original" {
+            try await queue.delete(copy, from: .videos)
+            #expect(try await queue.review(copy).entries.map(\.isOnlyVersion) == [true])
+            try await queue.keep(copy)
+        }
+        bench.library.setHidden(false, id)
+        await queue.deliver(bench.library)
+        await #expect(throws: DecisionRefusal.notAReplacement(.notChecked)) {
+            try await queue.deleteOriginal(replacedBy: copy)
+        }
+        #expect(try await maker.checkAgain(copy).check == .passed)
+        try await queue.deleteOriginal(replacedBy: copy)
+    }
+
+    // MARK: Steps
+
+    /// A copy that passed, and then the journal is lost with the store.
+    private func launch(_ kind: CopyKind, ofEdited isEdited: Bool = false) async throws -> (DeleteQueue, CopyMaker) {
+        let album = Placement.Album(id: "album", title: "Album", acceptsAdditions: true)
+        bench.library.add(
+            kind == .still ? .live("original") : .video("original"), content: .file,
+            placement: Placement(place: Placement.Place(latitude: 47.4, longitude: 8.5), albums: [album]))
+        if isEdited { bench.library.edit("original") }
+        let (_, first, _) = try await bench.launchWithCopies()
+        #expect(try await first.make(kind, of: "original", overriding: true).check == .passed)
+        try bench.copyStorage.replace(with: [])
+        let (queue, maker, _) = try await bench.launchWithCopies()
+        bench.library.holdNotices()
+        return (queue, maker)
+    }
+}

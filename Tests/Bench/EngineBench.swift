@@ -15,7 +15,8 @@ public final class EngineBench: Sendable {
 
     public init() { exporter = FakeExporter(library) }
 
-    public func launch(gates: Gates = .open, rules: ContractRules = ContractRules()) async throws -> ReviewEngine {
+    /// What an engine on this bench runs on. A test can replace any of it before the launch.
+    public func parts(gates: Gates = .open, rules: ContractRules = ContractRules()) -> ReviewEngine.Parts {
         var parts = ReviewEngine.Parts(
             library: library, deleter: library, saver: library, exporter: exporter, files: library, analyzer: analyzer,
             store: store, attemptJournal: attempts, copyJournal: copyStorage, gates: gates, workspace: workspace)
@@ -23,6 +24,14 @@ public final class EngineBench: Sendable {
         parts.rules = rules
         parts.calendar = Calendar(identifier: .gregorian)
         parts.calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        return parts
+    }
+
+    public func launch(gates: Gates = .open, rules: ContractRules = ContractRules()) async throws -> ReviewEngine {
+        try await launch(parts(gates: gates, rules: rules))
+    }
+
+    public func launch(_ parts: ReviewEngine.Parts) async throws -> ReviewEngine {
         let engine = try await ReviewEngine(parts)
         await engine.start()
         await engine.finishWork()

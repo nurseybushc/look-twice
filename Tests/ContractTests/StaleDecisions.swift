@@ -1,0 +1,192 @@
+import Bench
+import Foundation
+import LookTwiceCore
+import LookTwiceFake
+import Testing
+
+/// Why a decision needs another look, and that it goes on needing one until the user decides again.
+@Suite struct StaleDecisions {
+    let bench = QueueBench()
+
+    /// Each reason, by its cause. Undoing the cause clears nothing, and neither does a relaunch.
+    @Test(arguments: StaleReason.allCases)
+    func staleStaysUntilTheUserDecidesAgain(reason: StaleReason) async throws {
+        let setup = try await Setup(reason, bench)
+        #expect(setup.queue["photo"]?.stale == nil && setup.queue["photo"] != nil)
+        var queue = try await setup.cause()
+        #expect(queue["photo"]?.stale == reason)
+
+        queue = try await setup.undo()
+        #expect(queue["photo"]?.stale == reason)
+        #expect(await queue.openReview(of: ["photo"]).held == ["photo": .stale(reason)])
+        queue = try await bench.launchWithCopies().0
+        await queue.validate()
+        #expect(queue["photo"]?.stale == reason)
+        #expect(await queue.send("photo") == nil)
+        #expect(bench.library.requests.isEmpty)
+
+        try await queue.delete("photo", from: .months, overriding: true)
+        #expect(queue["photo"]?.stale == nil)
+        await queue.send("photo")
+        #expect(bench.library.requests == [["photo"]])
+    }
+
+    /// Taking a mark off or moving a date is no edit, and while the app runs Photos says so.
+    @Test(arguments: [Change.unfavorited, .dated, .captioned])
+    func aChangeKnownToBeNoEditLeavesTheDecision(change: Change) async throws {
+        let queue = try await launchDecided(change)
+        change.happen(to: "photo", in: bench.library)
+        await queue.deliver(bench.library)
+        #expect(queue["photo"]?.stale == nil)
+        await queue.send("photo")
+        #expect(bench.library.requests == [["photo"]])
+    }
+
+    /// Nobody saw what it was, so it counts as an edit: found at a launch, or named without a kind.
+    @Test(arguments: [Change.unfavorited, .dated, .captioned], [true, false])
+    func aChangeNobodyClassifiedCountsAsAnEdit(change: Change, isRelaunch: Bool) async throws {
+        var queue = try await launchDecided(change)
+        change.happen(to: "photo", in: bench.library)
+        if isRelaunch {
+            queue = try await bench.launch()
+            await queue.validate()
+        } else {
+            await queue.libraryChanged(LibraryNotice(touched: ["photo"]))
+        }
+        #expect(queue["photo"]?.stale == .edited)
+        #expect(await queue.send("photo") == nil)
+        #expect(bench.library.requests.isEmpty)
+    }
+
+    // MARK: Photos that are gone
+
+    /// The queue says how many decisions it dropped, until the user has seen the number.
+    @Test func aDecisionWhosePhotoIsGoneIsRemovedAndCounted() async throws {
+        let queue = try await bench.launch(photos: ["a", "b", "c", "d"])
+        for id in ["a", "b", "c"] as [ItemID] { try await queue.delete(id, from: .months) }
+        bench.library.remove(["a", "d"])
+        bench.library.setHidden(true, "b")
+        await queue.deliver(bench.library)
+        #expect(queue.updates.value.decisions.keys.sorted() == ["c"])
+        #expect(queue.updates.value.vanished == 2)
+
+        await queue.acknowledgeVanished()
+        #expect(queue.updates.value.vanished == 0)
+        // It was removed, not set aside, so a photo that comes back holds no decision.
+        bench.library.setHidden(false, "b")
+        await queue.deliver(bench.library)
+        #expect(queue["b"] == nil)
+    }
+
+    /// Opening the queue finds out as well, with no notice and after a relaunch.
+    @Test func openingTheReviewFindsWhatIsGone() async throws {
+        let queue = try await bench.launch(photos: ["a", "b"])
+        for id in ["a", "b"] as [ItemID] { try await queue.delete(id, from: .months) }
+        bench.library.remove(["a"])
+        for queue in [queue, try await bench.launch()] {
+            #expect(await queue.openReview(of: ["a", "b"]).list?.items == ["b"])
+            #expect(queue.updates.value.vanished == 1)
+        }
+    }
+
+    // MARK: Steps
+
+    private func launchDecided(_ change: Change) async throws -> DeleteQueue {
+        bench.library.add(.photo("photo"))
+        change.prepare("photo", in: bench.library)
+        let queue = try await bench.launch(photos: ["photo"])
+        try await queue.delete("photo", from: .months, overriding: true)
+        return queue
+    }
+
+    /// Queues `photo` in the way a reason needs, then brings the reason about and takes it back.
+    private struct Setup {
+        let reason: StaleReason
+        let bench: QueueBench
+        let queue: DeleteQueue
+        private let group = PhotoGroup.of("keeper", "photo", "third")
+        private var library: FakeLibrary { bench.library }
+
+        init(_ reason: StaleReason, _ bench: QueueBench) async throws {
+            self.reason = reason
+            self.bench = bench
+            switch reason {
+            case .copyUnavailable, .copyChanged:
+                let (queue, _, copy) = try await bench.launchWithCopy(of: .video("photo"))
+                try await queue.deleteOriginal(replacedBy: copy)
+                self.queue = queue
+            case .keeperIsItsCopy:
+                bench.library.add(.photo("keeper", at: 3600, name: "looktwice-copy--photo.HEIC.heic"))
+                bench.library.add(.live("photo"))
+                queue = try await bench.launch(group: ["keeper", "photo", "third"])
+                try await queue.queueOthers(in: group.id)
+            case .becameLocked:
+                bench.library.add(.raw("photo"))
+                queue = try await bench.launch()
+                try await queue.delete("photo", from: .months, overriding: true)
+            case .becameProtected:
+                bench.library.add(.burst("photo"))
+                queue = try await bench.launch()
+                bench.library.holdNotices()
+                try await queue.delete("photo", from: .months)
+            case .lastOfGroup:
+                queue = try await bench.launch(group: ["photo", "second"])
+                try await queue.delete("photo", from: .months)
+            default:
+                queue = try await bench.launch(group: ["keeper", "photo", "third"])
+                try await queue.queueOthers(in: group.id)
+            }
+        }
+
+        func cause() async throws -> DeleteQueue {
+            switch reason {
+            case .edited: library.edit("photo")
+            case .favorited: library.setFavorite(true, "photo")
+            case .becameProtected: await pickInBurst(true)
+            case .becameLocked:
+                var gates = Gates.open
+                gates.rawQueueing = false
+                let updated = try await bench.launch(gates: gates)
+                await updated.validate()
+                return updated
+            case .keeperUnavailable: library.setHidden(true, "keeper")
+            case .keeperEdited: library.edit("keeper")
+            case .keeperQueued: try await queue.delete("keeper", from: .months)
+            case .keeperIsItsCopy: library.setDate(library["photo"]?.item.capturedAt, "keeper")
+            case .regrouped: await queue.update(groups: [])
+            case .lastOfGroup: try await queue.delete("second", from: .months)
+            case .copyUnavailable: library.setHidden(true, "copy-1")
+            case .copyChanged: library.edit("copy-1")
+            }
+            await queue.deliver(library)
+            // Only a look at the file names shows the pair.
+            if reason == .keeperIsItsCopy { _ = await queue.openReview(of: ["photo"]) }
+            return queue
+        }
+
+        func undo() async throws -> DeleteQueue {
+            switch reason {
+            case .edited: library.revert("photo")
+            case .favorited: library.setFavorite(false, "photo")
+            case .becameProtected: await pickInBurst(false)
+            case .becameLocked: return try await bench.launch()
+            case .keeperUnavailable: library.setHidden(false, "keeper")
+            case .keeperEdited: library.revert("keeper")
+            case .keeperQueued: try await queue.keep("keeper")
+            case .keeperIsItsCopy: library.setDate(.distantPast, "keeper")
+            case .regrouped: await queue.update(groups: [group])
+            case .lastOfGroup: try await queue.keep("second")
+            case .copyUnavailable: library.setHidden(false, "copy-1")
+            case .copyChanged: library.revert("copy-1")
+            }
+            await queue.deliver(library)
+            return queue
+        }
+
+        private func pickInBurst(_ isPicked: Bool) async {
+            library.add(.burst("photo", isPicked: isPicked))
+            _ = library.takeNotices()
+            await queue.libraryChanged(LibraryNotice(touched: ["photo"], kinds: ["photo": .metadata]))
+        }
+    }
+}

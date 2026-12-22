@@ -85,9 +85,12 @@ extension LibraryItem {
 
 extension PhotoGroup {
     /// A look-alike group whose ranking is the order given.
-    public static func of(_ members: ItemID...) -> PhotoGroup {
+    public static func of(_ members: ItemID..., level: GroupingLevel = .standard) -> PhotoGroup {
+        of(members, level: level)
+    }
+    public static func of(_ members: [ItemID], level: GroupingLevel = .standard) -> PhotoGroup {
         PhotoGroup(
-            kind: .lookAlike(.standard), members: members.sorted(), ranking: members,
+            kind: .lookAlike(level), members: members.sorted(), ranking: members,
             lostOn: Dictionary(uniqueKeysWithValues: members.dropFirst().map { ($0, .aesthetics) }), revision: 2,
             threshold: 0.2)
     }
