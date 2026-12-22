@@ -55,10 +55,15 @@ struct ItemPicture: View {
                 }
             }
             .clipped()
+            // Clipping hides what sticks out and leaves it in reach of a finger and of VoiceOver.
+            .contentShape([.interaction, .accessibility], .rect)
             .onGeometryChange(for: Double.self) { max($0.size.width, $0.size.height) } action: { side = $0 }
             .task(id: Request(item: item, state: row?.state, side: side)) {
                 guard let row, side > 0 else { return }
-                image = await session.pictures.thumbnail(of: row, longEdge: Int(side * scale))
+                let found = await session.pictures.thumbnail(of: row, longEdge: Int(side * scale))
+                // A request for an earlier size or item can be answered after the one that replaced it.
+                guard !Task.isCancelled else { return }
+                image = found
                 isMissing = image == nil
             }
             // The row or card around it says what it is.
