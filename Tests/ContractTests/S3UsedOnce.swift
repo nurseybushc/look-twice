@@ -7,7 +7,7 @@ import Testing
 @Suite struct S3UsedOnce {
     let bench = QueueBench()
 
-    @Test(arguments: [PromptChoice.delete, .dontAllow, .fail("Photos is busy.")])
+    @Test(arguments: [PromptChoice.delete, .dontAllow, .fail(.error(about: []))])
     func aListIsSpentWhateverPhotosAnswers(choice: PromptChoice) async throws {
         bench.library.onPrompt { _ in choice }
         let queue = try await bench.launch(photos: ["a"])

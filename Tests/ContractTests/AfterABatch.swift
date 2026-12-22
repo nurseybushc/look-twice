@@ -157,7 +157,7 @@ import Testing
         #expect(engine.status.value.app.notices.count == (isGone ? 2 : 1))
     }
 
-    @Test(arguments: [PromptChoice.dontAllow, .fail("Photos is busy.")])
+    @Test(arguments: [PromptChoice.dontAllow, .fail(.error(about: []))])
     func aBatchThatRemovedNothingIsNotWatched(choice: PromptChoice) async throws {
         let engine = try await launch(.keeper)
         bench.library.onPrompt { _ in choice }
@@ -166,6 +166,31 @@ import Testing
         bench.library.remove(["keeper"])
         await engine.deliver(bench.library)
         #expect(engine.status.value.app.notices.isEmpty)
+    }
+
+    /// A cut in access settled the request with the photo still there, and then the user chose Delete. What it rested
+    /// on is watched from then on, unless the cut had taken it out of view.
+    @Test(arguments: Support.allCases, [true, false])
+    func aBatchDeletedAfterItWasSettledIsWatched(support: Support, isInView: Bool) async throws {
+        let engine = try await launch(support)
+        let prompt = HeldPrompt(bench.library)
+        async let answer = engine.queue.send("photo")
+        await prompt.appears()
+        bench.library.setSelected(isInView, support.rawValue)
+        bench.library.setAccess(.limited)
+        await engine.deliver(bench.library)
+        #expect(engine.settled.map(\.present) == [1])
+        #expect(!bench.attempts.names(support.rawValue))
+        prompt.answer(.delete)
+        #expect(await answer == .settledEarlier)
+        #expect(bench.attempts.names(support.rawValue) == isInView)
+        await engine.deliver(bench.library)
+        await engine.enterForeground()
+        #expect(engine.status.value.app.notices.map(\.missing) == [0])
+
+        bench.library.remove([support.rawValue])
+        await engine.deliver(bench.library)
+        #expect(engine.status.value.app.notices.map(\.missing) == (isInView ? [0, 1] : [0]))
     }
 
     /// Two batches, two keepers, and each notice names its own batch.

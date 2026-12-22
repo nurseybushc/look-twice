@@ -84,5 +84,15 @@ public enum DeleteAnswer: Hashable, Sendable {
     case success
     /// The user chose Don't Allow.
     case refused
-    case failed(String)
+    case failed(DeleteFailure)
+}
+
+/// Why a request was not carried out.
+public enum DeleteFailure: Hashable, Sendable {
+    /// The app has no access to Photos, so it asked nothing.
+    case noAccess
+    /// Photos did not return these, or lets no app delete them. So the app asked nothing.
+    case notDeletable(Set<ItemID>)
+    /// Photos answered with an error, and named the items it is about if it could.
+    case error(about: Set<ItemID>)
 }

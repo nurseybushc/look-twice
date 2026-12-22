@@ -148,13 +148,14 @@ extension DeleteQueue {
     private func finish(_ attempt: Attempt, _ answer: DeleteAnswer) -> Confirmation {
         // Cutting access closes an open attempt, and the answer to it can still arrive after that.
         guard attempts.open?.id == attempt.id else {
+            if case .success = answer { correct(attempt) }
             validate()
             return .settledEarlier
         }
         switch answer {
-        case .success: return .answered(close(attempt, as: .removed, isAnswered: true), error: nil)
-        case .refused: return .answered(close(attempt, as: .refused, isAnswered: true), error: nil)
-        case .failed(let message): return .answered(close(attempt, as: .failed, isAnswered: true), error: message)
+        case .success: return .answered(close(attempt, as: .removed, isAnswered: true), failure: nil)
+        case .refused: return .answered(close(attempt, as: .refused, isAnswered: true), failure: nil)
+        case .failed(let failure): return .answered(close(attempt, as: .failed, isAnswered: true), failure: failure)
         }
     }
 
@@ -179,16 +180,44 @@ extension DeleteQueue {
             notCheckable: succeeded ? 0 : missing.count, missingSupports: missingSupports.count)
 
         // What was reported just now is not reported again. A refused request removed nothing to watch for.
-        let watched = attempt.supports.subtracting(missingSupports)
-        var watch: Watch?
-        if outcome != .refused, !missing.isEmpty, !watched.isEmpty {
-            watch = Watch(
-                id: attempt.id, sentAt: attempt.startedAt, count: missing.count,
-                endsAt: attempt.startedAt + FixedValues.watchPeriod, supports: watched, missing: missingSupports.count)
-        }
+        let watched = outcome == .refused ? [] : attempt.supports.subtracting(missingSupports)
+        let watch = Watch(attempt, missing: missing, supports: watched, reported: missingSupports.count)
         for id in missing { decisions[id] = nil }
         attempts.close(summary, watch: watch, untold: isAnswered ? nil : .attemptSettled(summary))
         validate()
         return summary
+    }
+
+    /// Photos carried out a request that was closed with every photo still there, and the user has been told so. They
+    /// are told anew, and what the batch rested on is watched. It counts as if the photos had gone a moment earlier:
+    /// they could not be checked.
+    private func correct(_ attempt: Attempt) {
+        guard let told = attempts.remains.closed.last(where: { $0.id == attempt.id }), told.notCheckable == 0
+        else { return }
+        let found = read(Set(attempt.items).union(attempt.supports))
+        let missing = attempt.items.filter { found[$0] == nil }
+        guard !missing.isEmpty else { return }
+        let summary = AttemptSummary(
+            id: told.id, startedAt: told.startedAt, closedAt: told.closedAt, outcome: told.outcome, removed: 0,
+            present: told.present - missing.count, notCheckable: missing.count, missingSupports: 0)
+        for id in missing { decisions[id] = nil }
+        attempts.change {
+            $0.closed.removeAll { $0.id == told.id }
+            $0.closed.append(summary)
+            $0.untold.put(.attemptSettled(summary))
+            // Those out of view went with the cut in access, and are not followed.
+            let supports = attempt.supports.intersection(found.keys)
+            if let watch = Watch(attempt, missing: missing, supports: supports) { $0.watches.append(watch) }
+        }
+    }
+}
+
+extension Watch {
+    /// nil when there is nothing to watch, or no reason to.
+    fileprivate init?(_ attempt: Attempt, missing: [ItemID], supports: Set<ItemID>, reported: Int = 0) {
+        guard !missing.isEmpty, !supports.isEmpty else { return nil }
+        self.init(
+            id: attempt.id, sentAt: attempt.startedAt, count: missing.count,
+            endsAt: attempt.startedAt + FixedValues.watchPeriod, supports: supports, missing: reported)
     }
 }

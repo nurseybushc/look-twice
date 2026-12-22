@@ -80,7 +80,7 @@ public enum ReviewRefusal: Hashable, Sendable {
 public enum Confirmation: Hashable, Sendable {
     case notSent(SendRefusal)
     /// Photos answered.
-    case answered(AttemptSummary, error: String?)
+    case answered(AttemptSummary, failure: DeleteFailure?)
     /// Photos answered after the attempt had been closed because access was cut or the library replaced.
     case settledEarlier
 }

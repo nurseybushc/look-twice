@@ -41,7 +41,10 @@ import Testing
     }
 
     /// The decisions come back as they were, and sending them again takes a new final review.
-    @Test(arguments: [PromptChoice.dontAllow, .fail("Photos is busy.")], [PhotosAccess.full, .limited])
+    @Test(
+        arguments: [
+            PromptChoice.dontAllow, .fail(.noAccess), .fail(.notDeletable(["b"])), .fail(.error(about: ["a"])),
+        ], [PhotosAccess.full, .limited])
     func aRequestThatRemovedNothingLeavesTheDecisions(choice: PromptChoice, access: PhotosAccess) async throws {
         let engine = try await launch(access)
         let decisions = engine.queue.updates.value.decisions
@@ -49,9 +52,9 @@ import Testing
         let answer = await engine.queue.send("a", "b")
         let summary = try #require(answer?.summary)
         #expect((summary.removed, summary.present, summary.notCheckable) == (0, 2, 0))
-        if case .fail(let message) = choice {
+        if case .fail(let failure) = choice {
             #expect(summary.outcome == .failed)
-            #expect(answer == .answered(summary, error: message))
+            #expect(answer == .answered(summary, failure: failure))
         } else {
             #expect(summary.outcome == .refused)
         }
@@ -88,9 +91,22 @@ import Testing
         #expect(try bench.notices.isEmpty)
     }
 
+    /// Photos had deleted one of the two before it ran into an error.
+    @Test func anErrorHalfwayCallsNothingRemoved() async throws {
+        let engine = try await launch()
+        bench.library.onPrompt { [bench] _ in
+            bench.library.remove(["a"])
+            return .fail(.error(about: ["b"]))
+        }
+        let summary = try #require(await engine.queue.send("a", "b")?.summary)
+        #expect((summary.removed, summary.present, summary.notCheckable) == (0, 1, 1))
+        #expect(engine.queue.updates.value.decisions.keys.sorted() == ["b", "c"])
+        try await expectSettled(engine)
+    }
+
     /// Hidden or taken out of the selection under the prompt. It may be deleted for all the app knows.
     @Test(
-        arguments: [PromptChoice.dontAllow, .fail("Photos is busy."), .noAnswer(removing: false)],
+        arguments: [PromptChoice.dontAllow, .fail(.error(about: [])), .noAnswer(removing: false)],
         [Change.hidden, .deselected])
     func aPhotoThatLeavesViewUnderThePromptIsNotCheckable(choice: PromptChoice, change: Change) async throws {
         var engine = try await launch(change == .deselected ? .limited : .full)
@@ -154,6 +170,35 @@ import Testing
         #expect(engine.status.value.app.notices == told)
         #expect(engine.queue["a"] == nil)
         #expect((engine.queue["b"] != nil) == (access == .limited && bench.library.keeps("b")))
+        try await expectSettled(engine)
+    }
+
+    /// Access is cut under the prompt with both photos still in view, so the user hears that nothing was deleted. Then
+    /// they choose Delete. That is told in place of the first notice, whether or not they have seen it, and still
+    /// nothing is called removed.
+    @Test(arguments: [true, false])
+    func aRequestCarriedOutAfterItWasSettledIsToldAnew(isFirstSeen: Bool) async throws {
+        let engine = try await launch()
+        let prompt = HeldPrompt(bench.library)
+        async let answer = engine.queue.send("a", "b")
+        await prompt.appears()
+        bench.library.setAccess(.limited)
+        await engine.deliver(bench.library)
+        let first = try #require(engine.settled.first)
+        #expect((first.present, first.notCheckable) == (2, 0))
+        if isFirstSeen { await engine.dismiss(.attemptSettled(first)) }
+
+        prompt.answer(.delete)
+        #expect(await answer == .settledEarlier)
+        await engine.deliver(bench.library)
+        await engine.enterForeground()
+        #expect(engine.status.value.app.notices.map(\.id) == [.attempt(first.id)])
+        let second = try #require(engine.settled.first)
+        #expect(second.outcome == .accessReduced)
+        #expect((second.removed, second.present, second.notCheckable) == (0, 0, 2))
+        #expect(engine.queue.updates.value.decisions.keys.sorted() == ["c"])
+        #expect(engine.queue.updates.value.vanished == 0)
+        #expect(try bench.notices == [.attemptSettled(second)])
         try await expectSettled(engine)
     }
 

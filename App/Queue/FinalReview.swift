@@ -16,7 +16,7 @@ final class FinalReview: Identifiable {
         /// The list still stands, but these statements hold now and were not on screen when it opened.
         case restated([ReviewStatement])
         case notSent(SendRefusal)
-        case answered(AttemptSummary)
+        case answered(AttemptSummary, DeleteFailure?)
         /// The request was closed before Photos answered, because access was cut or the library replaced.
         case settledEarlier
     }
@@ -110,12 +110,14 @@ final class FinalReview: Identifiable {
                 check()
             case .notSent(let refusal):
                 stage = .notSent(refusal)
-            case .answered(let summary, _):
-                stage = .answered(summary)
+            case .answered(let summary, let failure):
+                stage = .answered(summary, failure)
                 // The user may have closed the wait. What came of a delete is shown all the same.
                 session.review = self
             case .settledEarlier:
                 stage = .settledEarlier
+                // Photos may have deleted what was still there when the request was closed. Home says so then.
+                await session.engine.enterForeground()
             }
         }
     }

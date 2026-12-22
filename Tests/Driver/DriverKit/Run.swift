@@ -164,7 +164,7 @@ public actor Run {
         "edit", "revert", "favorite", "unfavorite", "set_date", "touch", "rewrite", "remove", "hide", "unhide", "add",
     ]
     private static let answers: [String: PromptChoice?] = [
-        "success": .delete, "refuse": .dontAllow, "error": .fail("Photos is busy."), "never": nil,
+        "success": .delete, "refuse": .dontAllow, "error": .fail(.error(about: [])), "never": nil,
     ]
     private static let moments = Dictionary(uniqueKeysWithValues: Trouble.Moment.allCases.map { ($0.rawValue, $0) })
 
@@ -281,7 +281,7 @@ public actor Run {
         if isAsked {
             prompts.append(Prompt(pause: pause, confirmation: confirmation))
         } else {
-            try take(await confirmation.value)
+            try await take(confirmation.value)
         }
     }
 
@@ -292,14 +292,15 @@ public actor Run {
         let prompt = prompts.removeFirst()
         guard let choice else { return silent.append(prompt) }
         prompt.pause.goOn(choice)
-        try take(await prompt.confirmation.value)
+        try await take(prompt.confirmation.value)
     }
 
-    private func take(_ confirmation: Confirmation) throws {
+    /// Does what the final review does with the answer.
+    private func take(_ confirmation: Confirmation) async throws {
         switch confirmation {
         case .notSent(let refusal): throw Refused(name(of: refusal))
         case .answered(let summary, _): answered = summary
-        case .settledEarlier: break
+        case .settledEarlier: try await app.enterForeground()
         }
     }
 

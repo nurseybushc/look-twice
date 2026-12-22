@@ -12,23 +12,21 @@ public struct PhotoKitDeleter: PhotoDeleter {
     /// Sends the whole list or nothing, once. With no answer nobody knows what happened, so it never
     /// tries again and sets no time limit.
     public func delete(_ items: [ItemID]) async -> DeleteAnswer {
-        let ids = Set(items.map(\.rawValue))
         // Asking Photos for anything without access would make iOS show its access prompt.
         let access = PHPhotoLibrary.authorizationStatus(for: .readWrite)
-        guard access == .authorized || access == .limited else { return .failed("The app has no access to Photos.") }
+        guard access == .authorized || access == .limited else { return .failed(.noAccess) }
 
         let options = PHFetchOptions()
         options.includeHiddenAssets = false
         options.includeAllBurstAssets = true
         options.includeAssetSourceTypes = .typeUserLibrary
-        let fetched = PHAsset.fetchAssets(withLocalIdentifiers: Array(ids), options: options)
+        let fetched = PHAsset.fetchAssets(withLocalIdentifiers: items.map(\.rawValue), options: options)
         // A fetch by identifier returns hidden items unless it is told not to, so each item is checked too.
         // Photos raises an exception for one that an app may not delete.
         let found = fetched.objects(at: IndexSet(integersIn: 0..<fetched.count))
             .filter { !$0.isHidden && $0.canPerform(.delete) }
-        guard !ids.isEmpty, Set(found.map(\.localIdentifier)) == ids else {
-            return .failed("Photos did not return every item on the list, so nothing was sent.")
-        }
+        let missing = Set(items).subtracting(found.map { ItemID($0.localIdentifier) })
+        guard !items.isEmpty, missing.isEmpty else { return .failed(.notDeletable(missing)) }
 
         // The form of this call that can be awaited ends the app on a failure without an error, and Photos
         // does not rule one out.
@@ -36,11 +34,12 @@ public struct PhotoKitDeleter: PhotoDeleter {
             PHPhotoLibrary.shared().performChanges { @Sendable in
                 PHAssetChangeRequest.deleteAssets(found as NSArray)
             } completionHandler: { @Sendable isDone, error in
+                let named = (error as NSError?)?.userInfo[PHLocalIdentifiersErrorKey] as? [String] ?? []
                 let answer: DeleteAnswer =
                     switch error {
                     case _ where isDone: .success
                     case PHPhotosError.userCancelled?: .refused
-                    default: .failed(error?.localizedDescription ?? "Photos gave no reason.")
+                    default: .failed(.error(about: Set(items).intersection(named.map { ItemID($0) })))
                     }
                 waiting.resume(returning: answer)
             }

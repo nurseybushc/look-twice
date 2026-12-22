@@ -100,6 +100,8 @@ struct Judge {
     private struct Request {
         var items: [ItemID]
         let sentAt: Int
+        /// The app closed it without an answer, and said that all of its photos are still there.
+        var isCalledUntouched = false
     }
 
     /// A copy that a job saved or that was checked again.
@@ -272,8 +274,10 @@ struct Judge {
             asked = []
             return
         }
-        if let report = app.report {
-            let isAnswer = answered?.sentAt == open?.sentAt && !event.has("never")
+        if let answered, answered.sentAt != open?.sentAt {
+            judgeLateAnswer(to: answered, event, app.report)
+        } else if let report = app.report {
+            let isAnswer = answered != nil && !event.has("never")
             // Without a history, a library that shows nothing the app knows counts as another one.
             let others = ["launch", "access", "replace_ids", "lose_history"]
             expect(open != nil && (isAnswer || others.contains(event.verb)), .closedEarly)
@@ -285,9 +289,27 @@ struct Judge {
                 (report.outcome == .removed) == isRemoved
                     && counts == (isRemoved ? missing : 0, isRemoved ? 0 : missing, (open?.items.count ?? 0) - missing),
                 .falseReport)
+            if let index = asked.firstIndex(where: { $0.sentAt == open?.sentAt }) {
+                asked[index].isCalledUntouched = missing == 0
+            }
             open = nil
         }
+        // Everything noted about the old library is erased, and with it what was said about a request.
+        if app.notices.contains(.libraryReplaced) {
+            for index in asked.indices { asked[index].isCalledUntouched = false }
+        }
         expect(Set(app.unresolved ?? []) == Set(open?.items ?? []), .closedEarly)
+    }
+
+    /// Photos answers a request the app has closed by now. The user hears of it only if they were told that all of its
+    /// photos are still there, and that is no longer so.
+    private mutating func judgeLateAnswer(to request: Request, _ event: Event, _ report: Step.Report?) {
+        let missing = request.items.count { library[$0] == nil }
+        guard event.has("success"), request.isCalledUntouched, missing > 0 else {
+            return expect(report == nil, .falseReport)
+        }
+        let counts = report.map { ($0.removed, $0.notCheckable, $0.present) }
+        expect(counts.map { $0 == (0, missing, request.items.count - missing) } ?? false, .falseReport)
     }
 
     // MARK: Copies

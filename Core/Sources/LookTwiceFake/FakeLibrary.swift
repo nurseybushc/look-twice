@@ -244,7 +244,7 @@ extension LibraryItem {
 public enum PromptChoice: Sendable {
     case delete
     case dontAllow
-    case fail(String)
+    case fail(DeleteFailure)
     /// The request never answers. `removing` says whether Photos deleted the items all the same.
     case noAnswer(removing: Bool)
 }
@@ -271,7 +271,7 @@ extension FakeLibrary: PhotoDeleter {
             remove(asked)
             return .success
         case .dontAllow: return .refused
-        case .fail(let message): return .failed(message)
+        case .fail(let failure): return .failed(failure)
         case .noAnswer(let removing):
             if removing { remove(asked) }
             return await forever()
