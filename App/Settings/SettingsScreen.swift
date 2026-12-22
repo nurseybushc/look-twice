@@ -9,7 +9,7 @@ struct SettingsScreen: View {
         List {
             Section("Photos access") {
                 Banner(
-                    title: model.access.name, line: model.access.line(offersCopies: session.engine.gates.copyJobs),
+                    title: model.access.name, line: model.access.line(offersCopies: model.ownGates.copyJobs),
                     symbol: model.access.symbol
                 ) { AccessButtons() }
             }
@@ -36,7 +36,7 @@ struct SettingsScreen: View {
                     Text("Every screen works with them, and nothing you do there touches your own photos.")
                 }
             }
-            LeftOutSection(gates: (model.library ?? session).engine.gates)
+            LeftOutSection(gates: model.ownGates)
             Section("About") {
                 Link("Privacy policy", destination: ProjectLinks.privacyPolicy)
                 Link("Source code", destination: ProjectLinks.source)

@@ -12,11 +12,15 @@ struct AccessStep: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("iOS asks next whether this app may use your photos. It needs them to:")
-                    Purpose(line: "show you similar photos and large videos", symbol: "square.on.square")
-                    Purpose(line: "save the smaller copies you ask for", symbol: "arrow.down.right.and.arrow.up.left")
-                    Purpose(line: "delete what you confirm", symbol: "trash")
-                    Text("You can choose only some photos. Then the app sees those and no others.")
+                    // iOS asks only once. The app can have been closed between that answer and the end of the welcome.
+                    let asks = model.access == .notAsked
+                    if asks {
+                        Text("iOS asks next whether this app may use your photos. With them, the app can:")
+                    } else {
+                        Text("With your photos, the app can:")
+                    }
+                    ForEach(Purpose.all(model.ownGates), id: \.symbol) { $0 }
+                    if asks { Text("You can choose only some photos. Then the app sees those and no others.") }
                 }
                 SharedLibraryQuestion(answer: $sharesLibrary)
             }
@@ -39,10 +43,21 @@ struct AccessStep: View {
     }
 }
 
-private struct Purpose: View {
+struct Purpose: View {
     let line: LocalizedStringResource
     let symbol: String
     @ScaledMetric private var column = 28.0
+
+    /// What this version uses the user's photos for.
+    static func all(_ gates: Gates) -> [Purpose] {
+        var all = [Purpose(line: "show you similar photos and large videos", symbol: "square.on.square")]
+        if gates.copyJobs {
+            all.append(
+                Purpose(line: "save the smaller copies you ask for", symbol: "arrow.down.right.and.arrow.up.left"))
+        }
+        if gates.realDeletes { all.append(Purpose(line: "delete what you confirm", symbol: "trash")) }
+        return all
+    }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {

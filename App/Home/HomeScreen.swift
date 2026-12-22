@@ -82,7 +82,7 @@ private struct EmptyLibrary: View {
                 if session.isSample {
                     Text("No sample photos are left. They are back the next time the app opens.")
                 } else if session.status.access == .limited {
-                    Text("None of the photos you chose is in your library now. Choose more to see them here.")
+                    Text("This app sees only the photos you choose, and there are none right now. Choose more to see them here.")
                 } else {
                     Text("There are no photos or videos in your library. New ones show up here by themselves.")
                 }

@@ -48,6 +48,8 @@ final class AppModel {
 
     var session: Session? { showsOwnLibrary ? library : sample }
     var access: PhotosAccess { library?.status.access ?? .notAsked }
+    /// What this build offers for the user's own library, also while the sample library is on screen.
+    var ownGates: Gates { library?.engine.gates ?? .allClosed }
     private var showsOwnLibrary: Bool { access.reach > 0 && !isTouring }
 
     /// Opens the user's library first, whatever the access. That settles unfinished work and erases what

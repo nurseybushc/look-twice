@@ -5,7 +5,7 @@ import Testing
 
 @testable import LookTwice
 
-/// What Home says about the state the app is in.
+/// What Home and the welcome say about the state the app is in.
 @Suite(.timeLimit(.minutes(5))) struct HomeTests {
     /// It was sent, whatever has become of it since, so there is nothing for the user to look at before the answer.
     @Test func whatPhotosIsBeingAskedAboutNeedsNoOtherLook() async throws {
@@ -38,5 +38,15 @@ import Testing
         }
         let hot = PauseLine.reason(isLowOnPower: false, heat: .serious)
         #expect(hot != PauseLine.reason(isLowOnPower: true, heat: .nominal))
+    }
+
+    /// Nobody is asked for access for something this version does not do.
+    @Test func theWelcomeNamesCopiesAndDeletesOnlyInABuildThatHasThem() {
+        #expect(Purpose.all(.allClosed).map(\.symbol) == ["square.on.square"])
+        var gates = Gates()
+        gates.realDeletes = true
+        #expect(Purpose.all(gates).map(\.symbol) == ["square.on.square", "trash"])
+        gates.copyJobs = true
+        #expect(Purpose.all(gates).count == 3)
     }
 }

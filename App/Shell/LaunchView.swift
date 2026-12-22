@@ -19,7 +19,7 @@ struct LaunchView: View {
             } description: {
                 Text("They say what was queued and what was sent, so nothing is shown or deleted without them. This can pass once the device is unlocked or has some space left.")
             } actions: {
-                Button("Try again") { Task { await model.start() } }
+                Button("Try again") { Task { await model.start() } }.buttonStyle(.roomy).controlSize(.large)
             }
         case .ready:
             if let session = model.session {

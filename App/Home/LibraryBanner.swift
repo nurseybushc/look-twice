@@ -23,7 +23,7 @@ struct LibraryBanner: View {
     private var line: LocalizedStringResource {
         session.isSample && model.access.reach > 0
             ? "Nothing you do here touches your own photos."
-            : model.access.line(offersCopies: session.engine.gates.copyJobs)
+            : model.access.line(offersCopies: model.ownGates.copyJobs)
     }
 }
 

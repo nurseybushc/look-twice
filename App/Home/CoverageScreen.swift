@@ -58,7 +58,7 @@ private struct CoverageNumbers: View {
         Section("What this means") {
             Text("Groups can miss photos. A photo that was left out is in no group of look-alikes, even if it looks like another one.")
             Text("Photos are compared only with others taken at nearly the same time.")
-            Text("Months and the lists show everything, compared or not.")
+            Text("Months and the lists don’t depend on this. They also show what was left out. Only an item without a date is in no month.")
         }
     }
 }

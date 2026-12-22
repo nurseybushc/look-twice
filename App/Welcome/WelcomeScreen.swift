@@ -56,7 +56,7 @@ struct WelcomeScreen: View {
             Point(
                 title: "Everything stays on this device",
                 line: "The app has no account and never goes online.",
-                symbol: "iphone")
+                symbol: "lock")
         }
     }
 
