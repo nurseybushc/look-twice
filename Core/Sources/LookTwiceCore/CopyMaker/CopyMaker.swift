@@ -282,9 +282,10 @@ public actor CopyMaker {
         let placements = saver.placements(of: [record.original, copyID])
         // Below full access an item can be out of view, and both lists of albums are empty, which passes for equal.
         guard hasFullAccess else { return checkWithoutAlbums(record, copyID) }
-        // A result holds only while both halves are in view, so without one there is nothing to record.
-        guard let copy = items[copyID] else { return end(record, .interrupted) }
-        guard let original = items[record.original] else { return journal.drop([id]) }
+        // A result holds only while both halves are in view. Without one the queue drops this record next.
+        guard let copy = items[copyID], let original = items[record.original] else {
+            return end(record, .interrupted)
+        }
 
         var faults = FidelityCheck.saved(copy, named: file.name, of: original, placements: placements)
         let isAnother = content != nil && content?.digest != FileDigest(length: file.length, digest: file.digest)
