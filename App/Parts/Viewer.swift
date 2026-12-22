@@ -13,18 +13,35 @@ final class Original {
         case livePhoto(PHLivePhoto)
     }
 
+    /// An item with the content it has now. After an edit in Photos it is another one.
+    nonisolated struct Subject: Equatable {
+        let item: ItemID
+        let changedAt: Date?
+
+        init(_ row: AssetRow) {
+            item = row.id
+            changedAt = row.state.contentChangedAt
+        }
+    }
+
     private(set) var state = State.notAsked
+    /// What the state is about.
+    private var subject: Subject?
     /// Goes up each time a Live Photo is to play.
     private(set) var plays = 0
     private var reading: Task<Void, Never>?
 
+    /// The state for this photo. A screen that goes on to another one closes this a moment later, and SwiftUI can leave
+    /// that out. The last photo must not stand under the name of the next one meanwhile.
+    func state(of row: AssetRow) -> State { subject == Subject(row) ? state : .notAsked }
+
     func showFullQuality(of row: AssetRow, in session: Session) {
-        read { .picture(try await session.pictures.media.fullImage(of: row.id)) }
+        read(row) { .picture(try await session.pictures.media.fullImage(of: row.id)) }
     }
 
     /// Plays a video, or a Live Photo with its sound, from the start.
     func play(_ row: AssetRow, in session: Session) {
-        switch state {
+        switch state(of: row) {
         case .film(let player):
             player.seek(to: .zero)
             player.play()
@@ -32,7 +49,7 @@ final class Original {
             plays += 1
         default:
             let media = session.pictures.media
-            read {
+            read(row) {
                 guard row.media == .video else { return .livePhoto(try await media.livePhoto(of: row.id)) }
                 let player = AVPlayer(playerItem: try await media.playerItem(of: row.id))
                 player.play()
@@ -48,8 +65,9 @@ final class Original {
         state = .notAsked
     }
 
-    private func read(_ original: @escaping () async throws -> State) {
-        reading?.cancel()
+    private func read(_ row: AssetRow, _ original: @escaping () async throws -> State) {
+        close()
+        subject = Subject(row)
         state = .loading
         reading = Task {
             let read = (try? await original()) ?? .failed
@@ -65,8 +83,9 @@ struct ItemViewer: View {
     @Binding var zoom: Zoom
 
     var body: some View {
+        let state = original.state(of: row)
         Group {
-            switch original.state {
+            switch state {
             case .film(let player):
                 // It brings controls of its own.
                 VideoPlayer(player: player)
@@ -88,7 +107,7 @@ struct ItemViewer: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay {
-            if case .loading = original.state { ProgressView().padding().background(.background, in: .circle) }
+            if case .loading = state { ProgressView().padding().background(.background, in: .circle) }
         }
     }
 }

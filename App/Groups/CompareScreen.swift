@@ -89,7 +89,7 @@ private struct CompareView: View {
             .onChange(of: [one, two], initial: true) { navigator.photosInCompare[id] = [one, two] }
             // What was read is of a photo that is no longer here, or of one as it was before. The other one goes with
             // it: at two qualities the better picture would look like the better photo.
-            .onChange(of: [firstRow, secondRow].map(Content.init)) { closeOriginals() }
+            .onChange(of: [firstRow, secondRow].map(Original.Subject.init)) { closeOriginals() }
             .onDisappear { closeOriginals() }
         }
     }
@@ -103,15 +103,6 @@ private struct CompareView: View {
             // Two sizes are about as wide when they are as long.
             let size = String(localized: row.size.text).count
             return seen.insert("\(size) \(words.map { String(localized: $0) })").inserted
-        }
-    }
-
-    private struct Content: Equatable {
-        let item: ItemID
-        let changedAt: Date?
-        init(_ row: AssetRow) {
-            item = row.id
-            changedAt = row.state.contentChangedAt
         }
     }
 

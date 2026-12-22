@@ -45,6 +45,34 @@ import Testing
         #expect(screen.paints() == [.yellow])
     }
 
+    private struct Viewer: View {
+        let shown: Shown
+        let original: Original
+        @Environment(Session.self) private var session
+
+        var body: some View {
+            ItemViewer(row: session.index.rows[shown.item]!, original: original, zoom: .constant(Zoom()))
+        }
+    }
+
+    /// Nothing here closes it.
+    @Test func anOriginalIsShownForItsPhotoAlone() async throws {
+        let album = try await Album(["a", "b"])
+        album.pictures.paints = ["a": .green, "b": .yellow]
+        let shown = Shown(), original = Original()
+        let screen = try await OnScreen(Viewer(shown: shown, original: original).environment(album.session))
+        defer { screen.close() }
+        original.showFullQuality(of: album.session.index.rows["a"]!, in: album.session)
+        try await screen.until { screen.paints() == [album.pictures.original] }
+
+        shown.item = "b"
+        try await screen.until { screen.paints() == [.yellow] }
+        shown.item = "a"
+        try await screen.until { screen.paints() == [album.pictures.original] }
+        album.library.edit("a")
+        try await screen.until { screen.paints() == [.green] }
+    }
+
     // MARK: Several changes within one frame, of which SwiftUI passes on two
 
     private struct Settling: View {
