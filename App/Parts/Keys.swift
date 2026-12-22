@@ -14,6 +14,11 @@ extension KeyboardShortcut {
     static let zoomIn = KeyboardShortcut("+")
     static let zoomOut = KeyboardShortcut("-")
     static let fullQuality = KeyboardShortcut("f", modifiers: [])
+    /// While a picture is zoomed in. The arrows by themselves go on to another photo.
+    static let showLeft = KeyboardShortcut(.leftArrow, modifiers: .option)
+    static let showRight = KeyboardShortcut(.rightArrow, modifiers: .option)
+    static let showAbove = KeyboardShortcut(.upArrow, modifiers: .option)
+    static let showBelow = KeyboardShortcut(.downArrow, modifiers: .option)
 
     static let makeKeeper = KeyboardShortcut("m", modifiers: [])
     static let compare = KeyboardShortcut("c", modifiers: [])

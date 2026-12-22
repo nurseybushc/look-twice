@@ -42,6 +42,13 @@ struct Zoom: Equatable {
         center = shown(picture: picture, in: space)
     }
 
+    /// Shows more of the picture on one side, up to half of what is on screen at once.
+    mutating func look(toward edge: Edge, picture: CGSize, in space: CGSize) {
+        let across = edge == .leading ? 0.5 : edge == .trailing ? -0.5 : 0
+        let down = edge == .top ? 0.5 : edge == .bottom ? -0.5 : 0
+        move(by: CGSize(width: across * space.width, height: down * space.height), picture: picture, in: space)
+    }
+
     func offset(picture: CGSize, in space: CGSize) -> CGSize {
         let shown = shown(picture: picture, in: space)
         return CGSize(
@@ -59,7 +66,7 @@ struct Zoom: Equatable {
     }
 }
 
-/// Fits a picture into its space and zooms it. Everything a gesture does here a button or a tap does too.
+/// Fits a picture into its space and zooms it. Everything a gesture does here a button, a key and an action do too.
 struct Zoomable<Picture: View>: View {
     /// What VoiceOver calls the picture.
     let name: String
@@ -74,27 +81,43 @@ struct Zoomable<Picture: View>: View {
     var body: some View {
         let fitted = fitted
         // The picture is an overlay, so it never makes the space grow that it was measured by.
-        Color.clear
+        let element = Color.clear
             .overlay {
                 picture
                     .frame(width: fitted.width * zoom.scale, height: fitted.height * zoom.scale)
                     .offset(zoom.offset(picture: fitted, in: space))
             }
             .clipped()
-            // An offset is mirrored where people read from right to left, and a finger is not.
-            .environment(\.layoutDirection, .leftToRight)
+            .background { if zoom.canShrink { looks { $0.key($1) }.hidden() } }
             .contentShape(.rect)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { space = $0 }
             .gesture(drag, isEnabled: zoom.canShrink)
             .simultaneousGesture(pinch)
             .gesture(taps)
             .accessibilityElement(children: .ignore)
+            .accessibilityActions { if zoom.canShrink { looks { button, _ in button } } }
             .accessibilityLabel(name)
             .accessibilityAddTraits(.isImage)
             .accessibilityZoomAction { action in
                 change { $0.scale(to: action.direction == .zoomIn ? zoom.scale * 1.5 : zoom.scale / 1.5) }
             }
+        // A picture that is all on screen leaves the scrolling to the page around it.
+        return (zoom.canShrink ? element.accessibilityScrollAction { look(toward: $0) } : element)
+            // An offset is mirrored where people read from right to left, and a finger is not.
+            .environment(\.layoutDirection, .leftToRight)
     }
+
+    /// A button for each side of a zoomed picture, for whoever doesn't touch it.
+    @ViewBuilder private func looks(
+        _ button: (Button<Text>, KeyboardShortcut) -> some View
+    ) -> some View {
+        button(Button("Show more on the left") { look(toward: .leading) }, .showLeft)
+        button(Button("Show more on the right") { look(toward: .trailing) }, .showRight)
+        button(Button("Show more above") { look(toward: .top) }, .showAbove)
+        button(Button("Show more below") { look(toward: .bottom) }, .showBelow)
+    }
+
+    private func look(toward edge: Edge) { change { $0.look(toward: edge, picture: fitted, in: space) } }
 
     private var fitted: CGSize {
         guard space.width > 0, space.height > 0 else { return CGSize(width: 1, height: 1) }

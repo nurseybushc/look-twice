@@ -33,7 +33,8 @@ struct DecisionButton: View {
 extension View {
     /// Makes a picture or a row one thing for VoiceOver and Voice Control: what it is, where it stands, and
     /// Delete and Keep as named actions.
-    /// - Parameter open: what a tap does. One element for all of it passes no press on to a button inside.
+    /// - Parameter open: what a tap does. One element for all of it passes no press on to a button inside. Without it
+    ///   this is an `ItemViewer`, which is one element already.
     func item(
         _ row: AssetRow, from source: DecisionSource, saying more: String? = nil, open: (() -> Void)? = nil
     ) -> some View {
@@ -51,15 +52,17 @@ private struct ItemAccess: ViewModifier {
 
     func body(content: Content) -> some View {
         if let open {
-            element(content).accessibilityAddTraits(.isButton).accessibilityAction { open() }
+            named(content.accessibilityElement(children: .ignore))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { open() }
         } else {
-            element(content).accessibilityAddTraits(.isImage)
+            // Another element would hide the actions that zoom the picture and move it.
+            named(content)
         }
     }
 
-    private func element(_ content: Content) -> some View {
-        content
-            .accessibilityElement(children: .ignore)
+    private func named(_ element: some View) -> some View {
+        element
             .accessibilityLabel(row.spokenName)
             .accessibilityValue(value)
             .accessibilityInputLabels([Text(row.spokenName), Text(row.typeName)])
