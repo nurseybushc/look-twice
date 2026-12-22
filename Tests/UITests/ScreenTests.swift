@@ -172,8 +172,12 @@ final class LargestTextTests: ScreenTests {
         let things = (try? app.snapshot())?.all(but: [.navigationBar, .tabBar, .alert]) ?? []
         let words = things.filter { $0.elementType == .staticText && !$0.label.isEmpty }
         if words.isEmpty { note("There are no words to measure.", on: screen) }
-        for text in words where text.frame.width * text.frame.height < 800 * Double(text.label.count) {
-            note("“\(text.label)” is small, at \(text.frame.integral).", on: screen)
+        for text in words {
+            // A row of Home shows a number by itself and says what it counts as well.
+            let number = screen == "Home" ? text.label.wholeMatch(of: #/(\d+) \p{L}+/#)?.1 : nil
+            if text.frame.width * text.frame.height < 800 * Double(number?.count ?? text.label.count) {
+                note("“\(text.label)” is small, at \(text.frame.integral).", on: screen)
+            }
         }
     }
 }

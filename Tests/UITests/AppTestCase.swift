@@ -87,8 +87,9 @@ class AppTestCase: UITestCase {
                 tap(place.rawValue, file: file, line: line)
             }
         } else {
+            // The sidebar comes back by itself after a compare, and takes this button away.
             let show = app.buttons.matching(named("Show Sidebar")).firstMatch
-            if show.exists { show.tap() }
+            if show.exists, !show.waitForNonExistence(timeout: 3) { show.tap() }
             tap(place.rawValue, across: 0.1, file: file, line: line)
         }
         backToStart(of: place, file, line)
@@ -177,21 +178,21 @@ class AppTestCase: UITestCase {
 
     /// Reads the statements of the final review down to their last line. On a large screen all of them are in view.
     func readToTheEnd() {
+        find("Final review")
         let button = app.buttons.matching(named("Read on")).firstMatch
         let confirm = app.buttons.matching(named("Confirm")).firstMatch
-        let request = "Read the statements to the end first."
-        if button.exists {
-            find(request)
-            XCTAssertFalse(confirm.isEnabled, "Confirm does not wait.")
-        }
+        let request = app.staticTexts.matching(named("Read the statements to the end first.")).firstMatch
+        // With nothing left to read it goes by itself, a moment after the screen came up.
+        _ = button.waitForNonExistence(timeout: 1)
         var steps = 0
-        // In large text Read on stands above the pictures and stays there, and a finger does the rest.
-        while button.exists, !confirm.isEnabled, steps < 60 {
-            if button.isHittable, isClearOfBars(button) { button.tap() } else { scroll(1, across: 0.7) }
+        // In large text Read on is above the pictures and Confirm below the statements, and a finger does the rest.
+        while !confirm.exists || request.exists, steps < 60 {
+            // In this order, because the last line can come on screen in between.
+            XCTAssertFalse(confirm.exists && confirm.isEnabled && request.exists, "Confirm does not wait.")
+            if button.exists, button.isHittable, isClearOfBars(button) { button.tap() } else { scroll(1, across: 0.7) }
             steps += 1
         }
-        let isWaiting = app.staticTexts.matching(named(request)).firstMatch.exists
-        XCTAssertFalse(isWaiting, "The statements have no end.")
+        XCTAssertLessThan(steps, 60, "The statements have no end.")
     }
 
     /// Everything of this name: a button, a text, or a row whose name goes on with what else is on it.

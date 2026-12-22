@@ -81,8 +81,9 @@ import Testing
         await model.start()
         let library = try #require(model.library)
         library.say("This is locked.")
-        await model.tour(true)
         #expect(library.message != nil)
+        // On a busy machine this can take longer than the line stays.
+        await model.tour(true)
         try await until { library.message == nil }
     }
 
