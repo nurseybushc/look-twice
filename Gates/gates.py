@@ -48,16 +48,18 @@ class Gate(NamedTuple):
 SCORED = (PHOTOS + "VisionAnalyzer.swift", PHOTOS + "PhotoKitImages.swift", "Evaluation/held-out")
 GROUPED = (CORE + "Similarity", CORE + "Model/StartingValues.swift") + SCORED
 # The delete matrix: which photos are RAW or part of a burst, what locks them, and the request itself.
-DELETED = (ADAPTER, CORE + "DeleteQueue", PHOTOS + "InView.swift", PHOTOS + "LibraryItem+Photos.swift",
-           PHOTOS + "PhotoKitLibrary.swift")
-# The kill matrix and the fidelity checks: the job with its journal, the export, the save, and what is read back.
-COPIED = (CORE + "CopyMaker", CORE + "Storage", PHOTOS + "MediaExporter.swift",
+READ = (CORE + "Model", PHOTOS + "InView.swift", PHOTOS + "LibraryItem+Photos.swift", PHOTOS + "PhotoKitLibrary.swift")
+DELETED = (ADAPTER, CORE + "DeleteQueue") + READ
+# The kill matrix and the fidelity checks: the job with its journal and its limits, what a launch settles, the export,
+# the save, and what is read back.
+COPIED = (CORE + "CopyMaker", CORE + "Engine", CORE + "Library", CORE + "Storage", PHOTOS + "MediaExporter.swift",
           PHOTOS + "MediaFacts+AVFoundation.swift", PHOTOS + "PhotoKitCopySaver.swift", PHOTOS + "PhotoKitFiles.swift",
-          PHOTOS + "Video.swift")
+          PHOTOS + "PhotosRequest.swift", PHOTOS + "Video.swift") + READ
 
 GATES = {
-    "real-deletes": Gate((ADAPTER,) + tuple(
-        CORE + part for part in ("CopyMaker", "DeleteQueue", "Engine", "Library", "Model", "Storage"))),
+    # The contract tests, and all the code they run through.
+    "real-deletes": Gate((ADAPTER,) + tuple(CORE + part for part in (
+        "CopyMaker", "DeleteQueue", "Engine", "Index", "Library", "Model", "Similarity", "Storage"))),
     "level-strict": Gate(GROUPED, ("threshold",)),
     "level-standard": Gate(GROUPED, ("threshold", "usefulnessFloor")),
     "level-relaxed": Gate(GROUPED, ("threshold",)),
