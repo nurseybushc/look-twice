@@ -61,8 +61,9 @@ GATES = {
     "level-strict": Gate(GROUPED, ("threshold",)),
     "level-standard": Gate(GROUPED, ("threshold", "usefulnessFloor")),
     "level-relaxed": Gate(GROUPED, ("threshold",)),
-    "face-band": Gate((CORE + "Scoring",) + SCORED, ("bandWidth",)),
-    "only-here": Gate((CORE + "Review/OnlyHere.swift",) + SCORED),
+    # These two are judged inside the groups and against their keepers.
+    "face-band": Gate((CORE + "Scoring",) + GROUPED, ("bandWidth",)),
+    "only-here": Gate((CORE + "Review/OnlyHere.swift", CORE + "Scoring") + GROUPED),
     "utility-list": Gate(SCORED),
     **{"raw-ios-%d" % version: Gate(DELETED, version=version) for version in VERSIONS},
     **{"burst-ios-%d" % version: Gate(DELETED, version=version) for version in VERSIONS},
