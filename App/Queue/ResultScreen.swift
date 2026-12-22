@@ -15,7 +15,7 @@ struct ResultScreen: View {
             summary: summary, failure: failure, noun: review.noun,
             queued: review.list.items.count { session.queue.decisions[$0] != nil })
         Outcome(title: result.title, symbol: result.symbol, lines: result.lines) {
-            Button("Done", action: leave).key(.cancelAction)
+            Button("Done") { session.taps.take(leave) }.key(.cancelAction)
         } details: {
             if !result.named.isEmpty { NamedItems(review: review, items: result.named) }
             if summary.removed > 0 {

@@ -113,9 +113,10 @@ struct ReviewScreen: View {
 struct LeaveButton: View {
     let name: LocalizedStringResource
     let review: FinalReview
+    @Environment(Session.self) private var session
 
     var body: some View {
-        Button { Task { await review.leave() } } label: { Text(name) }
+        Button { session.taps.take { Task { await review.leave() } } } label: { Text(name) }
             .key(.cancelAction)
     }
 }

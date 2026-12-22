@@ -59,6 +59,7 @@ struct StaleRow: View {
             let group = session.queue.groups.first { $0.members.contains(row.id) }
             // Queued again now, the last one of a group would only be held back again.
             let isLast = reason == .lastOfGroup && group.map(session.isAllQueued) == true
+            let locks = session.locks(on: row)
             VStack(alignment: .leading, spacing: 10) {
                 QueuedItem(row: row, source: decision.source)
                 if isLast {
@@ -67,13 +68,16 @@ struct StaleRow: View {
                 } else {
                     Text(reason.line)
                 }
-                if let lock = session.locks(on: row).line { Text(lock) }
+                if let lock = locks.line { Text(lock) }
                 FlowLayout(spacing: 8) {
-                    if isLast {
-                        KeepButton(item: row.id)
-                    } else {
-                        DecisionButton(row: row, source: decision.source).labelStyle(.titleOnly)
+                    // Not a `DecisionButton`: like Keep, it takes its row away, and the next photo has its buttons in
+                    // the same place.
+                    if !isLast, locks.isEmpty {
+                        Button("Delete", role: .destructive) {
+                            session.taps.take { Task { await session.delete(row.id, from: decision.source) } }
+                        }
                     }
+                    KeepButton(item: row.id)
                     if let group { Button("Open its group") { navigator.open(.group(group.id, at: row.id)) } }
                 }
                 .buttonStyle(.roomy)
@@ -110,7 +114,8 @@ private struct InBatch: View {
         let isIncluded = Binding {
             !decision.isLeftOut
         } set: { isIncluded in
-            Task { await session.leaveOut(!isIncluded, [decision]) }
+            // It can come up where Keep was, or the OK of a notice.
+            session.taps.pass { Task { await session.leaveOut(!isIncluded, [decision]) } }
         }
         Tick(isOn: isIncluded, shape: "circle") { EmptyView() }
         .accessibilityLabel("Include \(name)")

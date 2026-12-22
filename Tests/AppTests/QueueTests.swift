@@ -185,6 +185,22 @@ import Testing
         #expect(Batch(session).chosen == ["bench"])
     }
 
+    /// A tick can come up where Keep was, and a double tap there was not meant for it. Ticks by themselves can be
+    /// tapped as fast as anyone likes.
+    @Test func aTickIgnoresOnlyTheRestOfATapOnSomethingElse() {
+        let taps = Taps(), start = ContinuousClock.now
+        var ticked = 0
+        func tick(after pauses: Double) { taps.pass(at: start + Taps.pause * pauses) { ticked += 1 } }
+        tick(after: 0)
+        tick(after: 0.1)
+        #expect(ticked == 2)
+        taps.take(at: start + Taps.pause) {}
+        tick(after: 1.5)
+        #expect(ticked == 2)
+        tick(after: 2)
+        #expect(ticked == 3)
+    }
+
     // MARK: Photos of one group
 
     /// Their type and their date are the same, so by ear they would all be one photo.

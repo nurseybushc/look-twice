@@ -158,9 +158,41 @@ final class TaskTests: AppTestCase {
         XCTAssertFalse(app.buttons["review"].exists, "There is something to send.")
         // Deciding again makes the two rest on nothing. The last one of the group still waits.
         tap("Delete")
+        find("Review 1 photo")
         tap("Delete")
         find("Review 2 photos")
         find("Delete the others first. Then this one can be queued again.")
+    }
+
+    /// A row goes with its tap, and the one below comes up under the finger.
+    func testADoubleTapInTheQueueDecidesAboutOnePhoto() {
+        open()
+        go(to: .similar)
+        // The first photo of a card is its keeper.
+        tap("Photo", within: 20)
+        tap("Queue the others")
+        find("2 photos of this group are in the queue.")
+        tap("Delete")
+        go(to: .queue)
+        find("Needs another look, 3 photos")
+        find("Keep").doubleTap()
+        find("Needs another look, 2 photos")
+    }
+
+    /// Each of these screens has its button where the one before it had its own, and can come up at once.
+    func testADoubleTapSkipsNoScreenOnTheWayToTheResult() {
+        open(.full)
+        tap("No", within: 60)
+        tap("Continue")
+        go(to: .screenshots)
+        tap("Delete", within: 20)
+        go(to: .queue)
+        // Upright, an iPad shows all of a short review at once, and Confirm waits for nothing.
+        turn(.portrait)
+        find("Review 1 photo").doubleTap()
+        readToTheEnd()
+        find("Confirm").doubleTap()
+        XCTAssertFalse(find("Removed 1 photo").waitForNonExistence(timeout: 2), "Nobody could read what came of it.")
     }
 
     // MARK: The card of a month

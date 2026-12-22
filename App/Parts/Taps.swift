@@ -6,8 +6,16 @@ final class Taps {
     private var last: ContinuousClock.Instant?
 
     func take(at now: ContinuousClock.Instant = .now, _ work: () -> Void) {
+        pass(at: now) {
+            last = now
+            work()
+        }
+    }
+
+    /// For a button that stays where it is and can be tapped as fast as anyone likes. It ignores only the rest of a tap
+    /// on what stood there before.
+    func pass(at now: ContinuousClock.Instant = .now, _ work: () -> Void) {
         if let last, now - last < Self.pause { return }
-        last = now
         work()
     }
 }

@@ -22,6 +22,7 @@ struct ReviewList: View {
     /// The least height that leaves room for a bar.
     @ScaledMetric private var leastHeight = 320.0
     @ScaledMetric private var tileWidth = 104.0
+    @Environment(Session.self) private var session
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var isListening
     @Environment(\.dynamicTypeSize) private var textSize
@@ -102,7 +103,8 @@ struct ReviewList: View {
     }
 
     private var confirmButton: some View {
-        Button("Confirm", role: .destructive, action: review.confirm)
+        // What comes next has its one button in this place, and a double tap must not take that away unread.
+        Button("Confirm", role: .destructive) { session.taps.take(review.confirm) }
             .key(.confirm)
             .disabled(review.obstacle != nil)
     }
