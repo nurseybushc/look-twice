@@ -21,7 +21,8 @@ enum Step: Hashable {
     case compare(PhotoGroup.ID, ItemID, ItemID)
     /// One item by itself, with the list it was opened from.
     case item(ItemID, DecisionSource)
-    case month(YearMonth)
+    /// `start` tells two months apart that share a year number, as they do in calendars with eras.
+    case month(YearMonth, start: Date? = nil)
     /// A copy that passed both checks, beside its original.
     case copyCompare(ItemID)
     /// How much of the library was compared, and what was left out.

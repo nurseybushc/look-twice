@@ -103,7 +103,7 @@ private struct StepScreen: View {
         case .group(let id, let item): GroupScreen(id: id, at: item)
         case .compare(let group, let left, let right): CompareScreen(group: group, left: left, right: right)
         case .item(let item, let source): ItemScreen(item: item, source: source)
-        case .month(let month): MonthScreen(month: month)
+        case .month(let month, let start): MonthScreen(month: month, start: start)
         case .copyCompare(let copy): CopyCompareScreen(copy: copy)
         case .coverage: CoverageScreen()
         }
