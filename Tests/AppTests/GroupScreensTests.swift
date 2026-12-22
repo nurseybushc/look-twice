@@ -1,12 +1,12 @@
-import LookTwiceCore
 import SwiftUI
 import Testing
 
 @testable import LookTwice
+@testable import LookTwiceCore
 
 /// Similar and the screens of one group, while photos come and go and the user moves around.
 @Suite(.enabled { await OnScreen.isPossible }, .timeLimit(.minutes(5))) struct GroupScreensTests {
-    /// As when they are deleted in Photos, or access to them is taken away.
+    /// As when they are deleted in Photos, or access to them is taken away. The groups hear of it last.
     @Test(arguments: [false, true])
     func allPhotosOfAnOpenGroupCanGoAtOnce(isComparing: Bool) async throws {
         let album = try await Album(["a", "b", "c"])
@@ -15,7 +15,8 @@ import Testing
         let screen = try await OnScreen(album)
         defer { screen.close() }
         try await screen.until { screen.takes("\u{8}") }
-        album.library.remove(["a", "b", "c"])
+        try await screen.untilDrawn()
+        album.changeIndex { $0.rows = [:] }
         try await screen.until { album.session.index.rows.isEmpty }
         try await screen.untilDrawn()
         #expect(!screen.takes("\u{8}"))
@@ -54,12 +55,46 @@ import Testing
         let screen = try await OnScreen(album)
         defer { screen.close() }
         try await screen.press(UIKeyCommand.inputRightArrow)
-        try await screen.untilDrawn()
-        #expect(album.navigator.photosInCompare[group] == ["d", "b"])
+        try await screen.until { album.navigator.photosInCompare[group] == ["d", "b"] }
         screen.window.traitOverrides.horizontalSizeClass = .regular
         try await screen.press(UIKeyCommand.inputRightArrow)
         try await screen.untilDrawn()
         #expect(album.navigator.photosInCompare[group] == ["d", "c"])
+    }
+
+    /// A list builds all of its sections at once. With one for each card, a large library took seconds to open.
+    @Test func thousandsOfGroupsOpenAsFastAsAFew() async throws {
+        func opening(_ count: Int) async throws -> Duration {
+            let album = try await Album((0..<count).map { [ItemID(rawValue: "a\($0)"), ItemID(rawValue: "b\($0)")] })
+            var best = Duration.seconds(60)
+            // More than once, because the machine may be busy with something else.
+            for _ in 0..<3 {
+                let similar = SimilarScreen().environment(album.navigator).environment(album.session)
+                let start = ContinuousClock.now
+                let screen = try await OnScreen(similar)
+                screen.window.layoutIfNeeded()
+                best = min(best, ContinuousClock.now - start)
+                try await screen.untilDrawn()
+                screen.close()
+            }
+            return best
+        }
+        let few = try await opening(10), many = try await opening(2000)
+        #expect(many < few * 3)
+    }
+
+    /// Or the end of the list would say that there are no groups, before anybody has looked.
+    @Test func similarIsStillLookingWhileTheLibraryIsRead() async throws {
+        let album = try await Album(["a"])
+        album.navigator.go(to: .similar)
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        try await screen.untilDrawn()
+        #expect(!screen.isSpinning)
+        album.changeIndex { $0.reading = .init(done: 1, total: 2) }
+        try await screen.until { album.session.isReading }
+        try await screen.untilDrawn()
+        #expect(screen.isSpinning)
     }
 
     @Test func aCardStaysWhereItIsUntilTheUserComesBackFromAnotherPlace() async throws {

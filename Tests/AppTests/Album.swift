@@ -15,10 +15,14 @@ final class Album {
     private let analyzer = FakeAnalyzer()
     private let pixels: [ItemID: CGSize]
 
+    convenience init(_ groups: [ItemID]..., pixels: [ItemID: CGSize] = [:]) async throws {
+        try await self.init(groups, pixels: pixels)
+    }
+
     /// - Parameters:
-    ///   - groups: The photos of each group in capture order. The first group is the latest.
+    ///   - groups: The photos of each group in capture order. The first group is the latest. One photo is no group.
     ///   - pixels: The size of each photo that has another one than most.
-    init(_ groups: [ItemID]..., pixels: [ItemID: CGSize] = [:]) async throws {
+    init(_ groups: [[ItemID]], pixels: [ItemID: CGSize] = [:]) async throws {
         self.pixels = pixels
         var gates = Gates()
         // The fake analyzer says how far apart two photos are, so any threshold does.
@@ -32,7 +36,8 @@ final class Album {
         for (number, photos) in groups.enumerated() { add(photos, hour: -number) }
         await model.start()
         await session.engine.finishWork()
-        while session.overview.groupsToReview.count < groups.count { try await Task.sleep(for: .milliseconds(10)) }
+        let count = groups.count { $0.count > 1 }
+        while session.overview.groupsToReview.count < count { try await Task.sleep(for: .milliseconds(10)) }
     }
 
     /// Adds a group. A later hour makes it a later one.
@@ -44,6 +49,13 @@ final class Album {
             library.add(
                 LibraryItem(id: photo, capturedAt: taken, pixelWidth: Int(size.width), pixelHeight: Int(size.height)))
         }
+    }
+
+    /// Tells the app something new about the index alone, as in the moment before the rest follows.
+    func changeIndex(_ change: (inout IndexState) -> Void) {
+        var index = session.engine.index.state.value
+        change(&index)
+        session.engine.index.state.send(index)
     }
 
     /// The groups to review, as the app lists them.

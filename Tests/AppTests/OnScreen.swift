@@ -8,6 +8,7 @@ final class OnScreen {
     static let isPossible = UIApplication.shared.isKind(of: UIApplication.self)
 
     let window: UIWindow
+    private let drawings = Drawings()
 
     init(_ view: some View) async throws {
         func scene() -> UIWindowScene? {
@@ -17,7 +18,7 @@ final class OnScreen {
         while scene() == nil { try await Task.sleep(for: .milliseconds(10)) }
         window = UIWindow(windowScene: scene()!)
         window.traitOverrides.horizontalSizeClass = .compact
-        window.rootViewController = UIHostingController(rootView: view)
+        window.rootViewController = UIHostingController(rootView: view.background { Counter(drawings: drawings) })
         window.isHidden = false
     }
 
@@ -39,8 +40,24 @@ final class OnScreen {
         while !isSo() { try await Task.sleep(for: .milliseconds(10)) }
     }
 
-    /// Until what has changed is drawn. Keys follow by a frame.
-    func untilDrawn() async throws { for _ in 0..<3 { try await Task.sleep(for: .milliseconds(20)) } }
+    /// Until what has changed is drawn. That takes more than one drawing, because one change leads to the next, and the
+    /// keys come last. It counts them, because a busy machine takes its time.
+    func untilDrawn() async throws {
+        for _ in 0..<3 {
+            drawings.asked += 1
+            try await Task.sleep(for: .milliseconds(20))
+            try await until { drawings.done == drawings.asked }
+        }
+        try await until { !isMoving }
+    }
+
+    /// Whether one screen is still making way for another.
+    private var isMoving: Bool {
+        func moves(_ controller: UIViewController) -> Bool {
+            controller.transitionCoordinator != nil || controller.children.contains(where: moves)
+        }
+        return window.rootViewController.map(moves) ?? false
+    }
 
     // MARK: Keys
 
@@ -59,6 +76,14 @@ final class OnScreen {
             (controller.keyCommands ?? []).map { ($0, controller) } + controller.children.flatMap(commands)
         }
         return window.rootViewController.map(commands)?.first { $0.0.input == key && $0.0.modifierFlags == modifiers }
+    }
+
+    // MARK: Views
+
+    /// Whether something on the screen says that it is still at work.
+    var isSpinning: Bool {
+        func spins(_ view: UIView) -> Bool { view is UIActivityIndicatorView || view.subviews.contains(where: spins) }
+        return spins(window)
     }
 
     // MARK: Colors
@@ -107,6 +132,20 @@ final class OnScreen {
             let start = (y * width + x) * 4
             return bytes[start..<start + 3].map { Double($0) / 255 }
         }
+    }
+}
+
+@Observable private final class Drawings {
+    var asked = 0
+    @ObservationIgnored var done = 0
+}
+
+private struct Counter: View {
+    let drawings: Drawings
+
+    var body: some View {
+        Color.clear.frame(width: 0, height: 0)
+            .onChange(of: drawings.asked, initial: true) { drawings.done = drawings.asked }
     }
 }
 
