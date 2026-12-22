@@ -17,14 +17,7 @@ public struct CopyRecord: Identifiable, Hashable, Codable, Sendable {
     /// The file that passed the check before saving.
     public struct CheckedFile: Hashable, Codable, Sendable {
         public var name: String
-        public var length: Int64
-        public var digest: String
-
-        public init(name: String, length: Int64, digest: String) {
-            self.name = name
-            self.length = length
-            self.digest = digest
-        }
+        public var content: FileDigest
     }
 
     /// How the library check after saving came out.

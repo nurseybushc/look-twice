@@ -70,13 +70,12 @@ extension OnFixtures {
 
                 let copy = try #require(photos.items([id])[id])
                 #expect(copy.fileName == name(for: original, kind))
-                let checked = FileDigest(length: file.length, digest: file.digest)
-                #expect(try await PhotoKitFiles().digest(of: id) == checked)
+                #expect(try await PhotoKitFiles().digest(of: id) == file.content)
                 if kind == .still {
                     #expect(!copy.isLive)
-                    #expect(try await PhotoKitFiles().stillDigest(of: original.id).digest == file.digest)
+                    #expect(try await PhotoKitFiles().stillDigest(of: original.id).digest == file.content.digest)
                 }
-                report.append("\(kind.rawValue): \(record.originalLength ?? 0) bytes became \(file.length)")
+                report.append("\(kind.rawValue): \(record.originalLength ?? 0) bytes became \(file.content.length)")
                 let (from, to) = (await rows(original), await rows(copy))
                 report += zip(from, to).map { "    \($0.0): \($0.1) -> \($1.1)" }
                 copies.append(id)

@@ -169,7 +169,7 @@ struct OtherCopyRow: View {
 
 nonisolated extension CopyListEntry {
     /// The length of the file that was checked, which is known even when iOS reports none.
-    var copySize: ItemSize? { record?.file.map { ItemSize(bytes: $0.length, source: .measured) } }
+    var copySize: ItemSize? { record?.file.map { ItemSize(bytes: $0.content.length, source: .measured) } }
 
     fileprivate var name: LocalizedStringResource {
         if case .pair(let standing) = status { standing.name } else { "The only version" }

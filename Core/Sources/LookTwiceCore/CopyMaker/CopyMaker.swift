@@ -137,7 +137,7 @@ public actor CopyMaker {
         guard let name = fileName(for: original, record) else { return end(record, .failed([.fileName])) }
         do {
             try journal.advance(record.id) {
-                $0.file = CopyRecord.CheckedFile(name: name, length: digest.length, digest: digest.digest)
+                $0.file = CopyRecord.CheckedFile(name: name, content: digest)
                 $0.originalLength = checked.originalLength
             }
         } catch {
@@ -288,7 +288,7 @@ public actor CopyMaker {
         }
 
         var faults = FidelityCheck.saved(copy, named: file.name, of: original, placements: placements)
-        let isAnother = content != nil && content?.digest != FileDigest(length: file.length, digest: file.digest)
+        let isAnother = content != nil && content?.digest != file.content
         if isAnother || copy.isEdited { faults.append(.content) }
         if (journal[id] ?? record).showsEarlierVersion(of: original) { faults.append(.originalChanged) }
         journal.note(id) {
@@ -398,7 +398,7 @@ public actor CopyMaker {
             library.items([copyID])[copyID]?.modifiedAt == content.state.modifiedAt
         else { return }
         journal.note(id) {
-            if content.digest == FileDigest(length: file.length, digest: file.digest) {
+            if content.digest == file.content {
                 $0.copyState = content.state
                 $0.copyChangedAt = nil
             } else {
@@ -457,7 +457,7 @@ public actor CopyMaker {
         }
         guard let digest = content.digest else { return try await finish(record, with: [.content], content.state) }
         // The journal knows which file was saved. A name does not.
-        if let file = unchecked?.file, digest != FileDigest(length: file.length, digest: file.digest) {
+        if let file = unchecked?.file, digest != file.content {
             faults.append(.content)
         }
         if kind.isVideo {
@@ -477,7 +477,7 @@ public actor CopyMaker {
         faults += FidelityCheck.saved(copy, named: name, of: original, placements: placements)
 
         record.originalLength = whole
-        record.file = CopyRecord.CheckedFile(name: name, length: digest.length, digest: digest.digest)
+        record.file = CopyRecord.CheckedFile(name: name, content: digest)
         return try await finish(record, with: faults, content.state)
     }
 
