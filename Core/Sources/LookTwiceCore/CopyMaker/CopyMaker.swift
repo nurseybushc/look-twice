@@ -207,7 +207,8 @@ public actor CopyMaker {
         else { return ([.exportFailed], digest, whole) }
         var faults = FidelityCheck.video(record.kind, original: original, copy: copy)
         // Without a length for the original, nothing shows that the copy is smaller.
-        if !(whole.map { FidelityCheck.isSmallEnough(digest.length, original: $0) } ?? false) { faults.append(.notSmaller) }
+        let isSmaller = whole.map { FidelityCheck.isSmallEnough(digest.length, original: $0) } ?? false
+        if !isSmaller { faults.append(.notSmaller) }
         return (faults, digest, whole)
     }
 
@@ -234,7 +235,8 @@ public actor CopyMaker {
 
     /// Compares the saved copy with its original and with the file that was checked.
     private func checkSaved(_ id: UUID) async {
-        guard let record = journal[id], record.isRunning, let copyID = record.copy, let file = record.file else { return }
+        guard let record = journal[id], record.isRunning, let copyID = record.copy, let file = record.file
+        else { return }
         let content = await content(of: copyID)
         let items = library.items([record.original, copyID])
         let placements = saver.placements(of: [record.original, copyID])
@@ -395,9 +397,8 @@ public actor CopyMaker {
         let whole = await length(of: originalID, measuring: true)
         var faults: [CopyFault] = []
         if kind.isVideo {
-            guard let from = await exporter.facts(of: originalID), let to = await exporter.facts(of: copyID), let whole else {
-                throw .notOnDevice
-            }
+            guard let from = await exporter.facts(of: originalID), let to = await exporter.facts(of: copyID), let whole
+            else { throw .notOnDevice }
             faults = FidelityCheck.video(kind, original: from, copy: to)
             if !FidelityCheck.isSmallEnough(content.digest.length, original: whole) { faults.append(.notSmaller) }
         } else {

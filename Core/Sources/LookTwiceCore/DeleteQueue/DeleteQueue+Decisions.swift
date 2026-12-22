@@ -90,7 +90,9 @@ extension DeleteQueue {
         return try change { () throws(DecisionRefusal) in try decideOthers(of: group, from: source) }
     }
 
-    private func decideOthers(of group: PhotoGroup, from source: DecisionSource) throws(DecisionRefusal) -> DecisionEffect {
+    private func decideOthers(
+        of group: PhotoGroup, from source: DecisionSource
+    ) throws(DecisionRefusal) -> DecisionEffect {
         let seen = look(at: Set(group.members))
         voidReview(of: group.members)
         guard let keeper = seen.items[group.keeper] else { throw .unavailable }
@@ -177,7 +179,9 @@ extension DeleteQueue {
     // MARK: Steps
 
     /// Runs a change and ends it, also when it was refused.
-    private func change(_ work: () throws(DecisionRefusal) -> DecisionEffect) throws(DecisionRefusal) -> DecisionEffect {
+    private func change(
+        _ work: () throws(DecisionRefusal) -> DecisionEffect
+    ) throws(DecisionRefusal) -> DecisionEffect {
         let before = decisions
         let result = Result(catching: work)
         settle()

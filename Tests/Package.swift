@@ -21,7 +21,7 @@ let package = Package(
         .testTarget(
             name: "StoreTests", dependencies: ["Bench", .product(name: "LookTwiceStore", package: "Core")],
             path: "StoreTests"),
-        // Both contracts: the fixed cases, every row of the spec's tables, and every rule switched off.
+        // Both contracts: the fixed cases, every row of their tables, and every rule switched off.
         .testTarget(name: "ContractTests", dependencies: ["Bench"], path: "ContractTests"),
         // The test driver: events in, trace out. The reference checker runs the executable.
         .target(name: "DriverKit", dependencies: core, path: "Driver/DriverKit"),

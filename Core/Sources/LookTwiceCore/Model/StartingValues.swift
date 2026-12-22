@@ -1,7 +1,7 @@
 import Foundation
 
-/// The spec's starting values, named in one place. Changing one is a person's decision, made on the
-/// tuning set. A threshold, band width or floor is not here: it lives in the evidence that set it, so
+/// Every starting value, named in one place. Changing one is a person's decision, made on the tuning
+/// set. A threshold, band width or floor is not here: it lives in the evidence that set it, so
 /// while its gate is closed the value does not exist.
 public enum StartingValues {
     /// Each photo is compared with at most this many of the photos that follow it.
@@ -20,8 +20,8 @@ public enum StartingValues {
     public static let spareSpace: Int64 = 200_000_000
 }
 
-/// How far two readings of one property may differ and still count as the same. The spec says what a copy
-/// has to keep and gives no tolerance, so a person sets these in M6.
+/// How far two readings of one property may differ and still count as the same. The copy
+/// contract gives no tolerance, so a person settles these once a device has shown what an export does.
 public enum FidelityTolerance {
     public static let duration: TimeInterval = 0.1
     /// Two containers round a frame rate of 29.97 differently.

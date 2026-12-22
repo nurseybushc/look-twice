@@ -13,8 +13,8 @@ public struct EngineStatus: Hashable, Sendable {
     public init() {}
 }
 
-/// Runs the modules together, in the order the spec fixes: access, then a replaced library, then
-/// unfinished work, then the index and everything built on it, and the watch on earlier batches last.
+/// Runs the modules together, in a fixed order: access, then a replaced library, then unfinished work,
+/// then the index and everything built on it, and the watch on earlier batches last.
 ///
 /// The screens and the test driver call the same functions: decisions and deletes on `queue`, copy jobs
 /// on `copies`, everything else here.
@@ -146,7 +146,8 @@ public actor ReviewEngine {
 
     /// The level in use. A level whose gate has closed since falls back to one that is open.
     public var groupingLevel: GroupingLevel? {
-        gates.levels[app.level] != nil ? app.level : (gates.offeredLevels.contains(.standard) ? .standard : gates.offeredLevels.first)
+        let offered = gates.offeredLevels
+        return [app.level, .standard].first(where: offered.contains) ?? offered.first
     }
 
     /// Regroups from the stored distances, and clears the group decisions of look-alike groups.

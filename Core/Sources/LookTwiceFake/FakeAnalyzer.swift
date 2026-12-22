@@ -44,7 +44,9 @@ public final class FakeAnalyzer: ImageAnalyzer, Sendable {
     public func featurePrint(of item: ItemID) async throws(AnalysisSkip) -> any FeaturePrint {
         let (skip, look) = state.withLock { state in
             state.printed.append(item)
-            return (state.skips[item], state.looks[item] ?? Double(item.rawValue.unicodeScalars.reduce(7) { ($0 &* 31 &+ Int($1.value)) % 1_000_003 }) + 1000)
+            // Without a look of its own a photo is like no other.
+            let place = item.rawValue.unicodeScalars.reduce(7) { ($0 &* 31 &+ Int($1.value)) % 1_000_003 }
+            return (state.skips[item], state.looks[item] ?? Double(place) + 1000)
         }
         if let skip { throw skip }
         return Print(look: look)

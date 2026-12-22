@@ -30,6 +30,12 @@ This file is the brief for coding agents. It carries both contracts and the rule
 ```sh
 (cd Core && swift build)
 (cd Tests && swift test)
+# The rules that a script can check, and the tests of that script
+python3 .github/rules/rules.py
+python3 -m unittest discover -s .github/rules
+# The app, the widget and the tests that run inside the app
+xcodebuild build-for-testing -project LookTwice.xcodeproj -scheme LookTwice \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/dd CODE_SIGNING_ALLOWED=NO
 ```
 
 ## How the code is written
@@ -40,7 +46,7 @@ This file is the brief for coding agents. It carries both contracts and the rule
 - A comment says what the code cannot: why, which contract rule, what iOS does. It never repeats the code.
 - A step that has to be whole is a plain function on an actor, with no suspension point.
 - A failed write is never ignored where the contracts depend on it. A photo that cannot be fetched is never called deleted.
-- Every number the spec calls a starting value is in `StartingValues.swift`. A threshold, band width or floor is never in
+- Every starting value is in `StartingValues.swift`. A threshold, band width or floor is never in
   code: it lives in the evidence file of the test that set it.
 - Tests use Swift Testing, and the fakes in `LookTwiceFake`. A test says in its name what must hold.
 
@@ -85,6 +91,8 @@ The copy maker is the second module that changes the library, so it has a contra
 Rule 7 of the safety contract enforces rules 4 and 5 again at the moment of sending, so a fault in the copy maker still cannot send an original as replaced without an intact copy. It reads pairs from the library as well as from the store, so losing the store cannot unpair a copy. Rule 4 there backs up the grouping in the same way: it refuses a group decision whose keeper is a copy of the photo.
 
 ## Building with an agent
+
+This section is quoted from the design of v1. That design is what “this spec” means here. It is not in the repository.
 
 A coding agent can build most of v1, but eight of the eleven milestones cannot exit without a person or a real device. These rules keep the agent from passing a check it cannot run, opening a gate, softening a contract test or touching real photos. They bind the agent and the person who merges its work.
 

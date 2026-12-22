@@ -35,7 +35,8 @@ public final class CopyJournal: Sendable {
 
     /// Every job on record, oldest first.
     public var records: [CopyRecord] {
-        state.withLock { $0.records.values.sorted { ($0.startedAt, $0.id.uuidString) < ($1.startedAt, $1.id.uuidString) } }
+        state.withLock { $0.records.values }
+            .sorted { ($0.startedAt, $0.id.uuidString) < ($1.startedAt, $1.id.uuidString) }
     }
 
     public subscript(id: UUID) -> CopyRecord? { state.withLock { $0.records[id] } }
