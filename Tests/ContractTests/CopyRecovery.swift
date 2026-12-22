@@ -182,6 +182,10 @@ import Testing
         bench.library.setHidden(false, "copy-1")
         await engine.deliver(bench.library)
         #expect(try engine.copyList(bench).map(\.status) == [.pair(.notChecked)])
+
+        // Its job did not come to nothing, so the next one does not take its place.
+        #expect(try await engine.copies.make(.video1080, of: "original").check == .passed)
+        #expect(Set(engine.copies.records.map(\.copy)) == ["copy-1", "copy-2"])
     }
 
     // MARK: Cancelled

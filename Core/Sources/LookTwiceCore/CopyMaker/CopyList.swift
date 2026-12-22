@@ -4,7 +4,7 @@ import Foundation
 public struct CopyListEntry: Identifiable, Hashable, Sendable {
     public enum Status: Hashable, Sendable {
         case running
-        /// Nothing was saved. The job can run again.
+        /// No copy from it is in view. The job can run again.
         case ended(CopyRecord.End)
         case pair(CopyStanding)
         /// The only version this app can see.
@@ -33,28 +33,26 @@ extension CopyListEntry {
         var listed: Set<ItemID> = []
         for record in records {
             guard let original = rows[record.original] else { continue }
-            let copy = record.pairedCopy.flatMap { rows[$0] }
-            // The copy of a job that is still running can be in view already.
+            // The copy of a job that is still running can be in view already, and that of an ended one can be back.
+            let copy = record.copy.flatMap { rows[$0] }
             if let copy { listed.insert(copy.id) }
             let status: Status
             var refusal: CheckAgainRefusal?
-            if let end = record.end {
-                // The copy was out of view when the job was settled, and is back. So it was saved after all.
-                if let copy = record.copy, rows[copy] != nil { continue }
-                status = .ended(end)
-            } else if record.isRunning {
+            if record.isRunning {
                 status = .running
             } else if let copy {
                 status = .pair(record.standing(original: original.state, copy: copy.state))
-                if record.check == .unread, let name = record.file?.name {
+                if status == .pair(.notChecked), let name = record.file?.name {
                     refusal = CheckAgainRefusal(name, originals: [original.state])
                 }
+            } else if let end = record.end {
+                status = .ended(end)
             } else {
                 continue
             }
             entries.append(
                 (record.startedAt, CopyListEntry(
-                    id: record.id.uuidString, status: status, originals: [record.original], copy: record.pairedCopy,
+                    id: record.id.uuidString, status: status, originals: [record.original], copy: copy?.id,
                     record: record, checkRefusal: refusal)))
         }
         for copy in rows.values where !listed.contains(copy.id) {

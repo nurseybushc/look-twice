@@ -15,6 +15,11 @@ import Testing
         case record
         /// The copy's file could not be read after the save. Now it can be.
         case file
+        /// The copy was out of view when its job was settled, so the job is on record as cut off. Now it is back.
+        case view
+
+        /// The ones with a record, which says which original it is and which file was saved.
+        static let onRecord: [Gap] = [.file, .view]
     }
 
     @Test(arguments: [CopyKind.video1080, .videoOwnSize, .still], Gap.allCases)
@@ -102,7 +107,8 @@ import Testing
         let (queue, maker) = try await launch(.video1080, ofEdited: obstacle == .madeFromEdited, without: gap)
         obstacle.arrange(bench)
         await #expect(throws: obstacle.refusal) { try await maker.checkAgain("copy-1") }
-        #expect(try CopyJournal(bench.copyStorage).records.map(\.check) == (gap == .record ? [] : [.unread]))
+        let left: [Gap: [CopyRecord.Check?]] = [.record: [], .file: [.unread], .view: [nil]]
+        #expect(try CopyJournal(bench.copyStorage).records.map(\.check) == left[gap])
         await #expect(throws: DecisionRefusal.self) { try await queue.deleteOriginal(replacedBy: "copy-1") }
         #expect(bench.library.entries.count == (obstacle == .secondOriginal ? 3 : 2))
         #expect(bench.library.requests.isEmpty)
@@ -110,15 +116,17 @@ import Testing
 
     /// The record says which original it is. So the two are a pair whatever becomes of the date that ties a name to its
     /// original, and no other item of that name comes between them.
-    @Test(arguments: [(.originalMoved, .failed([.date])), (.secondOriginal, .passed)] as [(Obstacle, CopyRecord.Check)])
-    func aCopyThatCouldNotBeReadKeepsItsOriginal(change: Obstacle, check: CopyRecord.Check) async throws {
-        let (queue, maker) = try await launch(.video1080, without: .file)
-        change.arrange(bench)
+    @Test(
+        arguments: [(.originalMoved, .failed([.date])), (.secondOriginal, .passed)] as [(Obstacle, CopyRecord.Check)],
+        Gap.onRecord)
+    func aCopyOnRecordKeepsItsOriginal(change: (Obstacle, check: CopyRecord.Check), gap: Gap) async throws {
+        let (queue, maker) = try await launch(.video1080, without: gap)
+        change.0.arrange(bench)
         await queue.deliver(bench.library)
         try await queue.delete("original", from: .videos)
         #expect(try await queue.delete("copy-1", from: .videos).released == ["original"])
         #expect(try listed().offersCheckAgain)
-        #expect(try await maker.checkAgain("copy-1").check == check)
+        #expect(try await maker.checkAgain("copy-1").check == change.check)
     }
 
     /// Where Check again would be refused, the list says why, and does not offer it.
@@ -255,10 +263,20 @@ import Testing
     }
 
     /// Another video can report the same length and sound. But the journal still knows the file that was saved.
-    @Test func aCopyThatIsAnotherFileByNowFails() async throws {
-        let (_, maker) = try await launch(.video1080, without: .file)
+    @Test(arguments: Gap.onRecord)
+    func aCopyThatIsAnotherFileByNowFails(gap: Gap) async throws {
+        let (_, maker) = try await launch(.video1080, without: gap)
         bench.library.replaceContent(Data("another".utf8), of: "copy-1")
         #expect(try await maker.checkAgain("copy-1").check == .failed([.content]))
+    }
+
+    /// It also knows the name the copy was saved under. Without that name nothing ties the two together once the
+    /// record is lost.
+    @Test(arguments: [nil, "IMG_0001.MOV"])
+    func aCopyThatLostItsNameFails(name: String?) async throws {
+        let (_, maker) = try await launch(.video1080, without: .view)
+        bench.library.alter("copy-1") { $0.item.files[0].name = name }
+        #expect(try await maker.checkAgain("copy-1").check == .failed([.fileName]))
     }
 
     /// A still is held to the bytes of the photo it was made from.
@@ -322,11 +340,17 @@ import Testing
             kind == .still ? .live("original") : .video("original"), content: .file,
             placement: Placement(place: Placement.Place(latitude: 47.4, longitude: 8.5), albums: [album]))
         if isEdited { bench.library.edit("original") }
-        if gap == .file { bench.library.onSave(SaveBehavior(alter: { $0.isOnDevice = false })) }
+        bench.library.onSave(
+            SaveBehavior(alter: {
+                $0.isOnDevice = gap != .file
+                $0.isHidden = gap == .view
+            }))
         let (_, first, _) = try await bench.launchWithCopies()
-        let check = try await first.make(kind, of: "original", overriding: true).check
-        #expect(check == (gap == .file ? .unread : .passed))
+        let record = try await first.make(kind, of: "original", overriding: true)
+        #expect(record.check == [.record: .passed, .file: .unread][gap])
+        #expect(record.end == (gap == .view ? .interrupted : nil))
         bench.library.setOnDevice(true, "copy-1")
+        bench.library.setHidden(false, "copy-1")
         if gap == .record { try bench.copyStorage.replace(with: []) }
         let (queue, maker, _) = try await bench.launchWithCopies()
         bench.library.holdNotices()

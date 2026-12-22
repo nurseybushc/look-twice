@@ -185,7 +185,7 @@ nonisolated extension CopyListEntry {
     }
 
     var line: LocalizedStringResource {
-        if record?.check == .unread { return "The copy’s file could not be read, so it has not been checked." }
+        if status == .pair(.notChecked), record != nil { return "This copy could not be checked after it was saved." }
         if case .pair(let standing) = status { return standing.line }
         return "Its original is not in this app’s reach. It may be deleted or hidden, so this copy may be all there is."
     }

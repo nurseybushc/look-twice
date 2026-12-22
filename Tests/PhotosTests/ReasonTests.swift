@@ -33,6 +33,17 @@ import Testing
         #expect(ItemFileError([:]) == .unavailable)
     }
 
+    /// Photos may have saved the copy just before it went out of view.
+    @Test func aCopyThatMayBeThereIsNotSaidToBeMissing() {
+        let original = LibraryItem(id: "original")
+        var record = CopyRecord(
+            id: UUID(), original: original.id, kind: .still, startedAt: .now, originalState: ItemState(original))
+        record.end = .interrupted
+        #expect(record.outcome.contains("No smaller copy was made."))
+        record.copy = "copy"
+        #expect(!record.outcome.contains("No smaller copy was made."))
+    }
+
     @Test func aVideoTheAppCannotLookIntoIsNotSaidToSaveNothing() {
         var offer = CopyOffer()
         offer.exclusion = .noSaving

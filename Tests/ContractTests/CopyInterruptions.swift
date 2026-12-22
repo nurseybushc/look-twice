@@ -6,8 +6,8 @@ import Testing
 
 /// A copy job, with something going wrong just before each single call it makes to Photos, to a file or to the
 /// disk. Whatever it was and wherever it struck, the copy contract holds: nothing in the library is touched,
-/// every saved copy is on record, no copy is offered as a replacement that is not one, and no batch takes a copy
-/// together with its original.
+/// every saved copy is on the list once, no copy is offered as a replacement that is not one, and no batch takes a
+/// copy together with its original.
 @Suite struct CopyInterruptions {
     enum Interruption: CaseIterable {
         /// The app is killed. After the last step the job would have ended well.
@@ -18,7 +18,7 @@ import Testing
         /// The original changes in Photos.
         case edited, hidden, removed, favorited, dated
         /// The copy does, once it is there.
-        case copyTouched, copyEdited, copySwapped
+        case copyTouched, copyEdited, copySwapped, copyHidden
         /// Its file is only in iCloud, so nobody can read it, and its date is another one than its original's.
         case copyDatedInICloud
         /// Access is cut. The app hears of it once the job is over, or at once.
@@ -40,6 +40,7 @@ import Testing
             case .copyTouched: library.touch("copy-1")
             case .copyEdited: library.edit("copy-1")
             case .copySwapped: library.replaceContent(Data("another".utf8), of: "copy-1")
+            case .copyHidden: library.setHidden(true, "copy-1")
             case .copyDatedInICloud:
                 library.setOnDevice(false, "copy-1")
                 Change.dated.happen(to: "copy-1", in: library)
@@ -102,14 +103,14 @@ import Testing
         #expect(outside.leftEveryItemAlone, place)
 
         // With full access back, every copy that was saved is on the Copy screen.
-        library.setHidden(false, "original")
+        for id in ["original", "copy-1"] as [ItemID] { library.setHidden(false, id) }
         library.setAccess(.full)
         let last = try await bench.launch()
         check(last, bench, place)
         let list = try last.copyList(bench)
         for copy in outside.saved {
             #expect(library.keeps(copy), place)
-            #expect(list.contains { $0.copy == copy }, place)
+            #expect(list.count { $0.copy == copy } == 1, place)
         }
         for entry in list where entry.isReplacement { try checkReplacement(entry, bench, place) }
         // The user queues everything there is.

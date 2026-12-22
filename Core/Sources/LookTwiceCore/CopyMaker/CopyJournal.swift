@@ -41,8 +41,8 @@ public final class CopyJournal: Sendable {
     /// The job that holds its original's lock.
     public var running: CopyRecord? { oldest(where: \.isRunning) }
 
-    /// The record of the job that saved this item.
-    public func record(ofCopy copy: ItemID) -> CopyRecord? { oldest { $0.pairedCopy == copy } }
+    /// The record of the job that saved this item. One that was out of view when its job ended can come back.
+    public func record(ofCopy copy: ItemID) -> CopyRecord? { oldest { $0.copy == copy } }
 
     /// There is one at most. Were there two, every run would still choose the same one.
     private func oldest(where matches: (CopyRecord) -> Bool) -> CopyRecord? {
@@ -58,7 +58,7 @@ public final class CopyJournal: Sendable {
         state.withLock { state in
             var pairs = CopyPairs()
             for record in state.records.values {
-                if let copy = record.pairedCopy { pairs.add(copy: copy, original: record.original) }
+                if let copy = record.copy { pairs.add(copy: copy, original: record.original) }
             }
             return pairs
         }

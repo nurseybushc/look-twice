@@ -80,15 +80,17 @@ final class CopyRunner {
 
 nonisolated extension CopyRecord {
     /// What came of a job, for the moment it ends. The copies screen says more.
-    fileprivate var outcome: [LocalizedStringResource] {
+    var outcome: [LocalizedStringResource] {
         switch (end, check) {
+        // The copy or its original left the library, or access was cut, and Photos may have been saving the copy at that
+        // moment.
+        case (.interrupted, _) where copy != nil, (nil, nil):
+            ["The copy could not be checked. If it was saved, you will find it in Photos."]
         case (.cancelled, _): ["Cancelled. Nothing was saved."]
         case (.some(let end), _): ["No smaller copy was made.", end.line]
         case (nil, .passed): ["A smaller copy is ready to compare with its original."]
         case (nil, .failed): ["A smaller copy failed its check. It stays in your library."]
         case (nil, .unread): ["The copy’s file could not be read, so it has not been checked."]
-        // The original left the library or access was cut, and Photos may have been saving it at that moment.
-        case (nil, nil): ["The copy could not be checked. If it was saved, you will find it in Photos."]
         }
     }
 }

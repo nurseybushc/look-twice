@@ -2468,6 +2468,9 @@
     "This copy changed after its check, so it does not replace its original." : {
 
     },
+    "This copy could not be checked after it was saved." : {
+
+    },
     "This copy did not keep everything, so it does not replace its original." : {
 
     },
