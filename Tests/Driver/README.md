@@ -85,7 +85,7 @@ that file would hold, so Check again can find that it passes.
 | Event | Meaning |
 | --- | --- |
 | `["delete", id]` | Delete, on any screen but the one that compares a copy with its original |
-| `["queue_others", id]` | Queue the others of the group that holds this photo |
+| `["queue_others", id]` | Queue the others of the group that holds this photo, against the keeper that is on screen |
 | `["keep", id]` | Keep it, or take it out of the queue |
 | `["make_keeper", id]` | Make it the keeper of its group |
 | `["keep_all", id]`, `["unreview", id]` | Keep every photo of its group; take the reviewed mark off that group |
@@ -122,7 +122,7 @@ journaled uses up its number.
 | Event | Meaning |
 | --- | --- |
 | `["edit", id]`, `["revert", id]` | An edit, or its removal. The content changes. |
-| `["favorite", id]`, `["unfavorite", id]`, `["set_date", id, time]`, `["touch", id]` | Metadata changes. `touch` stands for a caption or the like. |
+| `["favorite", id]`, `["unfavorite", id]`, `["pick", id]`, `["unpick", id]`, `["set_date", id, time]`, `["touch", id]` | Metadata changes. `pick` is the user's pick in a burst, and `touch` stands for a caption or the like. |
 | `["rewrite", id]` | Another file takes the place of the item's own, and Photos reports a metadata change. Only the digest shows it. |
 | `["remove", id]`, `["hide", id]`, `["unhide", id]` | It is deleted elsewhere, hidden, or shown again |
 | `["add", item]` | A new item, described as in the scenario |
@@ -200,4 +200,6 @@ Where a checker and the driver could read an event differently:
 - `copies` shows the pairs the app knows, and not all that a reader of file names could find. The standing goes by the
   app's record of the copy and by what the library shows now.
 - Each notice of the app is read and put away after the step that reports it.
+- The driver has no events for what tests of its own cover: leaving items out of the next batch, the check when the
+  queue opens, putting away the notice about items that left the queue, measuring, and cancelling a copy job.
 - No two readings of the clock are the same, so of two decisions one is always the earlier.

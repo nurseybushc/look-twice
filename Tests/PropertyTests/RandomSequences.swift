@@ -34,8 +34,8 @@ import Testing
     private static let events = """
         delete queue_others keep make_keeper keep_all unreview queue_original freeze close_review confirm prompt level \
         copy copy_begin copy_end copy_killed copy_unjournaled copy_lossy check_again shares edit revert favorite \
-        unfavorite set_date touch rewrite remove hide unhide add select deselect access replace_ids lose_history \
-        deliver kill launch foreground wait
+        unfavorite pick unpick set_date touch rewrite remove hide unhide add select deselect access replace_ids \
+        lose_history deliver kill launch foreground wait
         """.split(separator: " ").map(String.init)
 
     /// Those that a script can bring about.

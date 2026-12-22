@@ -109,6 +109,8 @@ public final class FakeLibrary: PhotoLibrary, Sendable {
     public func edit(_ id: ItemID) { update(id, .content) { $0.isEdited = true } }
     public func revert(_ id: ItemID) { update(id, .content) { $0.isEdited = false } }
     public func setFavorite(_ isFavorite: Bool, _ id: ItemID) { update(id, .metadata) { $0.isFavorite = isFavorite } }
+    /// The user picks a photo of a burst, or takes that back.
+    public func setPicked(_ isPicked: Bool, _ id: ItemID) { update(id, .metadata) { $0.isBurstPick = isPicked } }
     public func setDate(_ date: Date?, _ id: ItemID) { update(id, .metadata) { $0.capturedAt = date } }
     /// Changes something the app does not store, as adding a caption would.
     public func touch(_ id: ItemID) { update(id, .metadata) { _ in } }

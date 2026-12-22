@@ -251,7 +251,8 @@ struct Generator {
         // Confirm may come next, and then the recheck has to find out by itself.
         let isUnderReview = app.list != nil, isLimited = scene.library.access() == .limited
         let verb = pick([
-            ("edit", 6), ("revert", 2), ("favorite", 3), ("unfavorite", 2), ("set_date", 4), ("touch", 4),
+            ("edit", 6), ("revert", 2), ("favorite", 3), ("unfavorite", 2), ("pick", 2), ("unpick", 2),
+            ("set_date", 4), ("touch", 4),
             ("rewrite", 2), ("remove", isUnderReview ? 14 : 5), ("hide", isUnderReview ? 10 : 3), ("unhide", 4),
             ("add", 4), ("select", isLimited ? 5 : 1), ("deselect", isLimited ? 8 : 1),
         ])
@@ -259,6 +260,8 @@ struct Generator {
         switch verb {
         case "revert": event[1] = among(\.item.isEdited)
         case "unfavorite": event[1] = among(\.item.isFavorite)
+        case "pick": event[1] = among { $0.item.burst != nil && !$0.item.isBurstPick }
+        case "unpick": event[1] = among(\.item.isBurstPick)
         case "unhide": event[1] = among(\.isHidden)
         case "select": event[1] = among { !$0.isSelected }
         case "set_date":

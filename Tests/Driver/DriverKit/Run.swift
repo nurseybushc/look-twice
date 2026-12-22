@@ -57,16 +57,17 @@ public actor Run {
         case "delete":
             try await app.queue.delete(rest.id(), from: .months, overriding: rest.overridden())
         case "queue_others":
-            try await app.queue.queueOthers(in: group(of: rest.id()))
+            let shown = try group(of: rest.id())
+            try await app.queue.queueOthers(in: shown.id, keeping: shown.keeper)
         case "keep":
             try await app.queue.keep(rest.id())
         case "make_keeper":
             let id = try rest.id()
-            try await app.queue.makeKeeper(id, in: group(of: id))
+            try await app.queue.makeKeeper(id, in: group(of: id).id)
         case "keep_all":
-            try await app.queue.keepAll(in: group(of: rest.id()))
+            try await app.queue.keepAll(in: group(of: rest.id()).id)
         case "unreview":
-            try await app.queue.setReviewed(false, group(of: rest.id()))
+            try await app.queue.setReviewed(false, group(of: rest.id()).id)
         case "queue_original":
             try await app.queue.deleteOriginal(replacedBy: rest.id(), overriding: rest.overridden())
         case "freeze":
@@ -113,6 +114,10 @@ public actor Run {
         case "revert": library.revert(try item(&rest))
         case "favorite": library.setFavorite(true, try item(&rest))
         case "unfavorite": library.setFavorite(false, try item(&rest))
+        case "pick", "unpick":
+            let id = try item(&rest)
+            guard library[id]?.item.burst != nil else { throw Refused("noBurst") }
+            library.setPicked(verb == "pick", id)
         case "set_date":
             let id = try item(&rest)
             library.setDate(Item.date(atSecond: try rest.next().number()), id)
@@ -161,7 +166,8 @@ public actor Run {
 
     /// The events whose notice can come late.
     private static let canBeLate: Set<String> = [
-        "edit", "revert", "favorite", "unfavorite", "set_date", "touch", "rewrite", "remove", "hide", "unhide", "add",
+        "edit", "revert", "favorite", "unfavorite", "pick", "unpick", "set_date", "touch", "rewrite", "remove", "hide",
+        "unhide", "add",
     ]
     private static let answers: [String: PromptChoice?] = [
         "success": .delete, "refuse": .dontAllow, "error": .fail(.error(about: [])), "never": nil,
@@ -183,12 +189,12 @@ public actor Run {
         return id
     }
 
-    /// The group on screen that holds this photo.
-    private func group(of item: ItemID) throws -> PhotoGroup.ID {
+    /// The group that holds this photo, as it is on screen.
+    private func group(of item: ItemID) throws -> PhotoGroup {
         guard let group = try app.queue.updates.value.groups.first(where: { $0.members.contains(item) }) else {
             throw Refused("noGroup")
         }
-        return group.id
+        return group
     }
 
     // MARK: Playing

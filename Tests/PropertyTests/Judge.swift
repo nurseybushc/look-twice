@@ -503,8 +503,8 @@ private struct Event {
         "copy", "copy_begin", "copy_end", "copy_killed", "copy_unjournaled", "copy_lossy",
     ]
     static let inPhotos: Set<String> = [
-        "edit", "revert", "favorite", "unfavorite", "set_date", "touch", "rewrite", "remove", "hide", "unhide", "add",
-        "select", "deselect", "access", "replace_ids",
+        "edit", "revert", "favorite", "unfavorite", "pick", "unpick", "set_date", "touch", "rewrite", "remove", "hide",
+        "unhide", "add", "select", "deselect", "access", "replace_ids",
     ]
 }
 
