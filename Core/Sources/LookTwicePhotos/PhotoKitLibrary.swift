@@ -11,17 +11,17 @@ public final class PhotoKitLibrary: PhotoLibrary {
     public func access() -> PhotosAccess { .current }
 
     public func identifiers() -> [ItemID] {
-        guard canRead else { return [] }
+        guard startWatchIfReadable() else { return [] }
         return PHAsset.inView { ItemID($0.localIdentifier) }
     }
 
     public func items(_ ids: Set<ItemID>) -> [ItemID: LibraryItem] {
-        guard canRead else { return [:] }
+        guard startWatchIfReadable() else { return [:] }
         return PHAsset.inView(ids, LibraryItem.init).reduce(into: [:]) { $0[$1.id] = $1 }
     }
 
     public func items(capturedNear dates: Set<Date>) -> [LibraryItem] {
-        guard canRead else { return [] }
+        guard startWatchIfReadable() else { return [] }
         var found: [ItemID: LibraryItem] = [:]
         for dates in dates.sorted().batches(of: 50) {
             // Photos is asked for a second more on either side, so that only the check below decides.
@@ -42,14 +42,14 @@ public final class PhotoKitLibrary: PhotoLibrary {
     }
 
     public func historyToken() -> HistoryToken? {
-        guard canRead else { return nil }
+        guard startWatchIfReadable() else { return nil }
         return try? HistoryToken(PHPhotoLibrary.shared().currentChangeToken)
     }
 
     public func history(since token: HistoryToken) throws(HistoryUnavailable) -> Set<ItemID> {
         // At limited access the history covers the selected items alone, and iOS does not say that a change
         // of the selection is part of it.
-        guard canRead, access() == .full else { throw HistoryUnavailable() }
+        guard startWatchIfReadable(), access() == .full else { throw HistoryUnavailable() }
         do {
             guard let token = try NSKeyedUnarchiver.unarchivedObject(
                 ofClass: PHPersistentChangeToken.self, from: token.data)
@@ -70,12 +70,13 @@ public final class PhotoKitLibrary: PhotoLibrary {
 
     public func notices() -> AsyncStream<LibraryNotice> {
         // With no access yet, the watch begins at the first read after the user gives it.
-        _ = canRead
+        _ = startWatchIfReadable()
         return watch.notices()
     }
 
-    /// Whether Photos may be read. From the first yes on, every change to what was read is in the notices.
-    private var canRead: Bool {
+    /// From the first read on, every change to what was read is in the notices.
+    /// - Returns: whether Photos may be read.
+    private func startWatchIfReadable() -> Bool {
         guard access().reach > 0 else { return false }
         watch.start()
         return true
