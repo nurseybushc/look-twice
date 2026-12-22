@@ -11,7 +11,7 @@ import Testing
     private let library = FakeLibrary()
 
     /// Four look-alikes, two photos by themselves and two RAW photos. No gate offers groups or RAW photos yet.
-    private func open() async throws -> Session {
+    private func open(canDelete: Bool = true) async throws -> Session {
         let analyzer = FakeAnalyzer()
         func add(_ id: ItemID, at second: Double, look: Double, isRAW: Bool = false) {
             library.add(
@@ -29,10 +29,12 @@ import Testing
         var gates = Gates()
         gates.levels[.standard] = 1
         gates.rawQueueing = true
+        gates.realDeletes = canDelete
         let parts = ReviewEngine.Parts(
-            library: library, deleter: library, saver: library, exporter: FakeExporter(library), files: library,
-            analyzer: analyzer, store: MemoryStore(), attemptJournal: MemoryJournal(), copyJournal: MemoryJournal(),
-            gates: gates, workspace: .temporaryDirectory.appending(component: UUID().uuidString))
+            library: library, deleter: canDelete ? library : nil, saver: library, exporter: FakeExporter(library),
+            files: library, analyzer: analyzer, store: MemoryStore(), attemptJournal: MemoryJournal(),
+            copyJournal: MemoryJournal(), gates: gates,
+            workspace: .temporaryDirectory.appending(component: UUID().uuidString))
         let media = SampleMedia(library: library, manifest: try SampleManifest.load())
         let session = Session(engine: try await ReviewEngine(parts), media: media)
         await session.start()
@@ -160,6 +162,25 @@ import Testing
         await opening.value
         #expect(!session.isOpeningReview)
         #expect(session.review != nil)
+    }
+
+    /// What it says about Confirm is what comes of Confirm, also while the app can't delete from the user's library.
+    @Test(arguments: [true, false]) func aReviewSaysWhetherAnythingWillBeSent(canDelete: Bool) async throws {
+        let session = try await open(canDelete: canDelete)
+        try await queue("bench", in: session)
+        await session.openReview(over: navigator)
+        let review = try #require(session.review)
+        #expect(String(localized: review.aboutConfirm).contains("sends nothing") == !canDelete)
+        review.hasRead = true
+        review.confirm()
+        try await until {
+            switch review.stage {
+            case .reading, .sending: false
+            default: true
+            }
+        }
+        let isSent = if case .answered = review.stage { true } else { false }
+        #expect(isSent == canDelete)
     }
 
     // MARK: All of a section

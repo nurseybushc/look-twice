@@ -15,7 +15,7 @@ struct StatementList: View {
                 .accessibilityFocused(heard, equals: .statements)
             if session.isSample { Text("These are only samples. For your own photos and videos, this is what holds:") }
             ForEach(review.statements, id: \.self) { StatementView(statement: $0, review: review) }
-            Text("Confirm sends this list to Photos once. iOS then asks you again.")
+            Text(review.aboutConfirm)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

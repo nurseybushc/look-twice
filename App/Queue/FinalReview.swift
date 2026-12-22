@@ -89,6 +89,13 @@ final class FinalReview: Identifiable {
 
     // MARK: Confirm
 
+    /// What Confirm does. The samples are deleted in every version, and the user's own items once that is switched on.
+    var aboutConfirm: LocalizedStringResource {
+        session.isSample || session.engine.gates.realDeletes
+            ? "Confirm sends this list to Photos once. iOS then asks you again."
+            : "This version can’t delete from your library yet, so Confirm sends nothing."
+    }
+
     /// Why Confirm has to wait, or nil.
     var obstacle: LocalizedStringResource? {
         if session.queue.unresolved != nil { return SendRefusal.attemptUnresolved.line }
