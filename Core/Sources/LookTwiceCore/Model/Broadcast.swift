@@ -17,20 +17,20 @@ public final class Broadcast<Value: Sendable>: Sendable {
     public func send(_ value: Value) {
         state.withLock {
             $0.value = value
-            for reader in $0.readers.values { reader.yield(value) }
+            // A reader that has ended is found here and does not take itself out. It ends under a lock of its task,
+            // which a value on its way to it waits for, so taking the lock of this state there could hang both.
+            for (id, reader) in $0.readers {
+                if case .terminated = reader.yield(value) { $0.readers[id] = nil }
+            }
         }
     }
 
     /// The current value, then every change.
     public func values() -> AsyncStream<Value> {
         AsyncStream(bufferingPolicy: .bufferingNewest(1)) { reader in
-            let id = UUID()
             state.withLock {
-                $0.readers[id] = reader
+                $0.readers[UUID()] = reader
                 reader.yield($0.value)
-            }
-            reader.onTermination = { [weak self] _ in
-                self?.state.withLock { $0.readers[id] = nil }
             }
         }
     }
