@@ -125,16 +125,9 @@ private struct CopyComparison: View {
         VStack(alignment: .leading, spacing: 8) {
             ItemViewer(row: row, original: file, zoom: $zoom)
                 .frame(height: pictureHeight)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    facts(name, row, size)
-                    Spacer(minLength: 0)
-                    playButton(name, row, file, key)
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    facts(name, row, size)
-                    playButton(name, row, file, key)
-                }
+            BesideOrBelow {
+                facts(name, row, size)
+                playButton(name, row, file, key)
             }
         }
         .frame(maxWidth: .infinity)

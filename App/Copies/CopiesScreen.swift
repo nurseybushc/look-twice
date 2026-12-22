@@ -102,13 +102,13 @@ struct Explanation: View {
     let title: LocalizedStringResource
     let symbol: String
     let lines: [LocalizedStringResource]
+    @State private var height = 0.0
 
     var body: some View {
-        // A scroll view that centers what fits also starts in the middle of what does not.
-        ViewThatFits(in: .vertical) {
-            words.frame(maxHeight: .infinity)
-            ScrollView { words }
-        }
+        // A scroll view that is told to center what fits also starts in the middle of what does not.
+        ScrollView { words.frame(minHeight: height) }
+            .scrollBounceBehavior(.basedOnSize)
+            .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
     }
 
     private var words: some View {

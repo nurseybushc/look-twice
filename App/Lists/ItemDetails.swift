@@ -62,18 +62,9 @@ private struct Fact: View {
     var spoken: String?
 
     var body: some View {
-        let value = Text(value).foregroundStyle(.secondary).accessibilityLabel(spoken ?? value)
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                Text(name)
-                Spacer(minLength: 0)
-                value
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name)
-                value
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        BesideOrBelow(lineSpacing: 2) {
+            Text(name)
+            Text(value).foregroundStyle(.secondary).accessibilityLabel(spoken ?? value)
         }
         .accessibilityElement(children: .combine)
     }

@@ -15,10 +15,7 @@ private struct ActionBar<Buttons: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             Divider()
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { buttons }
-                VStack(spacing: 8) { buttons }
-            }
+            BesideOrBelow(room: .shared) { buttons }
             .buttonStyle(.roomy(wide: true))
             .frame(maxWidth: 560)
             .padding(.horizontal)

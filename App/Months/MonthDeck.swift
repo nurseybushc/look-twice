@@ -78,19 +78,10 @@ struct MonthDeck: View {
     private func answer(_ answer: MonthAnswer) { Task { await run.take(answer, on: row.id, in: session) } }
 
     private var header: some View {
-        // The card says it too.
-        let place = Text("\(position) of \(total)").font(.headline).monospacedDigit().accessibilityHidden(true)
-        return ViewThatFits(in: .horizontal) {
-            HStack {
-                place
-                Spacer()
-                // Or the row offers the button half its width, and large words break although there is room.
-                undo.layoutPriority(1)
-            }
-            VStack {
-                place
-                undo
-            }
+        BesideOrBelow(alignment: .center) {
+            // The card says it too.
+            Text("\(position) of \(total)").font(.headline).monospacedDigit().accessibilityHidden(true)
+            undo
         }
         .frame(maxWidth: 560)
         .padding(.horizontal)

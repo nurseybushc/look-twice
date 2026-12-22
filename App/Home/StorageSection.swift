@@ -38,16 +38,12 @@ private struct StorageRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             // The size goes underneath as soon as it would squeeze the name.
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    names
-                    Spacer(minLength: 12)
-                    SizeText(size: size)
-                }
+            BesideOrBelow(lineSpacing: 3) {
                 VStack(alignment: .leading, spacing: 3) {
-                    names
-                    SizeText(size: size)
+                    Text(name)
+                    Text(count).font(.subheadline).foregroundStyle(.secondary)
                 }
+                SizeText(size: size)
             }
             if let share { ProgressView(value: min(share, 1)).accessibilityHidden(true) }
         }
@@ -56,13 +52,6 @@ private struct StorageRow: View {
     }
 
     private func percent(_ share: Double) -> String { share.formatted(.percent.precision(.fractionLength(0))) }
-
-    private var names: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(name)
-            Text(count).font(.subheadline).foregroundStyle(.secondary)
-        }
-    }
 }
 
 extension ItemCategory {
