@@ -48,23 +48,27 @@ jobs:
 
   app:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 75
+    strategy:
+      # One device can fail for a reason the other does not have, so each runs to its end.
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Choose an iPhone and an iPad simulator
+      - name: Choose a simulator
         id: simulators
         run: xcrun simctl list --json devices available | python3 .github/rules/simulators.py | tee -a "$GITHUB_OUTPUT"
-      - name: Build the app and run the UI tests on both
+      - name: Build the app and run the UI tests
         env:
-          IPHONE: ${{ steps.simulators.outputs.iphone }}
-          IPAD: ${{ steps.simulators.outputs.ipad }}
+          DEVICE: ${{ steps.simulators.outputs[matrix.device] }}
         run: |
           # The pictures are needed most when a test fails, so the step goes on and fails at its end.
           status=0
           xcodebuild test -project LookTwice.xcodeproj -scheme LookTwice \
-            -destination "$IPHONE" -destination "$IPAD" -disable-concurrent-destination-testing \
+            -destination "$DEVICE" \
             -derivedDataPath .build/dd -xcconfig Config/CI.xcconfig CODE_SIGNING_ALLOWED=NO \
             -resultBundlePath "$RUNNER_TEMP/tests.xcresult" -test-timeouts-enabled YES || status=$?
           cd "$RUNNER_TEMP"
@@ -87,7 +91,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: screens
+          name: screens-${{ matrix.device }}
           path: ${{ runner.temp }}/screens
           # A job that is run again replaces its pictures.
           overwrite: true
