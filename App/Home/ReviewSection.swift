@@ -1,0 +1,128 @@
+import LookTwiceCore
+import SwiftUI
+
+/// The ways into the review, each with the number of things that wait there.
+struct ReviewSection: View {
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        let overview = session.overview
+        let groups = overview.groupsToReview.count
+        let months = overview.months.monthsLeft
+        Section("Review") {
+            PlaceLink(place: .similar, count: groups, spokenCount: "\(groups) groups") { Text("Groups to review") }
+            PlaceLink(place: .months, count: months, spokenCount: "\(months) months") { Text("Left to review") }
+            ForEach(TriageList.Kind.allCases, id: \.self) { kind in
+                if let total = overview.total(of: kind, in: session.index.rows), total.count > 0 {
+                    PlaceLink(place: kind.place, count: total.count, spokenCount: kind.spoken(total.count)) {
+                        SizeText(size: total.size)
+                    }
+                }
+            }
+            if !session.places(among: [.copies]).isEmpty {
+                PlaceLink(place: .copies) {
+                    Text(session.copying == nil ? "For videos and Live Photos" : "A copy is being made")
+                }
+            }
+            QueueLink()
+        }
+    }
+}
+
+/// The size counts only what could be sent, so what needs another look has a line of its own.
+private struct QueueLink: View {
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        let count = session.queue.decisions.count
+        let queued = session.overview.report.queued
+        let stale = session.queue.stale.count
+        PlaceLink(place: .queue, count: count, spokenCount: "\(count) items") {
+            if count == 0 { Text("Nothing is queued") }
+            if queued.count > 0 { SizeText(size: queued.size) }
+            if stale > 0 { Text("\(stale) items need another look") }
+        }
+    }
+}
+
+private struct PlaceLink<Lines: View>: View {
+    let place: Place
+    var count: Int?
+    /// The number with its noun, because a bare one says little when it is read out.
+    var spokenCount: LocalizedStringResource?
+    @ViewBuilder let lines: Lines
+
+    @Environment(Navigator.self) private var navigator
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    var body: some View {
+        // Not a NavigationLink: that would also leave a place with a tab of its own on top of Home.
+        Button { navigator.open(.place(place)) } label: {
+            Label {
+                Reflow {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(place.name)
+                        VStack(alignment: .leading, spacing: 3) { lines }
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if let count, let spokenCount {
+                        Text(count, format: .number).foregroundStyle(.secondary).accessibilityLabel(Text(spokenCount))
+                    }
+                    if !textSize.isAccessibilitySize {
+                        Image(systemName: "chevron.forward")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                }
+            } icon: {
+                Image(systemName: place.symbol).foregroundStyle(Color.accentColor)
+            }
+        }
+        .tint(.primary)
+        .accessibilityElement(children: .combine)
+        .accessibilityInputLabels([Text(place.name)])
+    }
+}
+
+extension TriageList.Kind {
+    fileprivate var place: Place {
+        switch self {
+        case .videos: .videos
+        case .screenRecordings: .screenRecordings
+        case .screenshots: .screenshots
+        case .livePhotos: .livePhotos
+        case .utility: .utility
+        }
+    }
+
+    fileprivate func spoken(_ count: Int) -> LocalizedStringResource {
+        switch self {
+        case .videos, .screenRecordings: "\(count) videos"
+        case .screenshots, .livePhotos, .utility: "\(count) photos"
+        }
+    }
+}
+
+nonisolated extension Overview {
+    /// The report has the total of every list but the utility images, which count under other kinds there.
+    fileprivate func total(
+        of kind: TriageList.Kind, in rows: [ItemID: AssetRow]
+    ) -> (count: Int, size: ItemSize)? {
+        let category: ItemCategory
+        switch kind {
+        case .videos: category = .videos
+        case .screenRecordings: category = .screenRecordings
+        case .screenshots: category = .screenshots
+        case .livePhotos: category = .livePhotos
+        case .utility:
+            return lists[.utility].map { list in
+                let bytes = list.items.reduce(0) { $0 + (rows[$1]?.size.bytes ?? 0) }
+                return (list.items.count, ItemSize(bytes: bytes, source: list.isRankedByEstimate ? .estimate : .exact))
+            }
+        }
+        return report.categories[category].map { ($0.count, $0.size) }
+    }
+}
