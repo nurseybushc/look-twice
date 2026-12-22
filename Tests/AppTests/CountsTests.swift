@@ -125,14 +125,16 @@ import Testing
         let writer = CountsWriter(engine, in: container)
         await writer.share()
         #expect(container.counts != nil)
+        // The main actor takes both in this order: the round has read the library by then, and could not write yet.
         let round = Task { await writer.share() }
-        // Lets the round read the library, and goes on before it can write.
-        await Task.yield()
-        var lost = engine.status.value
-        lost.app.historyToken = nil
-        engine.status.send(lost)
-        writer.follow(lost)
-        #expect(container.counts == nil)
+        let loss = Task {
+            var lost = engine.status.value
+            lost.app.historyToken = nil
+            engine.status.send(lost)
+            writer.follow(lost)
+            #expect(container.counts == nil)
+        }
+        await loss.value
         _ = await round.value
         #expect(container.counts == nil)
     }

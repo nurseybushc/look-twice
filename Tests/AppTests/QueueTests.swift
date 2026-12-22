@@ -208,9 +208,10 @@ import Testing
     @Test func theQueueKnowsThatAReviewIsBeingOpened() async throws {
         let session = try await open()
         try await queue("bench", in: session)
+        // The main actor takes both in this order, so the second one comes before the queue has answered the first.
         let opening = Task { await session.openReview(over: navigator) }
-        await Task.yield()
-        #expect(session.isOpeningReview)
+        let isOpening = Task { session.isOpeningReview }
+        #expect(await isOpening.value)
         await opening.value
         #expect(!session.isOpeningReview)
         #expect(session.review != nil)

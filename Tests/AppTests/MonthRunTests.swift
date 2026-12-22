@@ -222,10 +222,10 @@ import Testing
         try await tap(.keep, in: run)
         try await tap(.delete, in: run)
         #expect(onScreen(run) == nil)
+        // The main actor takes both in this order, so the second one comes before the queue has answered the first.
         let undo = Task { await run.undo(in: session) }
-        // Lets it ask the queue, and goes on before there is an answer.
-        await Task.yield()
-        await tapReviewAgain(in: run)
+        let again = Task { await tapReviewAgain(in: run) }
+        await again.value
         await undo.value
         #expect(onScreen(run) == "recording")
         #expect(run.result(in: session) == .init(kept: 1))
