@@ -136,11 +136,14 @@ import Testing
         defer { library.letGo() }
         let session = try await photos.session(through: library)
         #expect(session.engine.queue.updates.value.unresolved != nil)
-        try await inTime { await session.start() }
-        #expect(session.queue.unresolved == nil)
-        #expect(!session.status.app.notices.isEmpty)
-        #expect(session.index.rows["cabin"] == nil)
-        #expect(session.index.rows["bench"] != nil)
+        try await inTime {
+            await session.start()
+            // At this moment, and not a little later, when the session has heard more from the engine.
+            #expect(session.queue.unresolved == nil)
+            #expect(!session.status.app.notices.isEmpty)
+            #expect(session.index.rows["cabin"] == nil)
+            #expect(session.index.rows["bench"] != nil)
+        }
     }
 
     // MARK: What can happen meanwhile

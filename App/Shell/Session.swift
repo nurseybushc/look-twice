@@ -59,13 +59,6 @@ final class Session {
     /// Settles what was left unfinished, then keeps this session up to date until `stop`. It returns once a screen
     /// may show the library. The user's own can take a while to read, and that goes on while the screen is up.
     func start() async {
-        reading = [
-            follow(engine.queue.updates) { $0.queue = $1 },
-            follow(engine.status) { $0.status = $1 },
-            follow(engine.copies.progress) { $0.copying = $1 },
-            // Every batch of a scan publishes the whole index, which is more often than a screen can use.
-            follow(engine.index.state, atMostEvery: .milliseconds(300)) { $0.index = $1 },
-        ]
         isStarting = true
         starting = Task {
             await engine.start()
@@ -82,6 +75,13 @@ final class Session {
             index = engine.index.state.value
         }
         await workOut()
+        reading = [
+            follow(engine.queue.updates) { $0.queue = $1 },
+            follow(engine.status) { $0.status = $1 },
+            follow(engine.copies.progress) { $0.copying = $1 },
+            // Every batch of a scan publishes the whole index, which is more often than a screen can use.
+            follow(engine.index.state, atMostEvery: .milliseconds(300)) { $0.index = $1 },
+        ]
     }
 
     func stop() async {
@@ -119,7 +119,8 @@ final class Session {
     private func refresh() {
         counts?.follow(status)
         isOutOfDate = true
-        guard refreshing == nil else { return }
+        // `start` works out the first one. Two at the same time could end with the older one on screen.
+        guard refreshing == nil, !reading.isEmpty else { return }
         refreshing = Task { [weak self] in
             while let self, isOutOfDate, !Task.isCancelled {
                 isOutOfDate = false
