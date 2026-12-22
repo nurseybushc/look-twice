@@ -74,17 +74,43 @@ public struct Watch: Identifiable, Hashable, Codable, Sendable {
     public let sentAt: Date
     public let count: Int
     public let endsAt: Date
+    /// Those not reported missing yet.
     public var supports: Set<ItemID>
+    /// How many were.
+    public var missing: Int
 }
 
 /// Something the app has to tell the user once, on the next screen or on Home.
 public enum Notice: Hashable, Codable, Sendable {
-    /// An attempt that ended without an answer from Photos.
+    /// An attempt that ended without an answer from Photos. It holds no photos at all when the app could not read
+    /// what it had written down about it.
     case attemptSettled(AttemptSummary)
-    /// A photo or copy that a batch rested on can no longer be fetched.
+    /// Photos or copies that a batch rested on can no longer be fetched. `missing` counts all of them so far.
     case keptItemMissing(batch: UUID, sentAt: Date, count: Int, missing: Int)
     /// Access was cut during a copy job, so a copy may have been saved.
     case copyMayBeSaved
     /// The library is a different one, so everything stored about the old one was erased.
     case libraryReplaced
+}
+
+extension Notice: Identifiable {
+    /// What it is about. A later notice about the same thing takes the place of the earlier one.
+    public enum ID: Hashable, Sendable {
+        case attempt(UUID), keptItems(batch: UUID), copy, library
+    }
+
+    public var id: ID {
+        switch self {
+        case .attemptSettled(let summary): .attempt(summary.id)
+        case .keptItemMissing(let batch, _, _, _): .keptItems(batch: batch)
+        case .copyMayBeSaved: .copy
+        case .libraryReplaced: .library
+        }
+    }
+}
+
+extension [Notice] {
+    mutating func put(_ notice: Notice) {
+        if let index = firstIndex(where: { $0.id == notice.id }) { self[index] = notice } else { append(notice) }
+    }
 }

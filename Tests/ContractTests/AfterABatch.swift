@@ -81,6 +81,69 @@ import Testing
         #expect(bench.attempts.names("keeper") == isReported)
     }
 
+    /// One batch rested on two copies, and they go missing one after the other. The number covers both, whether or
+    /// not the user has seen the first notice by then.
+    @Test(arguments: [true, false])
+    func everyMissingCopyOfABatchIsCounted(isFirstSeen: Bool) async throws {
+        let engine = try await bench.launch(holding: [.video("one"), .video("two", at: 100)])
+        try await engine.sendReplaced("one", "two")
+        for copy in ["copy-1", "copy-2"] as [ItemID] {
+            if isFirstSeen, let notice = engine.status.value.app.notices.first { await engine.dismiss(notice) }
+            bench.library.remove([copy])
+            await engine.deliver(bench.library)
+        }
+        #expect(engine.status.value.app.notices.map(\.missing) == [2])
+    }
+
+    /// The second one goes missing after the look that found the first, and before that one is taken off the watch.
+    @Test func whatGoesMissingMeanwhileIsReportedNext() async throws {
+        let bench = QueueBench()
+        let queue = try await bench.launch(photos: ["k1", "p1", "k2", "p2"])
+        await queue.update(groups: [.of("k1", "p1"), .of("k2", "p2")])
+        for group in queue.updates.value.groups { try await queue.queueOthers(in: group.id) }
+        await queue.send("p1", "p2")
+        bench.library.remove(["k1"])
+        let notices = await queue.missingSupports()
+        bench.library.remove(["k2"])
+        await queue.reported(notices)
+        #expect(notices.map(\.missing) == [1])
+        #expect(await queue.missingSupports().map(\.missing) == [2])
+    }
+
+    /// A second request is open when the copy goes missing, and the app is killed under that prompt. The copy is not
+    /// reported again, and the request is still on disk, also when there was no room to write the journal anew.
+    @Test(arguments: [true, false])
+    func aMissingCopyIsReportedOnceAlsoWithARequestOpen(isNearlyFull: Bool) async throws {
+        for item in [.video("video"), .photo("a", at: 100)] as [LibraryItem] { bench.library.add(item, content: .file) }
+        bench.library.holdNotices()
+        var parts = bench.parts()
+        if isNearlyFull { parts.attemptJournal = NearlyFull(storage: bench.attempts) }
+        let engine = try await bench.launch(parts)
+        try await engine.sendReplaced("video")
+        try await engine.queue.delete("a", from: .months)
+        try await engine.queue.sendAndDie("a", removing: false, bench.library)
+        bench.library.remove(["copy-1"])
+        await engine.deliver(bench.library)
+        let told = try #require(engine.status.value.app.notices.first)
+        await engine.dismiss(told)
+
+        let relaunched = try await bench.launch()
+        #expect(!relaunched.status.value.app.notices.contains(told))
+        #expect(relaunched.settled.map(\.present) == [1])
+    }
+
+    /// The disk is full when the copy goes missing, so the notice is on screen only. The next launch gives it again.
+    @Test func aMissingCopyThatWasNotNotedIsReportedAgain() async throws {
+        let engine = try await bench.launch(holding: [.video("video")])
+        try await engine.sendReplaced("video")
+        bench.library.remove(["copy-1"])
+        bench.store.fail()
+        await engine.deliver(bench.library)
+        #expect(engine.status.value.app.notices.map(\.missing) == [1])
+        bench.store.fail(false)
+        #expect(try await bench.launch().status.value.app.notices.map(\.missing) == [1])
+    }
+
     // MARK: Which batches are watched
 
     /// No answer came and the photo is gone, so its keeper may be all that is left.
@@ -168,6 +231,31 @@ import Testing
         #expect(engine.status.value.app.notices.isEmpty, "\(access)")
     }
 
+    /// Access is cut just before any one call the app makes while it works through a change.
+    @Test func aCutInAccessWhileTheAppWorksIsNoMissingPhoto() async throws {
+        for index in 0... {
+            let bench = EngineBench(), outside = Outside(bench)
+            for (second, id) in (["video", "other"] as [ItemID]).enumerated() {
+                bench.library.add(.video(id, at: Double(100 * second)), content: .file)
+            }
+            bench.library.holdNotices()
+            let engine = try await outside.launch()
+            try await engine.sendReplaced("video")
+            _ = try await engine.copies.make(.video1080, of: "other")
+            await engine.deliver(bench.library)
+            bench.library.touch("copy-2")
+            outside.startCounting()
+            outside.before(.number(index)) {
+                bench.library.setSelected(false, "copy-1")
+                bench.library.setAccess(.limited)
+            }
+            await engine.deliver(bench.library)
+            await engine.deliver(bench.library)
+            guard let call = outside.interrupted else { break }
+            #expect(engine.status.value.app.notices.isEmpty, "before call \(index), \(call)")
+        }
+    }
+
     @Test(arguments: Support.allCases)
     func anotherLibraryIsNoMissingPhoto(support: Support) async throws {
         await (try await launch(support)).queue.send("photo")
@@ -199,6 +287,11 @@ import Testing
         }
         return engine
     }
+}
+
+extension Notice {
+    /// How many kept items it reports missing.
+    fileprivate var missing: Int { if case .keptItemMissing(_, _, _, let missing) = self { missing } else { 0 } }
 }
 
 extension TestClock {

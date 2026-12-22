@@ -98,7 +98,9 @@ public actor SimilarityEngine {
     }
 
     /// Erases every distance of an item that is not among these.
-    public func forget(except items: Set<ItemID>) {
+    /// - Returns: whether they are off the disk.
+    @discardableResult
+    public func forget(except items: Set<ItemID>) -> Bool {
         newest += 1
         for item in items { _ = distances.number(item) }
         load()
@@ -106,7 +108,7 @@ public actor SimilarityEngine {
         distances.keep { known[$0] && known[$1] }
         readings = readings.filter { items.contains($0.key) }
         scores = scores.filter { items.contains($0.key) }
-        try? distances.save(to: store, revision: analyzer.featurePrintRevision)
+        return (try? distances.save(to: store, revision: analyzer.featurePrintRevision)) != nil
     }
 
     /// Forgets every distance held in memory. The caller has erased the store.

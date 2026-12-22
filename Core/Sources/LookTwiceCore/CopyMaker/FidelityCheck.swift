@@ -40,9 +40,7 @@ enum FidelityCheck {
         albums: Bool = true
     ) -> [CopyFault] {
         var faults: [CopyFault] = []
-        if !(copy.sharesDate(with: original) || (copy.capturedAt == nil && original.capturedAt == nil)) {
-            faults.append(.date)
-        }
+        if !copy.sharesDate(with: original) { faults.append(.date) }
         let from = placements[original.id] ?? Placement(), to = placements[copy.id] ?? Placement()
         if !isSame(from.place, to.place) { faults.append(.place) }
         if copy.isFavorite != original.isFavorite { faults.append(.favorite) }

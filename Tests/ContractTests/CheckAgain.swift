@@ -102,22 +102,43 @@ import Testing
     /// The files are read while the user can still use Photos.
     @Test(arguments: ["original", "copy-1"] as [ItemID], [Change.edited, .favorited])
     func aChangeDuringTheCheckVoidsIt(id: ItemID, change: Change) async throws {
-        let bench = EngineBench(), outside = Outside(bench)
-        bench.library.add(.video("original"), content: .file)
-        bench.library.holdNotices()
-        _ = try await (try await bench.launch()).copies.make(.video1080, of: "original")
-        try bench.copyStorage.replace(with: [])
-        let engine = try await outside.launch()
-        outside.before(.named("facts of an item")) { change.happen(to: id, in: bench.library) }
+        let (engine, outside) = try await launchOutside()
+        outside.before(.named("facts of an item")) { change.happen(to: id, in: outside.bench.library) }
         await #expect(throws: CheckAgainRefusal.changedMeanwhile) { try await engine.copies.checkAgain("copy-1") }
         #expect(outside.interrupted != nil)
-        #expect(bench.copyStorage.entries.isEmpty)
+        #expect(outside.bench.copyStorage.entries.isEmpty)
+    }
+
+    /// The copy is in no album, and access is cut just before any one call of the check. No album is in view then,
+    /// so the two would seem to be in the same ones.
+    @Test func aCutInAccessLetsNoCopyPass() async throws {
+        for index in 0... {
+            let (engine, outside) = try await launchOutside()
+            outside.bench.library.alter("copy-1") { $0.placement.albums = [] }
+            outside.startCounting()
+            outside.before(.number(index)) { outside.bench.library.setAccess(.limited) }
+            let check = try? await engine.copies.checkAgain("copy-1").check
+            guard let call = outside.interrupted else { break }
+            #expect(check != .passed, "before call \(index), \(call)")
+        }
+    }
+
+    /// The user asks twice, in two windows. The one that is done first counts.
+    @Test func twoChecksAtOnceLeaveOneResult() async throws {
+        let (engine, outside) = try await launchOutside()
+        outside.before(.named("digest")) {} then: {
+            await #expect(throws: Never.self) { try await engine.copies.checkAgain("copy-1") }
+        }
+        await #expect(throws: CheckAgainRefusal.alreadyChecked) { try await engine.copies.checkAgain("copy-1") }
+        #expect(try CopyJournal(outside.bench.copyStorage).records.map(\.check) == [.passed])
     }
 
     // MARK: Failed
 
     enum Loss: CaseIterable {
         case saving, place, favorite, albums
+        /// Photos holds an edited copy as more than one file, so there is none to compare.
+        case edit
 
         var fault: CopyFault {
             switch self {
@@ -125,6 +146,7 @@ import Testing
             case .place: .place
             case .favorite: .favorite
             case .albums: .albums
+            case .edit: .content
             }
         }
 
@@ -134,6 +156,7 @@ import Testing
             case .place: copy.placement.place = nil
             case .favorite: copy.item.isFavorite = true
             case .albums: copy.placement.albums = []
+            case .edit: copy.item.isEdited = true
             }
         }
     }
@@ -187,6 +210,18 @@ import Testing
     }
 
     // MARK: Steps
+
+    /// The same as below, with every call the check makes in the test's hands.
+    private func launchOutside() async throws -> (ReviewEngine, Outside) {
+        let bench = EngineBench()
+        let album = Placement.Album(id: "album", title: "Album", acceptsAdditions: true)
+        bench.library.add(.video("original"), content: .file, placement: Placement(albums: [album]))
+        bench.library.holdNotices()
+        try #require(try await bench.launch().copies.make(.video1080, of: "original").check == .passed)
+        try bench.copyStorage.replace(with: [])
+        let outside = Outside(bench)
+        return (try await outside.launch(), outside)
+    }
 
     /// A copy that passed, and then the journal is lost with the store.
     private func launch(_ kind: CopyKind, ofEdited isEdited: Bool = false) async throws -> (DeleteQueue, CopyMaker) {

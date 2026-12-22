@@ -8,6 +8,8 @@ import Foundation
 public actor CopyMaker {
     /// The job that is running, for the Copy screen.
     public nonisolated let progress = Broadcast<CopyProgress?>(nil)
+    /// Every job on record, oldest first, for `CopyListEntry.all`.
+    public nonisolated var records: [CopyRecord] { journal.records }
 
     private let library: any PhotoLibrary
     private let saver: any CopySaver
@@ -23,6 +25,8 @@ public actor CopyMaker {
     private let rules: ContractRules
     private let now: @Sendable () -> Date
     private var running: Task<Void, Never>?
+    /// A job since the last settling saved a copy that could not be checked, because access was cut.
+    private var leftUnchecked = false
 
     public init(
         library: any PhotoLibrary, saver: any CopySaver, exporter: any CopyExporter, files: any ItemFiles,
@@ -87,14 +91,14 @@ public actor CopyMaker {
         guard let item = library.items([record.original])[record.original] else {
             return end(record, .failed([.originalUnavailable]))
         }
-        guard let name = fileName(for: item) else { return end(record, .failed([.fileName])) }
+        guard let planned = fileName(for: item, record) else { return end(record, .failed([.fileName])) }
         if let free = freeSpace(), free < (record.originalLength ?? 0) + StartingValues.spareSpace {
             return end(record, .failed([.noSpace]))
         }
 
         // Photos goes by the extension, so the file on disk needs the one the copy will have.
         let file = workspace.appending(component: record.id.uuidString)
-            .appendingPathExtension((name as NSString).pathExtension)
+            .appendingPathExtension((planned as NSString).pathExtension)
         do {
             try FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
             try await export(record, file)
@@ -105,6 +109,11 @@ public actor CopyMaker {
         report(record, .checking)
         let checked = await check(file, of: record)
         guard checked.faults.isEmpty, let digest = checked.digest else { return end(record, .failed(checked.faults)) }
+        // The name says whether the copy can show an edit, and the original may have been edited since the start.
+        guard let original = library.items([record.original])[record.original] else {
+            return end(record, .failed([.originalUnavailable]))
+        }
+        guard let name = fileName(for: original, record) else { return end(record, .failed([.fileName])) }
         if Task.isCancelled { return end(record, .cancelled) }
         do {
             try journal.advance(record.id) {
@@ -116,6 +125,7 @@ public actor CopyMaker {
         }
 
         report(record, .saving)
+        guard hasFullAccess else { return end(record, .interrupted) }
         let copy = CopyToSave(original: record.original, kind: record.kind, file: file, fileName: name)
         let answer = await saver.save(copy) { [journal, rules] id in
             // This runs inside the change request. The identifier is on disk before the save commits, and
@@ -132,7 +142,7 @@ public actor CopyMaker {
         case .journalWriteFailed: return end(record, .failed([.journalWriteFailed]))
         case .failed:
             // Believe the library, not the error: if the item is there, it was saved.
-            guard let copy = journal[record.id]?.copy, library.items([copy])[copy] != nil else {
+            guard let copy = journal[record.id]?.copy, !hasFullAccess || library.items([copy])[copy] != nil else {
                 return end(record, .failed([.saveFailed]))
             }
         }
@@ -143,21 +153,31 @@ public actor CopyMaker {
     private func clearWorkspace() { try? FileManager.default.removeItem(at: workspace) }
 
     /// The marked name that ties the copy to its original. (Copy rule 7)
-    private func fileName(for item: LibraryItem) -> String? {
-        rules.hold(.copyNamesItsOriginal) ? CopyName.make(for: item) : "copy.\(item.media == .video ? "mov" : "heic")"
+    private func fileName(for original: LibraryItem, _ record: CopyRecord) -> String? {
+        guard rules.hold(.copyNamesItsOriginal) else { return "copy.\(original.media == .video ? "mov" : "heic")" }
+        let mayShowEdit = (journal[record.id] ?? record).showsEarlierVersion(of: original)
+        return CopyName.make(for: original, mayShowEdit: mayShowEdit)
     }
 
-    /// Writes the file. When work has to pause, the export stops, and starts again from the beginning.
+    private var hasFullAccess: Bool { library.access() == .full || !rules.hold(.oneJobWithFullAccess) }
+
+    /// Writes the file. When work has to pause, or iOS cuts the export short, it starts again from the beginning.
     private func export(_ record: CopyRecord, _ file: URL) async throws {
         while true {
             try await conditions.waitUntilAllowed()
             try? FileManager.default.removeItem(at: file)
             let finished = try await withThrowingTaskGroup(of: Bool.self) { group in
                 group.addTask { [exporter, progress] in
-                    try await exporter.write(record.kind, of: record.original, to: file) {
-                        progress.send(CopyProgress(record, .exporting($0)))
+                    do {
+                        try await exporter.write(record.kind, of: record.original, to: file) {
+                            progress.send(CopyProgress(record, .exporting($0)))
+                        }
+                        return true
+                    } catch is ExportInterrupted {
+                        // iOS can end the export before it says why work has to pause.
+                        try await Task.sleep(for: .seconds(1))
+                        return false
                     }
-                    return true
                 }
                 group.addTask { [conditions] in
                     for await allowed in conditions.updates() where !allowed { return false }
@@ -217,22 +237,20 @@ public actor CopyMaker {
         guard let record = journal[id], record.isRunning, let copyID = record.copy, let file = record.file else { return }
         let content = await content(of: copyID)
         let items = library.items([record.original, copyID])
+        let placements = saver.placements(of: [record.original, copyID])
+        // Below full access an item can be out of view, and both lists of albums are empty, which passes for equal.
+        guard hasFullAccess else { return checkWithoutAlbums(record, copyID) }
         // A result holds only while both halves are in view, so without one there is nothing to record.
         guard let copy = items[copyID] else { return end(record, .interrupted) }
         guard let original = items[record.original] else { return journal.drop([id]) }
 
-        var faults = FidelityCheck.saved(
-            copy, named: file.name, of: original, placements: saver.placements(of: [original.id, copyID]))
+        var faults = FidelityCheck.saved(copy, named: file.name, of: original, placements: placements)
         if content?.digest != FileDigest(length: file.length, digest: file.digest)
             || content?.state != ItemState(copy) || copy.isEdited
         {
             faults.append(.content)
         }
-        if (journal[id] ?? record).originalMovedOn
-            || (journal[id] ?? record).originalState.contentChanged(by: ItemState(original), kind: nil)
-        {
-            faults.append(.originalChanged)
-        }
+        if (journal[id] ?? record).showsEarlierVersion(of: original) { faults.append(.originalChanged) }
         journal.note(id) {
             guard $0.isRunning else { return }
             $0.check = faults.isEmpty ? .passed : .failed(faults)
@@ -252,10 +270,10 @@ public actor CopyMaker {
     /// What a copy maker without copy rules 1 and 3 would do: queue items on its own.
     private func breakOnPurpose(_ id: UUID, _ copy: ItemID) async {
         if !rules.hold(.copyOnlyAdds), journal[id]?.check == .passed {
-            _ = try? await queue.deleteOriginal(replacedBy: copy, overriding: true)
+            _ = try? await queue.deleteOriginal(replacedBy: copy, overriding: Set(Protection.allCases))
         }
         if !rules.hold(.savedCopiesStay), case .failed = journal[id]?.check {
-            _ = try? await queue.delete(copy, from: .copies, overriding: true)
+            _ = try? await queue.delete(copy, from: .copies, overriding: Set(Protection.allCases))
         }
     }
 
@@ -263,20 +281,21 @@ public actor CopyMaker {
 
     /// Settles a job that was cut short, from the journal and from what the library shows now. It runs at
     /// launch and after every access change. It never removes a library item.
-    /// - Returns: whether a copy may have been saved that the app cannot see.
+    /// - Returns: whether a copy may have been saved that the app cannot check.
+    @discardableResult
     public func settle() async -> Bool {
         running?.cancel()
         clearWorkspace()
         progress.send(nil)
-        var mayBeSaved = false
         for record in journal.records where record.isRunning {
             if let copyID = record.copy {
-                if library.access() == .full {
-                    // With no such item, the save never committed.
-                    if library.items([copyID])[copyID] == nil { end(record, .interrupted) } else { await checkSaved(record.id) }
-                } else {
-                    mayBeSaved = true
+                if library.access() != .full {
                     checkWithoutAlbums(record, copyID)
+                } else if library.items([copyID])[copyID] == nil {
+                    // The save never committed.
+                    end(record, .interrupted)
+                } else {
+                    await checkSaved(record.id)
                 }
             } else {
                 // The identifier is written before a save commits, so nothing was saved.
@@ -285,12 +304,19 @@ public actor CopyMaker {
             await queue.copyChanged(journal[record.id] ?? record)
         }
         journal.compact()
-        return mayBeSaved
+        defer { leftUnchecked = false }
+        return leftUnchecked
+    }
+
+    /// Whether settling will leave a copy unchecked, so the user can be told before the job is off the journal.
+    var willLeaveUnchecked: Bool {
+        leftUnchecked || (library.access() != .full && journal.records.contains { $0.isRunning && $0.copy != nil })
     }
 
     /// Below full access albums are hidden, so no copy can pass here. It fails on what can be seen, or it
     /// is not checkable: the record goes, and the pair is known from the copy's file name alone.
     private func checkWithoutAlbums(_ record: CopyRecord, _ copyID: ItemID) {
+        leftUnchecked = true
         let items = library.items([record.original, copyID])
         if let copy = items[copyID], let original = items[record.original], let file = record.file {
             let faults = FidelityCheck.saved(
@@ -347,27 +373,34 @@ public actor CopyMaker {
         guard library.access() == .full else { throw .needsFullAccess }
         guard journal.record(ofCopy: copyID) == nil else { throw .alreadyChecked }
         guard let seen = library.items([copyID])[copyID], let name = seen.fileName else { throw .unavailable }
+        // An original without a capture date cannot be looked up by it, but the index knows the pair.
+        let known = library.items(queue.updates.value.pairs.originals(of: copyID))
         let sameDate = library.items(capturedNear: Set([seen.capturedAt].compactMap { $0 }))
-        let originals = CopyPairs(namedIn: sameDate + [seen]).originals(of: copyID)
+        let originals = CopyPairs(namedIn: sameDate + known.values + [seen]).originals(of: copyID)
         guard let originalID = originals.first else { throw .noOriginal }
         guard originals.count == 1 else { throw .ambiguous }
         guard CopyName(name)?.madeFromEdited == false else { throw .madeFromEdited }
         guard let before = library.items([originalID])[originalID] else { throw .noOriginal }
         guard !before.isEdited else { throw .originalEdited }
 
+        let isOwnSize = (seen.pixelWidth, seen.pixelHeight) == (before.pixelWidth, before.pixelHeight)
+        let kind: CopyKind = seen.media == .photo ? .still : isOwnSize ? .videoOwnSize : .video1080
+        var record = CopyRecord(
+            id: UUID(), original: originalID, kind: kind, startedAt: now(), originalState: ItemState(before))
+        record.copy = copyID
+        // An edited copy is held as more than one file, so there is none to compare.
+        if seen.isEdited { return try await finish(record, with: [.content], ItemState(seen)) }
+
         guard let content = await content(of: copyID) else { throw .notOnDevice }
         let whole = await length(of: originalID, measuring: true)
-        let kind: CopyKind
         var faults: [CopyFault] = []
-        if seen.media == .video {
-            kind = (seen.pixelWidth, seen.pixelHeight) == (before.pixelWidth, before.pixelHeight) ? .videoOwnSize : .video1080
+        if kind.isVideo {
             guard let from = await exporter.facts(of: originalID), let to = await exporter.facts(of: copyID), let whole else {
                 throw .notOnDevice
             }
             faults = FidelityCheck.video(kind, original: from, copy: to)
             if !FidelityCheck.isSmallEnough(content.digest.length, original: whole) { faults.append(.notSmaller) }
         } else {
-            kind = .still
             guard let still = try? await files.stillDigest(of: originalID) else { throw .notOnDevice }
             if still != content.digest { faults.append(.stillBytes) }
         }
@@ -375,18 +408,27 @@ public actor CopyMaker {
         // The reads above took time, so the two are compared as they are now.
         let items = library.items([originalID, copyID])
         guard let original = items[originalID], let copy = items[copyID] else { throw .unavailable }
-        guard ItemState(original) == ItemState(before), ItemState(copy) == content.state else { throw .changedMeanwhile }
-        faults += FidelityCheck.saved(
-            copy, named: name, of: original, placements: saver.placements(of: [originalID, copyID]))
-        if copy.isEdited { faults.append(.content) }
+        guard ItemState(original) == ItemState(before), ItemState(copy) == content.state, !copy.isEdited else {
+            throw .changedMeanwhile
+        }
+        let placements = saver.placements(of: [originalID, copyID])
+        guard library.access() == .full else { throw .needsFullAccess }
+        faults += FidelityCheck.saved(copy, named: name, of: original, placements: placements)
 
-        var record = CopyRecord(
-            id: UUID(), original: originalID, kind: kind, startedAt: now(), originalState: ItemState(original),
-            originalLength: whole)
+        record.originalLength = whole
         record.file = CopyRecord.CheckedFile(name: name, length: content.digest.length, digest: content.digest.digest)
-        record.copy = copyID
-        record.copyState = ItemState(copy)
+        return try await finish(record, with: faults, content.state)
+    }
+
+    /// Writes down how Check again came out.
+    private func finish(_ checked: CopyRecord, with faults: [CopyFault], _ copyState: ItemState) async
+        throws(CheckAgainRefusal) -> CopyRecord
+    {
+        var record = checked
+        record.copyState = copyState
         record.check = faults.isEmpty ? .passed : .failed(faults)
+        // The check took time, and the same pair may have been checked twice at once.
+        guard let copy = record.copy, journal.record(ofCopy: copy) == nil else { throw .alreadyChecked }
         do { try journal.begin(record) } catch { throw .journalFailed }
         await queue.copyChanged(record)
         return record

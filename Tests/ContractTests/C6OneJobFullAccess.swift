@@ -27,6 +27,18 @@ import Testing
         #expect(bench.library.entries.count == 1)
     }
 
+    /// Access is cut while the file is being written, and the app has not heard of it.
+    @Test func nothingIsSavedBelowFullAccess() async throws {
+        let bench = EngineBench(), outside = Outside(bench)
+        bench.library.add(.video("video"), content: .file)
+        let engine = try await outside.launch()
+        bench.library.holdNotices()
+        outside.before(.named("written")) { bench.library.setAccess(.limited) }
+        #expect(try await engine.copies.make(.video1080, of: "video").end == .interrupted)
+        #expect(!outside.calls.contains("save"))
+        #expect(bench.library.entries.count == 1)
+    }
+
     @Test func aSecondJobIsRefusedWhileOneRuns() async throws {
         let bench = EngineBench(), outside = Outside(bench)
         for id in ["first", "second"] as [ItemID] { bench.library.add(.video(id), content: .file) }
@@ -72,6 +84,15 @@ import Testing
         #expect(try await engine.copies.make(.video1080, of: "video").check == .passed)
         #expect(outside.calls.count { $0 == "write" } == 2)
         #expect(outside.calls.count { $0 == "written" } == 1)
+        #expect(bench.library.entries.count == 2)
+    }
+
+    /// iOS can end the export before it says that the app is leaving the screen.
+    @Test func anExportThatIOSEndsStartsAgain() async throws {
+        bench.library.add(.video("video"), content: .file)
+        bench.exporter.onWrite { $0.cuts = 1 }
+        let (_, maker, _) = try await bench.launchWithCopies()
+        #expect(try await maker.make(.video1080, of: "video").check == .passed)
         #expect(bench.library.entries.count == 2)
     }
 

@@ -75,9 +75,9 @@ import Testing
         try await queue.sendAndDie(sent, removing: true, bench.library)
         let relaunched = try await bench.launch()
         for queue in [queue, relaunched] {
-            for overriding in [false, true] {
+            for overridden: Set<Protection> in [[], .all] {
                 await #expect(throws: DecisionRefusal.locked([.otherHalfUnresolved])) {
-                    try await queue.delete(other, from: .videos, overriding: overriding)
+                    try await queue.delete(other, from: .videos, overriding: overridden)
                 }
             }
         }

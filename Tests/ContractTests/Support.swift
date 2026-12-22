@@ -75,6 +75,16 @@ extension EngineBench {
 }
 
 extension ReviewEngine {
+    /// Copies these videos, queues each as replaced by its copy, and deletes them in one batch.
+    func sendReplaced(_ videos: ItemID...) async throws {
+        for id in videos {
+            let copy = try #require(try await copies.make(.video1080, of: id).pairedCopy)
+            try await queue.deleteOriginal(replacedBy: copy)
+        }
+        await queue.sendEverything()
+        try #require(queue.updates.value.decisions.isEmpty)
+    }
+
     /// What the Copy screen lists.
     nonisolated func copyList(_ bench: EngineBench) throws -> [CopyListEntry] {
         CopyListEntry.all(
@@ -272,6 +282,14 @@ extension FakeLibrary {
 
     /// Whether every one of these is still in the library, in view or not.
     func keeps(_ ids: ItemID...) -> Bool { ids.allSatisfy { self[$0] != nil } }
+}
+
+/// A disk with room for one more line in a journal, and none to write it anew.
+struct NearlyFull: JournalStorage {
+    let storage: MemoryJournal
+    func read() throws -> [Data] { try storage.read() }
+    func append(_ entry: Data) throws { try storage.append(entry) }
+    func replace(with entries: [Data]) throws { throw CocoaError(.fileWriteOutOfSpace) }
 }
 
 extension MemoryJournal {

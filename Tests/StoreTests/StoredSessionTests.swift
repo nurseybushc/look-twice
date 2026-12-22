@@ -64,7 +64,7 @@ import Testing
             try #require(engine.queue.updates.value.pairs.originalsByCopy.first { $0.value == ["v"] }?.key)
         }
         let steps: [(ReviewEngine) async throws -> Void] = [
-            { await $0.setReviewed(true, "a", in: month) }, { await $0.setSharesLibrary(false) },
+            { await $0.setReviewed(true, ["a"], in: month) }, { await $0.setSharesLibrary(false) },
             { await $0.setLevel(.strict) }, { try await $0.measure("a") },
             { _ = try await $0.copies.make(.video1080, of: "v") },
             { try await $0.queue.deleteOriginal(replacedBy: copy($0)) },
@@ -140,7 +140,7 @@ import Testing
         let copy = try #require(try await engine.copies.make(.video1080, of: "clip").pairedCopy)
         for id in ["photo 1", "photo 2"] as [ItemID] { try await engine.queue.delete(id, from: .months) }
         _ = await engine.queue.confirm(try await engine.queue.review(["photo 1"]))
-        await engine.setReviewed(true, "photo 3", in: YearMonth(year: 2024, month: 10))
+        await engine.setReviewed(true, ["photo 3"], in: YearMonth(year: 2024, month: 10))
         await engine.deliver(bench.library)
         #expect(try !bench.folder.files(holding: "photo 3").isEmpty)
 

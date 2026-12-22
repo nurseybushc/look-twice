@@ -17,6 +17,14 @@ import Testing
         try await expectExclusion(of: video, exclusion, asking: [.video1080, .videoOwnSize])
     }
 
+    /// A copy in HEVC would lose what this footage was shot for.
+    @Test(arguments: [MediaFacts.DynamicRange.log, .raw])
+    func footageForGradingIsLeftOut(range: MediaFacts.DynamicRange) async throws {
+        bench.exporter.set(
+            MediaFacts(duration: 10, pixelWidth: 3840, pixelHeight: 2160, dynamicRange: range), for: "item")
+        try await expectExclusion(of: .video("item"), .logOrRAW, asking: [.video1080, .videoOwnSize])
+    }
+
     @Test func aLivePhotoWithAnEffectOrAnEditIsLeftOut() async throws {
         var looping = LibraryItem.live("item")
         looping.traits.insert(.liveEffect)
@@ -84,7 +92,7 @@ import Testing
         await #expect(throws: DecisionRefusal.needsOverride([.edited])) {
             try await queue.deleteOriginal(replacedBy: "copy-1")
         }
-        try await queue.deleteOriginal(replacedBy: "copy-1", overriding: true)
+        try await queue.deleteOriginal(replacedBy: "copy-1", overriding: .all)
     }
 
     @Test func aLivePhotoSaysWhatItLoses() async throws {
@@ -109,12 +117,17 @@ import Testing
     /// A copy is a video like any other. The new one names the copy, and the first original is no part of that pair.
     @Test func aCopyCanBeCopied() async throws {
         bench.library.add(.video("video"), content: .file)
+        bench.library.holdNotices()
         let (queue, maker, _) = try await bench.launchWithCopies()
         _ = try await maker.make(.videoOwnSize, of: "video")
         #expect(try await maker.make(.video1080, of: "copy-1").check == .passed)
         #expect(bench.library["copy-2"]?.item.fileName == "looktwice-copy--looktwice-copy--video.MOV.mov.mov")
         let pairs = queue.updates.value.pairs
         #expect(pairs.originals(of: "copy-2") == ["copy-1"] && pairs.originals(of: "copy-1") == ["video"])
+        // The second job was about the middle one only, so the first pair stands as it did.
+        await queue.deliver(bench.library)
+        try await queue.deleteOriginal(replacedBy: "copy-1")
+        try await queue.keep("video")
         // The middle one is the other half of both.
         for id in ["video", "copy-2"] as [ItemID] { try await queue.delete(id, from: .videos) }
         #expect(try await queue.delete("copy-1", from: .videos).released == ["video", "copy-2"])

@@ -11,8 +11,8 @@ extension MediaFacts {
         let (size, transform, rate, formats, pictureTags) = try await picture.load(
             .naturalSize, .preferredTransform, .nominalFrameRate, .formatDescriptions, .metadata)
         let ranges = formats.map(DynamicRange.init)
-        guard let range = ranges.first ?? nil, ranges.allSatisfy({ $0 == range }) else {
-            throw ItemFileError.failed("A copy of this kind of video cannot be checked.")
+        guard let range = ranges.first, ranges.allSatisfy({ $0 == range }) else {
+            throw ItemFileError.failed("A copy of a video that changes its colors on the way cannot be checked.")
         }
         // A video shot upright is stored on its side, with a transform that turns it.
         let shown = CGRect(origin: .zero, size: size).applying(transform)
@@ -52,16 +52,16 @@ extension CMFormatDescription {
 }
 
 extension MediaFacts.DynamicRange {
-    /// nil for footage that is none of these: Log, which an export marks with other colors than it has, and
-    /// RAW, which no smaller copy can hold.
-    fileprivate init?(_ format: CMFormatDescription) {
-        if format.extensions[.logTransferFunction] != nil { return nil }
-        if [.proResRAW, .proResRAWHQ].contains(format.mediaSubType) { return nil }
+    fileprivate init(_ format: CMFormatDescription) {
         // Dolby Vision from an iPhone is HLG video with a Dolby Vision record beside it, so the record is
         // looked for first.
         let atoms = format.extensions[.sampleDescriptionExtensionAtoms]?.propertyListRepresentation as? [String: Any]
         let transfer = format.extensions[.transferFunction]
-        if format.mediaSubType.rawValue == kCMVideoCodecType_DolbyVisionHEVC || atoms?["dvcC"] != nil
+        if format.extensions[.logTransferFunction] != nil {
+            self = .log
+        } else if [.proResRAW, .proResRAWHQ].contains(format.mediaSubType) {
+            self = .raw
+        } else if format.mediaSubType.rawValue == kCMVideoCodecType_DolbyVisionHEVC || atoms?["dvcC"] != nil
             || atoms?["dvvC"] != nil
         {
             self = .dolbyVision

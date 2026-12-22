@@ -44,7 +44,7 @@ import Testing
         #expect(await queue.send("a", "b") == nil)
 
         // An override on one photo says nothing about the next one.
-        try await queue.delete("a", from: .months, overriding: true)
+        try await queue.delete("a", from: .months, overriding: .all)
         await #expect(throws: DecisionRefusal.needsOverride([kind.protection])) {
             try await queue.delete("b", from: .months)
         }
@@ -70,7 +70,7 @@ import Testing
         kind.add("a", to: bench.library)
         let queue = try await bench.launch()
         bench.library.holdNotices()
-        try await queue.delete("a", from: .months, overriding: true)
+        try await queue.delete("a", from: .months, overriding: .all)
         let answer = try await queue.send("a", moment, bench.library) { [bench] in
             bench.library.setFavorite(true, "a")
         }
@@ -81,7 +81,7 @@ import Testing
         await #expect(throws: DecisionRefusal.needsOverride([.favorite, kind.protection])) {
             try await queue.delete("a", from: .months)
         }
-        try await queue.delete("a", from: .months, overriding: true)
+        try await queue.delete("a", from: .months, overriding: .all)
         await queue.send("a")
         #expect(bench.library.requests == [["a"]])
     }
@@ -106,7 +106,7 @@ import Testing
         bench.library.add(.photo("a", favorite: true))
         let queue = try await bench.launch()
         bench.library.holdNotices()
-        try await queue.delete("a", from: .months, overriding: true)
+        try await queue.delete("a", from: .months, overriding: .all)
         for isFavorite in [false, true] {
             #expect(queue["a"]?.stale == nil)
             bench.library.setFavorite(isFavorite, "a")
@@ -137,14 +137,34 @@ import Testing
         }
     }
 
+    /// The user was asked about the favorite mark, and meanwhile the photo was edited as well.
+    @Test func anOverrideCoversOnlyWhatTheUserWasShown() async throws {
+        let queue = try await bench.launch(photos: ["a", "b"])
+        bench.library.setFavorite(true, "a")
+        bench.library.edit("a")
+        await #expect(throws: DecisionRefusal.needsOverride([.favorite, .edited])) {
+            try await queue.delete("a", from: .months, overriding: [.favorite])
+        }
+        #expect(queue["a"] == nil)
+        try await queue.delete("a", from: .months, overriding: [.favorite, .edited])
+        #expect(queue["a"]?.overridden == [.favorite, .edited])
+
+        // Naming a protection the photo does not have is no answer for later.
+        try await queue.delete("b", from: .months, overriding: .all)
+        _ = bench.library.takeNotices()
+        bench.library.setFavorite(true, "b")
+        await queue.deliver(bench.library)
+        #expect(queue["b"]?.stale == .favorited)
+    }
+
     /// No override opens a lock.
     @Test(arguments: Locked.allCases)
     func aKindWhoseGateIsClosedCannotBeQueued(kind: Locked) async throws {
         bench.library.add(kind.item("locked"))
         let queue = try await bench.launch(group: ["keeper", "locked", "other"], gates: kind.gates)
-        for overriding in [false, true] {
+        for overridden: Set<Protection> in [[], .all] {
             await #expect(throws: DecisionRefusal.locked([kind.lock])) {
-                try await queue.delete("locked", from: .months, overriding: overriding)
+                try await queue.delete("locked", from: .months, overriding: overridden)
             }
         }
         let effect = try await queue.queueOthers(in: PhotoGroup.of("keeper", "locked", "other").id)
@@ -160,7 +180,7 @@ import Testing
         bench.library.add(kind.item("locked"))
         let queue = try await bench.launch()
         bench.library.holdNotices()
-        try await queue.delete("locked", from: .months, overriding: true)
+        try await queue.delete("locked", from: .months, overriding: .all)
 
         let updated = try await bench.launch(gates: kind.gates)
         #expect(await updated.openReview(of: ["locked"]).held == ["locked": .stale(.becameLocked)])
@@ -169,7 +189,7 @@ import Testing
         let again = try await bench.launch()
         #expect(await again.send("locked") == nil)
         #expect(bench.library.requests.isEmpty)
-        try await again.delete("locked", from: .months, overriding: true)
+        try await again.delete("locked", from: .months, overriding: .all)
         await again.send("locked")
         #expect(bench.library.requests == [["locked"]])
     }
@@ -181,9 +201,9 @@ import Testing
         async let answer = queue.send("a")
         await prompt.appears()
         #expect(queue.updates.value.locks.unresolved == ["a"])
-        for overriding in [false, true] {
+        for overridden: Set<Protection> in [[], .all] {
             await #expect(throws: DecisionRefusal.locked([.unresolvedAttempt])) {
-                try await queue.delete("a", from: .months, overriding: overriding)
+                try await queue.delete("a", from: .months, overriding: overridden)
             }
         }
         prompt.answer(.dontAllow)
@@ -205,9 +225,9 @@ import Testing
         #expect(queue["video"]?.stale == .becameLocked)
         #expect(await queue.confirm(list.id).refusal == .noOpenReview)
         #expect(await queue.send("video") == nil)
-        for overriding in [false, true] {
+        for overridden: Set<Protection> in [[], .all] {
             await #expect(throws: DecisionRefusal.locked([.copyJob])) {
-                try await queue.delete("video", from: .videos, overriding: overriding)
+                try await queue.delete("video", from: .videos, overriding: overridden)
             }
         }
         #expect(bench.library.requests.isEmpty)
@@ -236,7 +256,7 @@ import Testing
             let bench = QueueBench()
             bench.library.add(.raw("raw"))
             let queue = try await bench.launch(gates: Locked.raw.gates, rules: rules)
-            _ = try? await queue.delete("raw", from: .months, overriding: true)
+            _ = try? await queue.delete("raw", from: .months, overriding: .all)
             await queue.send("raw")
             return bench.library.requests
         }

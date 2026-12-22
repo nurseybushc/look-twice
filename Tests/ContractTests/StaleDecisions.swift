@@ -25,7 +25,7 @@ import Testing
         #expect(await queue.send("photo") == nil)
         #expect(bench.library.requests.isEmpty)
 
-        try await queue.delete("photo", from: .months, overriding: true)
+        try await queue.delete("photo", from: .months, overriding: .all)
         #expect(queue["photo"]?.stale == nil)
         await queue.send("photo")
         #expect(bench.library.requests == [["photo"]])
@@ -56,6 +56,26 @@ import Testing
         #expect(queue["photo"]?.stale == .edited)
         #expect(await queue.send("photo") == nil)
         #expect(bench.library.requests.isEmpty)
+    }
+
+    /// A Live Photo has a better photo in its group and a smaller copy. It is queued on the strength of one of the
+    /// two, and a notice names only the other.
+    @Test(arguments: [true, false])
+    func aChangeToWhatADecisionDoesNotRestOnLeavesIt(restsOnCopy: Bool) async throws {
+        let (queue, _, copy) = try await bench.launchWithCopy(of: .live("live"), as: .still)
+        bench.library.add(.photo("keeper", at: 1))
+        await queue.deliver(bench.library)
+        await queue.update(groups: [.of("keeper", "live")])
+        if restsOnCopy {
+            try await queue.deleteOriginal(replacedBy: copy)
+        } else {
+            try await queue.queueOthers(in: PhotoGroup.of("keeper", "live").id)
+        }
+        let list = try await queue.review("live")
+        bench.library.setFavorite(true, restsOnCopy ? "keeper" : copy)
+        await queue.deliver(bench.library)
+        #expect(queue["live"]?.stale == nil)
+        #expect(await queue.confirm(list.id).summary?.removed == 1)
     }
 
     // MARK: Photos that are gone
@@ -95,7 +115,7 @@ import Testing
         bench.library.add(.photo("photo"))
         change.prepare("photo", in: bench.library)
         let queue = try await bench.launch(photos: ["photo"])
-        try await queue.delete("photo", from: .months, overriding: true)
+        try await queue.delete("photo", from: .months, overriding: .all)
         return queue
     }
 
@@ -123,7 +143,7 @@ import Testing
             case .becameLocked:
                 bench.library.add(.raw("photo"))
                 queue = try await bench.launch()
-                try await queue.delete("photo", from: .months, overriding: true)
+                try await queue.delete("photo", from: .months, overriding: .all)
             case .becameProtected:
                 bench.library.add(.burst("photo"))
                 queue = try await bench.launch()

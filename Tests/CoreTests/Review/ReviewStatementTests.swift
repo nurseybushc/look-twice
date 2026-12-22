@@ -29,7 +29,7 @@ import Testing
         try await stage.engine.queue.delete("live", from: .livePhotos)
         #expect(try await stage.statements(stage.open("live")) == always + [.livePhotos])
         try await stage.engine.queue.keep("live")
-        try await stage.engine.queue.delete("raw", from: .months, overriding: true)
+        try await stage.engine.queue.delete("raw", from: .months, overriding: .all)
         #expect(try await stage.statements(stage.open("raw")) == always + [.rawPhotos])
     }
 
@@ -93,7 +93,7 @@ import Testing
         }
         await stage.deliver()
         for id in ["v", "w"] as [ItemID] {
-            try await stage.engine.queue.delete(id, from: .videos, overriding: true)
+            try await stage.engine.queue.delete(id, from: .videos, overriding: .all)
         }
         #expect(try await stage.statements(stage.open("w", "v")).untested == [["v", copy]])
     }

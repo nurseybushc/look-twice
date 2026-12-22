@@ -15,18 +15,19 @@ import Foundation
 /// A stale decision counts as made again when the user acts on that photo again.
 extension DeleteQueue {
     /// Queues one item for deletion.
-    /// - Parameter overriding: the user has just confirmed the override on this item.
+    /// - Parameter overridden: the protections of this item that the user was shown and has just overridden. One
+    ///   that has come up since then is asked about again.
     @discardableResult
-    public func delete(_ id: ItemID, from source: DecisionSource, overriding: Bool = false) throws(DecisionRefusal)
-        -> DecisionEffect
+    public func delete(_ id: ItemID, from source: DecisionSource, overriding overridden: Set<Protection> = [])
+        throws(DecisionRefusal) -> DecisionEffect
     {
-        try decide(id, from: source, overriding: overriding, replacedBy: nil)
+        try decide(id, from: source, overriding: overridden, replacedBy: nil)
     }
 
     /// Queues an original as replaced by its copy, so it is sent only while that copy is intact.
     @discardableResult
-    public func deleteOriginal(replacedBy copy: ItemID, overriding: Bool = false) throws(DecisionRefusal)
-        -> DecisionEffect
+    public func deleteOriginal(replacedBy copy: ItemID, overriding overridden: Set<Protection> = [])
+        throws(DecisionRefusal) -> DecisionEffect
     {
         let seen = look(at: [copy])
         guard let item = seen.items[copy] else { throw .unavailable }
@@ -37,7 +38,7 @@ extension DeleteQueue {
         let standing = standing(of: item, toward: originalItem)
         guard standing == .replacement else { throw .notAReplacement(standing) }
         return try decide(
-            original, from: .copies, overriding: overriding, replacedBy: Support(item: copy, state: ItemState(item)))
+            original, from: .copies, overriding: overridden, replacedBy: Support(item: copy, state: ItemState(item)))
     }
 
     /// How a copy stands toward an original it names, as the library shows both now. (Copy rule 4)
@@ -47,9 +48,9 @@ extension DeleteQueue {
         return record.standing(original: ItemState(original), copy: ItemState(copy))
     }
 
-    private func decide(_ id: ItemID, from source: DecisionSource, overriding: Bool, replacedBy: Support?)
-        throws(DecisionRefusal) -> DecisionEffect
-    {
+    private func decide(
+        _ id: ItemID, from source: DecisionSource, overriding overridden: Set<Protection>, replacedBy: Support?
+    ) throws(DecisionRefusal) -> DecisionEffect {
         let seen = look(at: Set([id] + (group(of: id)?.members ?? [])))
         defer { settle() }
         voidReview(of: [id])
@@ -65,14 +66,14 @@ extension DeleteQueue {
         if let earlier = decisions[id], earlier.stale == nil, !earlier.isGroupDecision {
             return DecisionEffect()
         }
-        if rules.hold(.locksAndProtections), !overriding, !state.protections.isEmpty {
+        if rules.hold(.locksAndProtections), !state.protections.isSubset(of: overridden) {
             throw .needsOverride(state.protections)
         }
         var effect = DecisionEffect()
         record(
             Decision(
                 item: id, replacedBy: replacedBy, state: state, source: source,
-                overridden: overriding ? state.protections : [], decidedAt: now()),
+                overridden: state.protections.intersection(overridden), decidedAt: now()),
             seen.pairs, &effect)
         return effect
     }

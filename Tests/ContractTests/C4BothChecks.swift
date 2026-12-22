@@ -210,6 +210,6 @@ import Testing
         try await queue.delete("original", from: .copies)
         let list = try await queue.review("original")
         #expect(list.entries[0].copies == ["copy-1": .failed])
-        #expect(try await queue.delete("copy-1", from: .copies, overriding: true).released == ["original"])
+        #expect(try await queue.delete("copy-1", from: .copies, overriding: .all).released == ["original"])
     }
 }

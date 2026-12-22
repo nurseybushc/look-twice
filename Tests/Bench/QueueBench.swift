@@ -64,6 +64,11 @@ extension Gates {
     }
 }
 
+extension Set<Protection> {
+    /// The user was shown whatever protects the item, and overrides it.
+    public static var all: Self { Set(Protection.allCases) }
+}
+
 extension LibraryItem {
     /// A photo taken some seconds into the test day.
     public static func photo(_ id: ItemID, at seconds: Double = 0, name: String? = nil, favorite: Bool = false)

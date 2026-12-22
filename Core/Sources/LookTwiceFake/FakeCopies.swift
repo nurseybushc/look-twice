@@ -138,6 +138,8 @@ public final class FakeExporter: CopyExporter, Sendable {
         /// The app is killed while the file is being written.
         public var stops = false
         public var error: String?
+        /// How often iOS cuts the export short before one goes through.
+        public var cuts = 0
         /// Changes what the written file reports, to lose something on the way.
         public var alter: (@Sendable (inout MediaFacts) -> Void)?
         /// Runs once the file is written, before the export returns.
@@ -168,7 +170,11 @@ public final class FakeExporter: CopyExporter, Sendable {
     public func write(
         _ kind: CopyKind, of original: ItemID, to file: URL, progress: @escaping @Sendable (Double) -> Void
     ) async throws {
-        let behavior = behavior.withLock { $0 }
+        let behavior = behavior.withLock {
+            defer { $0.cuts -= $0.cuts > 0 ? 1 : 0 }
+            return $0
+        }
+        if behavior.cuts > 0 { throw ExportInterrupted() }
         guard let item = library.items([original])[original], let entry = library[original] else {
             throw ItemFileError.unavailable
         }

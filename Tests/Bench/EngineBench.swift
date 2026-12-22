@@ -22,8 +22,6 @@ public final class EngineBench: Sendable {
             store: store, attemptJournal: attempts, copyJournal: copyStorage, gates: gates, workspace: workspace)
         parts.now = { self.clock.now }
         parts.rules = rules
-        parts.calendar = Calendar(identifier: .gregorian)
-        parts.calendar.timeZone = TimeZone(secondsFromGMT: 0)!
         return parts
     }
 

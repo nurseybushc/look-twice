@@ -42,7 +42,12 @@ extension DeleteQueue {
         followCopies(concerned, found, kinds)
         for id in decisions.keys where concerned.contains(id) && found[id] == nil { forget(id) }
         let locks = locks
-        for (id, decision) in decisions where decision.stale == nil && concerned.contains(id) {
+        // A photo can be read on account of another one. What its own delete rests on was not read then, and that
+        // is not the same as gone.
+        for (id, decision) in decisions
+        where decision.stale == nil && concerned.contains(id)
+            && decision.restsOn.map({ concerned.contains($0.item) }) ?? true
+        {
             decisions[id] = validated(decision, found, kinds, locks)
         }
         settle()
@@ -96,7 +101,7 @@ extension DeleteQueue {
     /// pair are in view and the original has not been edited since.
     private func followCopies(_ read: Set<ItemID>, _ found: [ItemID: LibraryItem], _ kinds: [ItemID: ChangeKind]) {
         var lost: Set<UUID> = []
-        for record in copies.records where !read.isDisjoint(with: record.halves) {
+        for record in copies.records where read.isSuperset(of: record.halves) {
             if !record.isRunning, record.halves.contains(where: { found[$0] == nil }) {
                 lost.insert(record.id)
             } else if let original = found[record.original] {
@@ -162,34 +167,45 @@ extension DeleteQueue {
     /// has been closed before this.
     public func forgetUnreachable() {
         validate()
-        let found = library.items(Set(groupOf.keys).union(attempts.watches.flatMap(\.supports)))
+        let found = library.items(Set(groupOf.keys).union(attempts.remains.watches.flatMap(\.supports)))
         for group in groups.values where group.members.contains(where: { found[$0] == nil }) {
             groups[group.id] = nil
             for member in group.members { groupOf[member] = nil }
         }
         gone = []
-        attempts.setWatches(
-            attempts.watches.compactMap { watch in
-                var watch = watch
-                watch.supports.formIntersection(found.keys)
-                return watch.supports.isEmpty ? nil : watch
-            })
+        attempts.change { remains in
+            for index in remains.watches.indices { remains.watches[index].supports.formIntersection(found.keys) }
+            remains.watches.removeAll(where: \.supports.isEmpty)
+        }
         settle()
     }
 
     /// Every identifier the queue holds, to tell a different library from an emptied one.
     public var knownItems: Set<ItemID> {
-        var known = Set(decisions.keys).union(groupOf.keys).union(attempts.watches.flatMap(\.supports))
+        var known = Set(decisions.keys).union(groupOf.keys).union(attempts.remains.watches.flatMap(\.supports))
         for record in copies.records { known.formUnion(record.halves) }
         if let attempt = attempts.open { known.formUnion(attempt.items) }
         return known
     }
 
     /// Forgets everything. The counts of closed attempts stay when only access was lost.
-    public func erase(keepingCounts: Bool) {
+    /// - Parameter isStoreErased: whether the caller could erase the store.
+    /// - Returns: whether nothing is left in the attempt journal.
+    func erase(keepingCounts: Bool, isStoreErased: Bool) -> Bool {
         attempts.erase(keepingCounts: keepingCounts)
-        forgetEverything()
+        forgetEverything(isStoreErased: isStoreErased)
+        return !attempts.isUnsaved
     }
+
+    // MARK: What the user has to be told
+
+    /// What came of work that was cut short. It stays in the journal until `told` says that the app state holds it,
+    /// so neither a kill nor erasing the store can lose it.
+    var untold: [Notice] { attempts.remains.untold }
+
+    func tell(_ notice: Notice) { attempts.change { $0.untold.put(notice) } }
+
+    func told(_ notices: [Notice]) { attempts.change { $0.untold.removeAll(where: notices.contains) } }
 
     // MARK: The watch on earlier batches
 
@@ -198,26 +214,31 @@ extension DeleteQueue {
     ///
     /// Call `reported` once the notices are stored, so each is shown once.
     public func missingSupports() -> [Notice] {
-        let current = attempts.watches.filter { $0.endsAt > now() }
-        attempts.setWatches(current)
-        let found = library.items(Set(current.flatMap(\.supports)))
-        return current.compactMap { watch in
+        let now = now()
+        attempts.change { $0.watches.removeAll { $0.endsAt <= now } }
+        let watches = attempts.remains.watches
+        let found = library.items(Set(watches.flatMap(\.supports)))
+        return watches.compactMap { watch in
             let missing = watch.supports.count { found[$0] == nil }
             guard missing > 0 else { return nil }
-            return .keptItemMissing(batch: watch.id, sentAt: watch.sentAt, count: watch.count, missing: missing)
+            return .keptItemMissing(
+                batch: watch.id, sentAt: watch.sentAt, count: watch.count, missing: watch.missing + missing)
         }
     }
 
     public func reported(_ notices: [Notice]) {
-        let batches = notices.compactMap { if case .keptItemMissing(let batch, _, _, _) = $0 { batch } else { nil } }
-        guard !batches.isEmpty else { return }
-        let found = library.items(Set(attempts.watches.flatMap(\.supports)))
-        attempts.setWatches(
-            attempts.watches.compactMap { watch in
-                guard batches.contains(watch.id) else { return watch }
-                var watch = watch
+        guard !notices.isEmpty else { return }
+        let found = library.items(Set(attempts.remains.watches.flatMap(\.supports)))
+        attempts.change { remains in
+            for case .keptItemMissing(let batch, _, _, let missing) in notices {
+                guard let index = remains.watches.firstIndex(where: { $0.id == batch }) else { continue }
+                var watch = remains.watches[index]
+                watch.missing += watch.supports.count { found[$0] == nil }
                 watch.supports.formIntersection(found.keys)
-                return watch.supports.isEmpty ? nil : watch
-            })
+                // Should more have gone missing since the notice was made, the next look has to say so.
+                if watch.missing == missing { remains.watches[index] = watch }
+            }
+            remains.watches.removeAll(where: \.supports.isEmpty)
+        }
     }
 }

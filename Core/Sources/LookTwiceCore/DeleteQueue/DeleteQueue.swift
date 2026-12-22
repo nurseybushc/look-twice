@@ -164,10 +164,11 @@ public actor DeleteQueue {
 
     // MARK: Storage
 
-    private var isUnsaved: Bool { decisions != savedDecisions || groups != savedGroups }
+    private var isUnsaved: Bool { decisions != savedDecisions || groups != savedGroups || attempts.isUnsaved }
 
     /// Writes what differs from the store. If a write fails, the difference is still there next time.
     private func save() {
+        if attempts.isUnsaved { attempts.save() }
         if decisions != savedDecisions {
             let changed = decisions.values.filter { savedDecisions[$0.item] != $0 }
             let removed = Set(savedDecisions.keys).subtracting(decisions.keys)
@@ -188,8 +189,9 @@ public actor DeleteQueue {
         }
     }
 
-    /// Forgets what is in memory. The caller has erased the store.
-    func forgetEverything() {
+    /// Forgets what is in memory.
+    /// - Parameter isStoreErased: if not, what is still in the store goes with the next change.
+    func forgetEverything(isStoreErased: Bool) {
         decisions = [:]
         groups = [:]
         groupOf = [:]
@@ -197,8 +199,10 @@ public actor DeleteQueue {
         namedPairs = CopyPairs()
         snapshot = nil
         vanished = 0
-        savedDecisions = [:]
-        savedGroups = [:]
+        if isStoreErased {
+            savedDecisions = [:]
+            savedGroups = [:]
+        }
         updates.send(state())
     }
 

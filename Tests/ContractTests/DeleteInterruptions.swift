@@ -25,28 +25,19 @@ import Testing
     /// changed by then is not sent, and neither is what rests on it.
     @Test(arguments: Target.allCases, [Change.removed, .hidden, .edited, .favorited])
     func aChangeBeforeTheLastLookIsNeverSentPast(target: Target, change: Change) async throws {
-        // One of these is still open. See `Open`.
-        guard (target, change) != (.edited, .edited) else { return }
-        #expect(try await Self.placesSentPast(target, change) == [])
-    }
-
-    /// The calls before which this change can come and the photo is sent all the same.
-    static func placesSentPast(_ target: Target, _ change: Change) async throws -> [String] {
-        var places: [String] = [], stopped = 0
+        var stopped = 0
         for index in 0... {
-            let (outside, queue) = try await launch()
+            let (outside, queue) = try await Self.launch()
             outside.before(.number(index)) { change.happen(to: target.rawValue, in: outside.bench.library) }
-            if let list = await queue.openReview(of: list).list { _ = await queue.confirm(list.id) }
+            if let list = await queue.openReview(of: Self.list).list { _ = await queue.confirm(list.id) }
             guard let call = outside.interrupted else { break }
             guard index <= outside.lastLook else { continue }
-            if outside.bench.library.requests.joined().contains(target.photo) {
-                places.append("\(index), \(call)")
-            } else {
-                stopped += 1
-            }
+            #expect(
+                !outside.bench.library.requests.joined().contains(target.photo),
+                "\(target), \(change) before call \(index), \(call)")
+            stopped += 1
         }
         #expect(stopped > 0)
-        return places
     }
 
     /// After a kill anywhere the next launch sends nothing, keeps every decision whose photo is there, says how
@@ -102,7 +93,7 @@ import Testing
         try await queue.deleteOriginal(replacedBy: "copy-1")
         await queue.update(groups: [.of("keeper", "other")])
         try await queue.queueOthers(in: PhotoGroup.of("keeper", "other").id)
-        try await queue.delete("edited", from: .months, overriding: true)
+        try await queue.delete("edited", from: .months, overriding: .all)
         _ = bench.library.takeNotices()
         outside.startCounting()
         return (outside, queue)

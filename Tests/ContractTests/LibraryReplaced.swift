@@ -45,6 +45,38 @@ import Testing
         #expect(bench.library.requests == [["a", "b"]])
     }
 
+    /// The app is killed at every single point while it starts over. The next launch ends where this one would have,
+    /// and the user hears of everything, also of a kept copy that went missing in the old library.
+    @Test func aKillWhileStartingOverLosesNothing() async throws {
+        for index in 0... {
+            let suite = LibraryReplaced(), bench = suite.bench
+            let engine = try await suite.launch()
+            try await engine.queue.deleteOriginal(replacedBy: "copy-1")
+            let batch = try #require(await engine.queue.send("video")?.summary).id
+            bench.library.remove(["copy-1"])
+            await engine.deliver(bench.library)
+            try await engine.queue.sendAndDie("a", "b", removing: false, bench.library)
+            let attempt = try #require(engine.queue.updates.value.unresolved).id
+            bench.library.replaceIdentifiers()
+
+            let outside = Outside(bench)
+            outside.before(.number(index)) { outside.kill() }
+            _ = try await outside.launch()
+            guard let call = outside.interrupted else { break }
+            let place: Comment = "before call \(index), \(call)"
+            let relaunched = try await bench.launch()
+            let told = try bench.notices.map(\.id)
+            #expect(told.count == 3 && Set(told) == [.keptItems(batch: batch), .attempt(attempt), .library], place)
+            #expect(relaunched.settled.map(\.removed) == [0], place)
+            #expect(relaunched.index.state.value.rows.keys.sorted() == ["a'", "b'", "c'"], place)
+            #expect(relaunched.queue.updates.value.decisions.isEmpty, place)
+            #expect(relaunched.queue.updates.value.locks == .open, place)
+            for id in ["a", "b", "c", "video", "copy-1"] as [ItemID] {
+                #expect(!bench.attempts.names(id) && !bench.copyStorage.names(id), place)
+            }
+        }
+    }
+
     /// The pair is known again before the user can send anything, so both halves never go together.
     @Test func thePairHoldsInTheNewLibrary() async throws {
         _ = try await launch()

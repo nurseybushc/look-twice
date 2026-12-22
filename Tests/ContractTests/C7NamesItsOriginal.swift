@@ -54,6 +54,26 @@ import Testing
         await #expect(throws: CopyRefusal.notOffered) { try await maker.make(.video1080, of: "video") }
     }
 
+    /// The original is edited while the job runs, so the copy may show the edit. Later the store is lost and the
+    /// edit is taken back. The name still says so, and the copy cannot pass for one of the original.
+    @Test(arguments: ["write", "written", "digest of the file"])
+    func theNameSaysThatACopyMayShowAnEdit(call: String) async throws {
+        let bench = EngineBench(), outside = Outside(bench)
+        bench.library.add(.video("video"), content: .file)
+        let engine = try await outside.launch()
+        bench.library.holdNotices()
+        outside.before(.named(call)) { bench.library.edit("video") }
+        #expect(try await engine.copies.make(.video1080, of: "video").check == .failed([.originalChanged]))
+        #expect(bench.library["copy-1"]?.item.fileName == "looktwice-copy-edited--video.MOV.mov")
+        for access in [PhotosAccess.declined, .full] {
+            bench.library.setAccess(access)
+            await engine.deliver(bench.library)
+        }
+        bench.library.revert("video")
+        await engine.deliver(bench.library)
+        await #expect(throws: CheckAgainRefusal.madeFromEdited) { try await engine.copies.checkAgain("copy-1") }
+    }
+
     // MARK: Pairs from names
 
     /// A copy goes with the item that has the file it names and the same capture date, to the second.
@@ -68,12 +88,22 @@ import Testing
         #expect(originals(.video("a", at: 100, name: "clip2.MOV")).isEmpty)
         #expect(originals(original, .video("b", at: 100.4, name: "clip.MOV")) == ["a", "b"])
         #expect(originals().isEmpty)
+
+        // With no date on one of them they are strangers. With none on either, the name has to do.
+        var undated = original, undatedCopy = copy
+        (undated.capturedAt, undatedCopy.capturedAt) = (nil, nil)
+        #expect(originals(undated).isEmpty)
+        #expect(CopyPairs(namedIn: [original, undatedCopy]).isEmpty)
+        #expect(CopyPairs(namedIn: [undated, undatedCopy]).originals(of: "copy") == ["a"])
     }
 
-    /// Access is revoked and restored, the store and the journal are gone, and the pair is still a pair.
-    @Test(arguments: [CopyKind.video1080, .still])
-    func thePairOutlivesTheStore(kind: CopyKind) async throws {
-        let bench = EngineBench(), original = kind == .still ? LibraryItem.live("original") : .video("original")
+    /// Access is revoked and restored, the store and the journal are gone, and the pair is still a pair. Photos
+    /// may know no date for it.
+    @Test(arguments: [CopyKind.video1080, .still], [true, false])
+    func thePairOutlivesTheStore(kind: CopyKind, isDated: Bool) async throws {
+        let bench = EngineBench()
+        var original = kind == .still ? LibraryItem.live("original") : .video("original")
+        if !isDated { original.capturedAt = nil }
         let engine = try await bench.launch(holding: [original])
         let copy = try #require(try await engine.copies.make(kind, of: "original").pairedCopy)
         for access in [PhotosAccess.declined, .full] {

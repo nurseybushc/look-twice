@@ -148,6 +148,15 @@ import Testing
         #expect(stage.rows["a"]?.size.source == .estimate)
     }
 
+    /// The length of its tracks can come in after the user had the file measured.
+    @Test func aMeasuredSizeStays() async throws {
+        let stage = try await ReviewStage(.video("v"))
+        try await stage.engine.measure("v")
+        let index = stage.engine.index
+        await index.record(["v": AnalysisUpdate.Finding(size: tracks(900))], about: index.state.value.rows)
+        #expect(stage.rows["v"]?.size == ItemSize(bytes: 1000, source: .measured))
+    }
+
     @Test func measuringAVideoThatIsOnlyInICloudFailsAndDownloadsNothing() async throws {
         let stage = try await ReviewStage(.photo("a"))
         stage.library.add(.video("v", at: 100), content: Data(count: 1000))

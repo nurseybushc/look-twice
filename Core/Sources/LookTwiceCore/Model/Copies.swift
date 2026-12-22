@@ -76,6 +76,11 @@ public struct CopyRecord: Identifiable, Hashable, Codable, Sendable {
     /// The save request got as far as naming the new item.
     public var pairedCopy: ItemID? { end == nil ? copy : nil }
 
+    /// Whether the original was edited or reverted since the job started, as far as the app can tell.
+    func showsEarlierVersion(of original: LibraryItem) -> Bool {
+        originalMovedOn || originalState.contentChanged(by: ItemState(original), kind: nil)
+    }
+
     /// How the copy stands toward its original, as the library shows the two now.
     public func standing(original: ItemState, copy: ItemState) -> CopyStanding {
         switch check {

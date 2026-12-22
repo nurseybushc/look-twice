@@ -16,7 +16,7 @@ import Testing
         change.prepare("a", in: bench.library)
         let queue = try await bench.launch(photos: ["a", "b"])
         // An edit to revert, or a mark to take off, protects the photo, so the user overrides that.
-        try await queue.delete("a", from: .months, overriding: true)
+        try await queue.delete("a", from: .months, overriding: .all)
         try await queue.delete("b", from: .months)
         let list = try await queue.review("b", "a")
         change.happen(to: "a", in: bench.library)

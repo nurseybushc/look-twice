@@ -46,7 +46,9 @@ public struct MediaExporter: CopyExporter {
     ) async throws {
         let video = try await asset.video(.current, mayDownload: true)
         // Without facts about the original its copy could not be checked, so there is no point in making one.
-        _ = try await MediaFacts(of: video.asset)
+        guard try await MediaFacts(of: video.asset).dynamicRange.canBeCopied else {
+            throw ItemFileError.failed("A smaller copy cannot hold Log or RAW video.")
+        }
         guard let session = AVAssetExportSession(asset: video.asset, presetName: preset) else {
             throw ItemFileError.failed("This video cannot be exported.")
         }
@@ -64,8 +66,12 @@ public struct MediaExporter: CopyExporter {
         async let _: Void = {
             for await case .exporting(let done) in states { progress(done.fractionCompleted) }
         }()
-        // Cancelling the task cancels the export, which then throws `CancellationError`.
-        try await session.export(to: file, as: .mov)
+        do {
+            // Cancelling the task cancels the export, which then throws `CancellationError`.
+            try await session.export(to: file, as: .mov)
+        } catch AVError.operationInterrupted {
+            throw ExportInterrupted()
+        }
     }
 
     /// Writes the Live Photo's original photo file, byte for byte.

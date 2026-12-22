@@ -36,7 +36,6 @@ public actor ReviewEngine {
         /// Holds the temporary file of a copy job.
         public var workspace: URL
         public var freeSpace: @Sendable () -> Int64? = { nil }
-        public var calendar = Calendar.current
         public var now: @Sendable () -> Date = { Date() }
         public var rules = ContractRules()
 
@@ -70,9 +69,10 @@ public actor ReviewEngine {
     private let copyJournal: CopyJournal
     private let similarity: SimilarityEngine
     private let sizes: SizeProvider
-    private let calendar: Calendar
 
-    private var app: AppState { didSet { if app != oldValue { saveApp() } } }
+    private var app: AppState { didSet { if app != oldValue || !isAppSaved { saveApp() } } }
+    /// A write that failed is tried again with the next change.
+    private var isAppSaved = true
     /// Look-alike groups are still those of another level, so the next groups clear the decisions made on them.
     private var levelChanged = false
     private var lastTask: Task<Void, Never>?
@@ -83,7 +83,6 @@ public actor ReviewEngine {
         gates = parts.gates
         library = parts.library
         store = parts.store
-        calendar = parts.calendar
         copyJournal = try CopyJournal(parts.copyJournal)
         queue = try await DeleteQueue(
             library: parts.library, deleter: parts.deleter, store: parts.store, journal: parts.attemptJournal,
@@ -98,6 +97,7 @@ public actor ReviewEngine {
             rules: parts.rules)
         sizes = SizeProvider(files: parts.files, conditions: parts.conditions)
         app = try parts.store.appState() ?? AppState()
+        updateStatus { $0.app = app }
     }
 
     // MARK: Events
@@ -125,8 +125,9 @@ public actor ReviewEngine {
     /// and the groups follow.
     public func libraryChanged(_ notice: LibraryNotice) async {
         // After a cut in access, unfinished work is settled before the queue drops anything.
-        if library.access() == app.accessLastSeen { await queue.libraryChanged(notice) }
-        enqueue { await $0.follow(notice) }
+        let isTold = library.access() == app.accessLastSeen
+        if isTold { await queue.libraryChanged(notice) }
+        enqueue { await $0.follow(notice, isTold: isTold) }
     }
 
     /// Returns once everything that has happened so far has been worked through, analysis included.
@@ -166,12 +167,12 @@ public actor ReviewEngine {
     /// The user has seen a notice, so it does not come back.
     public func dismiss(_ notice: Notice) { app.notices.removeAll { $0 == notice } }
 
-    /// The month review has passed this item, or `false` to undo that.
-    public func setReviewed(_ isReviewed: Bool, _ item: ItemID, in month: YearMonth) {
+    /// The month review has passed these items, or `false` to undo that.
+    public func setReviewed(_ isReviewed: Bool, _ items: Set<ItemID>, in month: YearMonth) {
         if isReviewed {
-            app.months[month, default: MonthProgress()].reviewed.insert(item)
+            app.months[month, default: MonthProgress()].reviewed.formUnion(items)
         } else {
-            app.months[month]?.reviewed.remove(item)
+            app.months[month]?.reviewed.subtract(items)
         }
     }
 
@@ -186,12 +187,13 @@ public actor ReviewEngine {
 
     private func catchUp(afterLaunch: Bool) async {
         let accessChanged = await checkAccess()
+        // An earlier session can have been killed before it said what it had settled.
+        await tellWhatIsLeft()
         guard seesLibrary else { return updateStatus { $0.isReady = true } }
         if await isReplaced() {
             await startOver()
         } else if afterLaunch {
-            if let summary = await queue.reconcile(as: .unanswered) { tell(.attemptSettled(summary)) }
-            if await copies.settle() { tell(.copyMayBeSaved) }
+            await settleUnfinishedWork(as: .unanswered)
             // Nobody saw what changed while the app was closed, so every change counts as an edit.
             await queue.validate()
         }
@@ -210,11 +212,12 @@ public actor ReviewEngine {
         await followIndex(to: token)
     }
 
-    private func follow(_ notice: LibraryNotice) async {
+    /// - Parameter isTold: the queue has worked through the notice.
+    private func follow(_ notice: LibraryNotice, isTold: Bool) async {
         let accessChanged = await checkAccess()
         guard seesLibrary else { return }
         if !notice.isComplete, await isReplaced() { await startOver() }
-        if accessChanged { await queue.validate() }
+        if accessChanged || !isTold { await queue.validate() }
         let token = library.historyToken()
         if notice.isComplete, !accessChanged {
             await index.apply(notice.touched, kinds: notice.kinds)
@@ -232,8 +235,29 @@ public actor ReviewEngine {
         await copies.rereadTouchedCopies()
         analyze()
         let missing = await queue.missingSupports()
-        for notice in missing { tell(notice) }
-        await queue.reported(missing)
+        // A cut in access takes items out of view as well. The step for its own notice settles that.
+        guard library.access() == status.value.access else { return }
+        missing.forEach(tell)
+        if isAppSaved { await queue.reported(missing) }
+    }
+
+    // MARK: Unfinished work
+
+    /// Closes what an earlier session or a cut in access left open. What to say about it is on disk before
+    /// anything of it goes.
+    private func settleUnfinishedWork(as outcome: AttemptSummary.Outcome) async {
+        await queue.reconcile(as: outcome)
+        if await copies.willLeaveUnchecked { await queue.tell(.copyMayBeSaved) }
+        if await copies.settle() { await queue.tell(.copyMayBeSaved) }
+        await tellWhatIsLeft()
+    }
+
+    /// Hands what the journal has for the user to the app state, which keeps it until the user has seen it.
+    private func tellWhatIsLeft() async {
+        let notices = await queue.untold
+        guard !notices.isEmpty else { return }
+        notices.forEach(tell)
+        if isAppSaved { await queue.told(notices) }
     }
 
     // MARK: Access and replaced libraries
@@ -251,24 +275,26 @@ public actor ReviewEngine {
             app.accessLastSeen = access
             return false
         }
+        var isErased = true
         if access.reach < last.reach {
             analysis?.cancel()
-            if let summary = await queue.reconcile(as: .accessReduced) { tell(.attemptSettled(summary)) }
-            if await copies.settle() { tell(.copyMayBeSaved) }
+            await settleUnfinishedWork(as: .accessReduced)
             if access.reach == 0 {
-                await erase(keepingCounts: true)
+                isErased = await erase(keepingCounts: true)
             } else {
                 await queue.forgetUnreachable()
                 await index.forgetUnreachable()
-                await similarity.forget(except: Set(index.state.value.rows.keys))
+                let areDistancesErased = await similarity.forget(except: Set(index.state.value.rows.keys))
                 forgetReviewedItemsOutOfView()
+                isErased = await index.isSaved && areDistancesErased && !queue.updates.value.isUnsaved
             }
         }
-        app.accessLastSeen = access
+        // With something left on disk the earlier level stays on record, so the next look tries again.
+        app.accessLastSeen = isErased ? access : last
         return true
     }
 
-    private var seesLibrary: Bool { (app.accessLastSeen?.reach ?? 0) > 0 }
+    private var seesLibrary: Bool { status.value.access.reach > 0 }
 
     private func forgetReviewedItemsOutOfView() {
         let rows = index.state.value.rows
@@ -285,26 +311,31 @@ public actor ReviewEngine {
 
     private func startOver() async {
         let access = app.accessLastSeen
-        let summary = await queue.reconcile(as: .libraryReplaced)
-        _ = await copies.settle()
-        await erase(keepingCounts: false)
+        await queue.reconcile(as: .libraryReplaced)
+        await queue.tell(.libraryReplaced)
+        await copies.settle()
+        _ = await erase(keepingCounts: false)
         app.accessLastSeen = access
-        app.notices = (summary.map { [.attemptSettled($0)] } ?? []) + [.libraryReplaced]
     }
 
     /// Erases the store and both journals, and settings with them. Notices the user has not seen stay.
-    private func erase(keepingCounts: Bool) async {
+    /// - Returns: whether nothing else is left on disk.
+    private func erase(keepingCounts: Bool) async -> Bool {
         analysis?.cancel()
-        let notices = app.notices
-        try? store.erase()
-        await queue.erase(keepingCounts: keepingCounts)
-        try? copyJournal.erase()
-        await index.forget()
+        // The app state is about to go, and the journal keeps what the user has still to be told.
+        for notice in app.notices { await queue.tell(notice) }
+        // The journals go last. After a kill in between they still show that there is something to erase.
+        let isStoreErased = (try? store.erase()) != nil
+        let areCopiesErased = (try? copyJournal.erase()) != nil
+        let areAttemptsErased = await queue.erase(keepingCounts: keepingCounts, isStoreErased: isStoreErased)
+        await index.forget(isStoreErased: isStoreErased)
         await similarity.forget()
         levelChanged = false
         var fresh = AppState()
-        fresh.notices = notices
+        fresh.notices = app.notices
         app = fresh
+        await tellWhatIsLeft()
+        return isStoreErased && areCopiesErased && areAttemptsErased
     }
 
     // MARK: Analysis
@@ -317,8 +348,10 @@ public actor ReviewEngine {
             groups: queue.updates.value.groups)
         updateStatus { $0.isAnalyzing = true }
         analysis = Task { [sizes, similarity] in
-            await sizes.readTracks(input.rows) { await self.take($0, from: input) }
+            // Side by side, so that no group has to wait until the last video is read.
+            async let tracks: Void = sizes.readTracks(input.rows) { await self.take($0, from: input) }
             await similarity.update(input) { await self.take($0, from: input) }
+            await tracks
             if !Task.isCancelled { updateStatus { $0.isAnalyzing = false } }
         }
     }
@@ -341,12 +374,10 @@ public actor ReviewEngine {
         }
     }
 
-    private func tell(_ notice: Notice) {
-        if !app.notices.contains(notice) { app.notices.append(notice) }
-    }
+    private func tell(_ notice: Notice) { app.notices.put(notice) }
 
     private func saveApp() {
-        try? store.save(appState: app)
+        isAppSaved = (try? store.save(appState: app)) != nil
         updateStatus { $0.app = app }
     }
 

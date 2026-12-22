@@ -113,12 +113,14 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: bench.workspace.path()), place)
     }
 
-    /// Judged from the library alone: the copy is what the job wrote, and the original is what it was made from.
+    /// Judged from the library alone: the copy is what the job wrote, it is where the original is, and the original
+    /// is what it was made from.
     private func checkReplacement(_ entry: CopyListEntry, _ bench: EngineBench, _ place: Comment) throws {
         let id = try #require(entry.copy)
         let copy = try #require(bench.library[id]), original = try #require(bench.library["original"])
         let written = original.item.media == .video ? original.content.prefix(400) : original.content
         #expect(copy.content == written, place)
         #expect(!copy.item.isEdited && !original.item.isEdited, place)
+        #expect(copy.placement == original.placement, place)
     }
 }

@@ -61,10 +61,19 @@ import Testing
         let queue = try await bench.launch(photos: ["a"])
         try await queue.delete("a", from: .months)
         let list = try await queue.review("a")
-        await queue.closeReview()
+        await queue.closeReview(list.id)
         #expect(await queue.confirm(list.id).refusal == .noOpenReview)
         #expect(bench.library.requests.isEmpty)
         #expect(queue["a"]?.stale == nil && queue["a"] != nil)
+    }
+
+    /// A screen can say that it closed after the next one has opened.
+    @Test func closingAnEarlierReviewLeavesTheOpenOne() async throws {
+        let queue = try await bench.launch(photos: ["a"])
+        try await queue.delete("a", from: .months)
+        let earlier = try await queue.review("a"), open = try await queue.review("a")
+        await queue.closeReview(earlier.id)
+        #expect(await queue.confirm(open.id).summary?.removed == 1)
     }
 
     @Test func theListDiesWithTheApp() async throws {
@@ -157,7 +166,7 @@ import Testing
         bench.library.add(.raw("raw"))
         bench.library.add(.raw("raw2", at: 1))
         let queue = try await bench.launch(photos: ["a", "b"])
-        for id in ["raw", "raw2"] as [ItemID] { try await queue.delete(id, from: .months, overriding: true) }
+        for id in ["raw", "raw2"] as [ItemID] { try await queue.delete(id, from: .months, overriding: .all) }
         for id in ["a", "b"] as [ItemID] { try await queue.delete(id, from: .months) }
 
         #expect(await queue.openReview(of: ["raw", "a"]) == .refused(.mixesRAW, held: [:]))

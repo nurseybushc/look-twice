@@ -172,6 +172,53 @@ import Testing
         try await expectSettled(relaunched)
     }
 
+    // MARK: What the user has to be told
+
+    /// The app is killed at every single point while it settles what an earlier launch had left. Whatever is closed by
+    /// then is told at the next launch.
+    @Test func aKillNeverLosesWhatTheUserHasToBeTold() async throws {
+        for index in 0... {
+            let suite = DeleteOutcomes(), bench = suite.bench
+            try await suite.launch().queue.sendAndDie("a", "b", removing: true, bench.library)
+            let outside = Outside(bench)
+            outside.before(.number(index)) { outside.kill() }
+            _ = try await outside.launch()
+            guard let call = outside.interrupted else { break }
+            let engine = try await bench.launch()
+            #expect(engine.settled.map(\.notCheckable) == [2], "before call \(index), \(call)")
+        }
+    }
+
+    /// The disk is full at the launch that settles it. The user sees the notice there, and may have missed it.
+    @Test func aNoticeThatCannotBeSavedIsToldAgain() async throws {
+        try await launch().queue.sendAndDie("a", "b", removing: false, bench.library)
+        bench.store.fail()
+        #expect(try await bench.launch().settled.count == 1)
+        bench.store.fail(false)
+        #expect(try await bench.launch().settled.count == 1)
+    }
+
+    /// Nothing has changed since the last launch, and nobody has seen the notice yet.
+    @Test func aNoticeNobodyHasSeenIsThereAtTheNextLaunch() async throws {
+        try await launch().queue.sendAndDie("a", "b", removing: false, bench.library)
+        let first = try await bench.launch().settled, second = try await bench.launch().settled
+        #expect(first.count == 1 && second == first)
+    }
+
+    /// With no room to write the journal anew, the outcome was only added to it. The next launch makes up for that.
+    @Test func aLaunchTakesThePhotosOfASettledRequestOffTheDisk() async throws {
+        bench.library.add(.photo("a"))
+        var parts = bench.parts()
+        parts.attemptJournal = NearlyFull(storage: bench.attempts)
+        let engine = try await bench.launch(parts)
+        try await engine.queue.delete("a", from: .months)
+        #expect(await engine.queue.send("a")?.summary?.removed == 1)
+        #expect(bench.attempts.names("a"))
+        _ = try await bench.launch()
+        #expect(!bench.attempts.names("a"))
+        #expect(bench.attempts.entries.count == 1 && bench.attempts.entries[0].text.contains(#""removed":1"#))
+    }
+
     // MARK: Steps
 
     /// Three queued photos. `c` never goes into a list.

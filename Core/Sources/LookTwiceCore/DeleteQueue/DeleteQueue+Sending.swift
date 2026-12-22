@@ -71,9 +71,9 @@ extension DeleteQueue {
             needsSharedLibraryTick: needsTick)
     }
 
-    /// The user left the final review without confirming.
-    public func closeReview() {
-        guard snapshot?.isUsed == false else { return }
+    /// The user left this final review without confirming. A later one stays open.
+    public func closeReview(_ id: Snapshot.ID) {
+        guard snapshot?.id == id, snapshot?.isUsed == false else { return }
         snapshot = nil
         settle()
     }
@@ -152,22 +152,23 @@ extension DeleteQueue {
             return .settledEarlier
         }
         switch answer {
-        case .success: return .answered(close(attempt, as: .removed), error: nil)
-        case .refused: return .answered(close(attempt, as: .refused), error: nil)
-        case .failed(let message): return .answered(close(attempt, as: .failed), error: message)
+        case .success: return .answered(close(attempt, as: .removed, isAnswered: true), error: nil)
+        case .refused: return .answered(close(attempt, as: .refused, isAnswered: true), error: nil)
+        case .failed(let message): return .answered(close(attempt, as: .failed, isAnswered: true), error: message)
         }
     }
 
     /// Closes an attempt no answer came for, from what the library shows now. A photo that cannot be
     /// fetched is recorded as not checkable: it may be deleted, hidden, or out of a limited selection.
-    /// - Returns: what to tell the user, or nil when no attempt was open.
+    /// - Returns: what came of it, which the user has still to be told, or nil when no attempt was open.
+    @discardableResult
     public func reconcile(as outcome: AttemptSummary.Outcome) -> AttemptSummary? {
-        attempts.open.map { close($0, as: outcome) }
+        attempts.open.map { close($0, as: outcome, isAnswered: false) }
     }
 
     /// Only a success answer establishes a removal. In every other case a missing photo is not checkable.
     /// A photo that is still there keeps its decision, with whatever status it has by now.
-    private func close(_ attempt: Attempt, as outcome: AttemptSummary.Outcome) -> AttemptSummary {
+    private func close(_ attempt: Attempt, as outcome: AttemptSummary.Outcome, isAnswered: Bool) -> AttemptSummary {
         let found = read(Set(attempt.items).union(attempt.supports))
         let missing = attempt.items.filter { found[$0] == nil }
         let succeeded = outcome == .removed
@@ -183,10 +184,10 @@ extension DeleteQueue {
         if outcome != .refused, !missing.isEmpty, !watched.isEmpty {
             watch = Watch(
                 id: attempt.id, sentAt: attempt.startedAt, count: missing.count,
-                endsAt: attempt.startedAt + FixedValues.watchPeriod, supports: watched)
+                endsAt: attempt.startedAt + FixedValues.watchPeriod, supports: watched, missing: missingSupports.count)
         }
         for id in missing { decisions[id] = nil }
-        attempts.close(summary, watch: watch)
+        attempts.close(summary, watch: watch, untold: isAnswered ? nil : .attemptSettled(summary))
         validate()
         return summary
     }

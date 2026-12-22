@@ -104,8 +104,8 @@ import Testing
 
         private func happen(_ event: Event) async {
             switch event {
-            case .queueOriginal: _ = try? await queue.deleteOriginal(replacedBy: copy, overriding: true)
-            case .queueCopy: _ = try? await queue.delete(copy, from: .copies, overriding: true)
+            case .queueOriginal: _ = try? await queue.deleteOriginal(replacedBy: copy, overriding: .all)
+            case .queueCopy: _ = try? await queue.delete(copy, from: .copies, overriding: .all)
             case .editCopy: bench.library.edit(copy)
             case .editOriginal: bench.library.edit("video")
             case .deleteCopy: bench.library.remove([copy])

@@ -26,9 +26,10 @@ struct Recheck {
     private func photoFault(_ entry: Snapshot.Entry) -> RecheckFault? {
         let decision = entry.decision
         guard let item = items[decision.item] else { return .photoUnavailable(decision.item) }
-        guard ItemState(item) == ItemState(entry.item), item.burst == entry.item.burst else {
-            return .photoChanged(item.id)
-        }
+        // The list was read after the decision was validated, so it can hold a change the user has not decided on.
+        guard ItemState(item) == ItemState(entry.item), ItemState(item) == decision.state,
+            item.burst == entry.item.burst
+        else { return .photoChanged(item.id) }
         guard decision.stale == nil, decisions[item.id] == decision else { return .decisionChanged(item.id) }
         if rules.hold(.locksAndProtections) {
             guard ItemState(item).protections.isSubset(of: decision.overridden) else { return .protected(item.id) }

@@ -26,6 +26,8 @@ public actor Indexer {
     private let store: any Store
     private var rows: [ItemID: AssetRow]
     private var unsaved: Set<ItemID> = []
+    /// Every row was forgotten, so what has changed since is not enough to go by.
+    private var isForgotten = false
 
     public init(library: any PhotoLibrary, store: any Store) throws {
         self.library = library
@@ -48,6 +50,7 @@ public actor Indexer {
     /// Compares every item in view with its row. This is how the index is built the first time, and the
     /// way back whenever Photos cannot say what changed.
     public func reconcile() async {
+        isForgotten = false
         let ids = library.identifiers()
         set(Set(rows.keys).subtracting(ids).map { ($0, nil) })
         for start in stride(from: 0, to: ids.count, by: Self.batch) {
@@ -59,7 +62,8 @@ public actor Indexer {
     }
 
     /// Reads the items a change touched.
-    public func apply(_ touched: Set<ItemID>, kinds: [ItemID: ChangeKind] = [:]) {
+    public func apply(_ touched: Set<ItemID>, kinds: [ItemID: ChangeKind] = [:]) async {
+        if isForgotten { return await reconcile() }
         let all = Array(touched)
         for start in stride(from: 0, to: all.count, by: Self.batch) {
             read(Set(all[start..<min(start + Self.batch, all.count)]), kinds: kinds)
@@ -78,7 +82,8 @@ public actor Indexer {
             if let analysis = finding.analysis { row.analysis = analysis }
             if let isUtility = finding.isUtility { row.isUtility = isUtility }
             if let faceCount = finding.faceCount { row.faceCount = faceCount }
-            if let size = finding.size { row.size = size }
+            // What the user had measured stays, also when an estimate that was under way comes in later.
+            if let size = finding.size, !size.isEstimate || row.size.isEstimate { row.size = size }
             if row != rows[id] { changed.append((id, row)) }
         }
         guard !changed.isEmpty else { return }
@@ -93,8 +98,11 @@ public actor Indexer {
     public func pairs() -> CopyPairs {
         let copies = rows.values.filter { $0.markedName != nil }
         guard !copies.isEmpty else { return CopyPairs() }
-        let sameDate = library.items(capturedNear: Set(copies.compactMap(\.capturedAt)))
-        return CopyPairs(namedIn: sameDate)
+        var candidates = library.items(capturedNear: Set(copies.compactMap(\.capturedAt)))
+        if copies.contains(where: { $0.capturedAt == nil }) {
+            candidates += library.items(Set(rows.values.filter { $0.capturedAt == nil }.map(\.id))).values
+        }
+        return CopyPairs(namedIn: candidates)
     }
 
     /// Forgets the rows of items out of view, without reading the others again.
@@ -103,10 +111,12 @@ public actor Indexer {
         publish()
     }
 
-    /// Forgets every row held in memory. The caller has erased the store.
-    public func forget() {
+    /// Forgets every row held in memory.
+    /// - Parameter isStoreErased: if not, what is still in the store goes with the next write.
+    func forget(isStoreErased: Bool) {
+        unsaved = isStoreErased ? [] : unsaved.union(rows.keys)
         rows = [:]
-        unsaved = []
+        isForgotten = true
         publish()
     }
 

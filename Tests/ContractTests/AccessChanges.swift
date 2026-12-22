@@ -43,28 +43,25 @@ import Testing
     @Test(arguments: [PhotosAccess.declined, .restricted, .notAsked], Heard.allCases)
     func losingAccessErasesEverythingButTheCounts(access: PhotosAccess, heard: Heard) async throws {
         var engine = try await launch()
-        await engine.queue.send("a", "b")
+        await engine.queue.send("a", "video")
         await engine.deliver(bench.library)
+        #expect(bench.attempts.names("copy-1"))
         engine = try await hear(access, heard, engine)
 
-        #expect(try bench.store.rows().isEmpty && bench.store.decisions().isEmpty && bench.store.groups().isEmpty)
-        #expect(try bench.store.distances().isEmpty)
-        #expect(bench.copyStorage.entries.isEmpty)
-        #expect(bench.attempts.entries.count == 1)
+        try expectNothingOnDiskButCounts()
         #expect(bench.attempts.entries[0].text.contains(#""removed":2"#))
-        #expect(bench.attempts.entries[0].text.contains(#""watches":[]"#))
         var app = try #require(try bench.store.appState())
         #expect(app.accessLastSeen == access)
         app.accessLastSeen = nil
         #expect(app == AppState())
-        #expect(engine.queue.updates.value.decisions.isEmpty)
+        #expect(engine.queue.updates.value.decisions.isEmpty && engine.queue.updates.value.pairs.isEmpty)
 
         // With access back everything is read again, and nothing is decided.
         engine = try await hear(.full, heard, engine)
         #expect(engine.index.state.value.rows.keys.sorted() == bench.library.identifiers())
         #expect(engine.queue.updates.value.decisions.isEmpty)
         #expect(engine.status.value.app.sharesLibrary == nil)
-        #expect(engine.queue.updates.value.pairs.isCopy("copy-1", of: "video"))
+        #expect(engine.queue.updates.value.pairs.isCopy("copy-2", of: "clip"))
         #expect(bench.library.requests.count == 1)
     }
 
@@ -79,6 +76,55 @@ import Testing
         engine = try await hear(.full, heard, engine)
         #expect(engine.queue.updates.value.decisions == decisions)
         #expect(engine.index.state.value.rows["new"] != nil)
+    }
+
+    // MARK: A full disk
+
+    enum Disk: CaseIterable {
+        case store, copyJournal, attemptJournal
+
+        func fail(_ fails: Bool, _ bench: EngineBench) {
+            switch self {
+            case .store: bench.store.fail(fails)
+            case .copyJournal: bench.copyStorage.fail(fails)
+            case .attemptJournal: bench.attempts.fail(fails)
+            }
+        }
+    }
+
+    /// One of the files cannot be written when access is lost. The next time the app looks, there is room again.
+    @Test(arguments: Disk.allCases, Heard.allCases)
+    func whatCouldNotBeErasedGoesLater(disk: Disk, heard: Heard) async throws {
+        var engine = try await launch()
+        await engine.queue.send("a", "video")
+        disk.fail(true, bench)
+        engine = try await hear(.declined, .byNotice, engine)
+        disk.fail(false, bench)
+        _ = try await hear(.declined, heard, engine)
+        try expectNothingOnDiskButCounts()
+    }
+
+    /// The same, and access is back before that. Nothing is decided any more and every item is read again, also when
+    /// the first thing the app hears of is one new photo.
+    @Test(arguments: Disk.allCases, [true, false])
+    func accessThatIsBackBeforeThatReadsEverythingAgain(disk: Disk, hearsOfOnePhoto: Bool) async throws {
+        var engine = try await launch()
+        disk.fail(true, bench)
+        engine = try await hear(.declined, .byNotice, engine)
+        disk.fail(false, bench)
+        bench.library.add(.photo("new", at: 500))
+        bench.library.remove(["b"])
+        if hearsOfOnePhoto {
+            bench.library.setAccess(.full)
+            await engine.deliver(bench.library, for: "new")
+        } else {
+            engine = try await hear(.full, .inForeground, engine)
+        }
+        #expect(engine.index.state.value.rows.keys.sorted() == bench.library.identifiers())
+        #expect(engine.queue.updates.value.decisions.isEmpty)
+        #expect(engine.queue.updates.value.pairs.originals(of: "copy-1") == ["video"])
+        #expect(try bench.store.rows().map(\.id).sorted() == bench.library.identifiers())
+        #expect(try bench.store.decisions().isEmpty)
     }
 
     // MARK: During something
@@ -117,6 +163,20 @@ import Testing
         #expect(engine.status.value.app.notices.isEmpty)
     }
 
+    /// The save request fails while access is cut, so nothing can tell whether the copy is there after all.
+    @Test func aSaveThatFailedDuringACutMayHaveLeftACopy() async throws {
+        let outside = Outside(bench)
+        bench.library.add(.video("film"), content: .file)
+        bench.library.holdNotices()
+        bench.library.onSave(SaveBehavior(error: "Access was cut."))
+        let engine = try await outside.launch()
+        outside.before(.named("saved")) { [bench] in bench.library.setAccess(.limited) }
+        _ = try await engine.copies.make(.video1080, of: "film")
+        await engine.deliver(bench.library)
+        #expect(engine.status.value.app.notices == [.copyMayBeSaved])
+        #expect(try engine.copyList(bench).isEmpty)
+    }
+
     // MARK: In which order
 
     /// The app is killed at every single point while it deals with a cut. Nothing about a photo is erased before the
@@ -126,7 +186,7 @@ import Testing
         var orders: Set<Bool> = []
         for index in 0... {
             let bench = EngineBench()
-            try await leaveUnfinished(bench)
+            let attempt = try await leaveUnfinished(bench)
             let rows = try bench.store.rows().count
             bench.library.setSelected(false, "a")
             bench.library.setAccess(access)
@@ -152,14 +212,43 @@ import Testing
             #expect(try bench.store.rows().map(\.id).sorted() == bench.library.identifiers(), place)
             #expect(bench.library.requests == [["a", "b"]], place)
             #expect(bench.library.entries.count == 4, place)
+            // The user hears of both, whichever launch settled them.
+            #expect(Set(try bench.notices.map(\.id)) == [.attempt(attempt), .copy], place)
         }
         #expect(orders == [true, false])
+    }
+
+    /// The app is killed at every single point after a cut to limited access. Once the new level is on record,
+    /// nothing about an item out of view is left on disk.
+    @Test func aCutIsOnRecordOnceEverythingIsErased() async throws {
+        var isEverOnRecord = false
+        for index in 0... {
+            let suite = AccessChanges(), bench = suite.bench
+            _ = try await suite.launch()
+            for id in ["b", "keeper", "copy-2"] as [ItemID] { bench.library.setSelected(false, id) }
+            bench.library.setAccess(.limited)
+            let outside = Outside(bench)
+            outside.before(.number(index)) { outside.kill() }
+            _ = try await outside.launch()
+            guard let call = outside.interrupted else { break }
+            guard let app = try bench.store.appState(), app.accessLastSeen == .limited else { continue }
+            isEverOnRecord = true
+            let inView = Set(bench.library.identifiers()), place: Comment = "before call \(index), \(call)"
+            #expect(try bench.store.rows().allSatisfy { inView.contains($0.id) }, place)
+            #expect(try bench.store.decisions().allSatisfy { inView.contains($0.item) }, place)
+            #expect(try bench.store.groups().allSatisfy { inView.isSuperset(of: $0.members) }, place)
+            let compared = try bench.store.distances().flatMap { [$0.pair.first, $0.pair.second] }
+            #expect(inView.isSuperset(of: compared), place)
+            #expect(app.months.values.allSatisfy { inView.isSuperset(of: $0.reviewed) }, place)
+            #expect(!bench.copyStorage.names("copy-2") && !bench.copyStorage.names("clip"), place)
+        }
+        #expect(isEverOnRecord)
     }
 
     /// The same, with nothing going wrong: the user hears of both.
     @Test(arguments: [PhotosAccess.limited, .declined])
     func bothPiecesOfUnfinishedWorkAreTold(access: PhotosAccess) async throws {
-        try await leaveUnfinished(bench)
+        _ = try await leaveUnfinished(bench)
         bench.library.setSelected(false, "a")
         bench.library.setAccess(access)
         let engine = try await bench.launch()
@@ -172,8 +261,19 @@ import Testing
 
     // MARK: Steps
 
+    /// Nothing of the library is on disk but the counts of what was sent.
+    private func expectNothingOnDiskButCounts() throws {
+        #expect(try bench.store.rows().isEmpty && bench.store.decisions().isEmpty && bench.store.groups().isEmpty)
+        #expect(try bench.store.distances().isEmpty)
+        #expect(bench.copyStorage.entries.isEmpty)
+        #expect(bench.attempts.entries.count == 1)
+        #expect(bench.attempts.entries[0].text.contains(#""watches":[]"#))
+        #expect(try bench.store.appState()?.months.isEmpty == true)
+    }
+
     /// An unanswered request for `a` and `b`, and a copy of `video` that was saved and not checked.
-    private func leaveUnfinished(_ bench: EngineBench) async throws {
+    /// - Returns: the request.
+    private func leaveUnfinished(_ bench: EngineBench) async throws -> UUID {
         bench.library.add(.video("video", at: 100), content: .file)
         for (second, id) in (["a", "b"] as [ItemID]).enumerated() { bench.library.add(.photo(id, at: Double(second))) }
         bench.library.holdNotices()
@@ -181,11 +281,13 @@ import Testing
         let engine = try await outside.launch()
         for id in ["a", "b"] as [ItemID] { try await engine.queue.delete(id, from: .months) }
         try await engine.queue.sendAndDie("a", "b", removing: false, bench.library)
+        let attempt = try #require(engine.queue.updates.value.unresolved).id
         outside.before(.named("saved")) { outside.kill() }
         _ = try? await engine.copies.make(.video1080, of: "video")
         try #require(bench.attempts.hasOpenAttempt)
         try #require(try CopyJournal(bench.copyStorage).running?.copy == "copy-1")
         _ = bench.library.takeNotices()
+        return attempt
     }
 
     /// Decisions of every kind, two copy pairs, a month in progress and settings. Nothing is unfinished.
@@ -202,7 +304,7 @@ import Testing
         await engine.queue.update(groups: [.of("keeper", "other", level: .strict)])
         for id in ["a", "b"] as [ItemID] {
             try await engine.queue.delete(id, from: .months)
-            await engine.setReviewed(true, id, in: YearMonth(year: 2024, month: 10))
+            await engine.setReviewed(true, [id], in: YearMonth(year: 2024, month: 10))
         }
         try await engine.queue.queueOthers(in: PhotoGroup.of("keeper", "other").id)
         try await engine.queue.deleteOriginal(replacedBy: "copy-1")

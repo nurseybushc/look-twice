@@ -70,7 +70,8 @@ public protocol CopyExporter: Sendable {
     /// What an item's file holds. nil when the file is not on this device: this never downloads.
     func facts(of item: ItemID) async -> MediaFacts?
     /// Writes the copy. This is one of the two reads that may make iOS download from iCloud, because the
-    /// user asked for it. Throws `CancellationError` when its task is cancelled.
+    /// user asked for it. Throws `CancellationError` when its task is cancelled, and `ExportInterrupted` when
+    /// iOS cut it short.
     func write(_ kind: CopyKind, of original: ItemID, to file: URL, progress: @escaping @Sendable (Double) -> Void)
         async throws
     /// What the written file holds.
@@ -79,9 +80,20 @@ public protocol CopyExporter: Sendable {
     func digest(ofFile file: URL) async throws -> FileDigest
 }
 
+/// iOS ended an export that had not failed, as it does when the app leaves the foreground.
+public struct ExportInterrupted: Error {
+    public init() {}
+}
+
 /// The properties a copy has to keep.
 public struct MediaFacts: Hashable, Codable, Sendable {
-    public enum DynamicRange: String, Codable, Sendable { case standard, hlg, hdr10, dolbyVision }
+    public enum DynamicRange: String, Codable, Sendable {
+        case standard, hlg, hdr10, dolbyVision
+        /// Footage that a smaller copy cannot hold. An export marks Log with other colors than it has.
+        case log, raw
+
+        public var canBeCopied: Bool { self != .log && self != .raw }
+    }
 
     public var duration: TimeInterval
     public var pixelWidth: Int

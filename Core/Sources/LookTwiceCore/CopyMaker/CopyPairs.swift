@@ -46,9 +46,9 @@ public struct CopyPairs: Hashable, Sendable {
 }
 
 extension LibraryItem {
-    /// The same capture date, to the second. Photos may round what a copy was given.
+    /// The same capture date, to the second, or none for both. Photos may round what a copy was given.
     func sharesDate(with other: LibraryItem) -> Bool {
-        guard let a = capturedAt, let b = other.capturedAt else { return false }
+        guard let a = capturedAt, let b = other.capturedAt else { return capturedAt == other.capturedAt }
         return abs(a.timeIntervalSince(b)) < 1
     }
 }

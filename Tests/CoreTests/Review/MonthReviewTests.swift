@@ -116,14 +116,14 @@ import Testing
         }
         let month = YearMonth(try #require(stage.rows["a"]?.capturedAt), calendar: calendar)
         #expect(left() == [["a", "b"]])
-        await stage.engine.setReviewed(true, "a", in: month)
+        await stage.engine.setReviewed(true, ["a"], in: month)
         try await stage.engine.queue.delete("b", from: .months)
         #expect(left() == [[]])
         // The decision was made on what the photo showed before, so the month shows it again.
         stage.library.edit("b")
         await stage.deliver()
         #expect(left() == [["b"]])
-        await stage.engine.setReviewed(false, "a", in: month)
+        await stage.engine.setReviewed(false, ["a"], in: month)
         #expect(left() == [["a", "b"]])
     }
 

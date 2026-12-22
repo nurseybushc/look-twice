@@ -1,4 +1,5 @@
 import Bench
+import Foundation
 import LookTwiceCore
 import LookTwiceFake
 import Testing
@@ -94,6 +95,84 @@ import Testing
         #expect(await relaunched.reconcile(as: .unanswered)?.present == 1)
         await relaunched.send("a", "b")
         #expect(bench.library.requests == [["a"], ["a", "b"]])
+    }
+
+    /// The disk is full when the first answer comes, so the journal goes on showing that request as open. The next
+    /// one waits until its outcome is written down.
+    @Test func theNextRequestWaitsForTheOutcomeOfTheLastOne() async throws {
+        let queue = try await bench.launch(photos: ["a", "b"])
+        for id in ["a", "b"] as [ItemID] { try await queue.delete(id, from: .months) }
+        bench.library.onPrompt { [bench] _ in
+            bench.attempts.fail()
+            return .delete
+        }
+        #expect(await queue.send("a")?.summary?.removed == 1)
+        #expect(queue.updates.value.isUnsaved)
+        #expect(await queue.send("b")?.refusal == .journalFailed)
+        #expect(bench.library.requests == [["a"]])
+
+        bench.attempts.fail(false)
+        bench.library.onPrompt { [bench] _ in
+            #expect(bench.attempts.names("b") && !bench.attempts.names("a"))
+            return .delete
+        }
+        #expect(await queue.send("b")?.summary?.removed == 1)
+        #expect(!queue.updates.value.isUnsaved)
+    }
+
+    /// There is room again. Whatever the user does next writes the outcome down, so no launch finds the request open.
+    @Test func anOutcomeIsWrittenDownOnceThereIsRoom() async throws {
+        let queue = try await bench.launch(photos: ["a", "b"])
+        try await queue.delete("a", from: .months)
+        bench.library.onPrompt { [bench] _ in
+            bench.attempts.fail()
+            return .delete
+        }
+        await queue.send("a")
+        bench.attempts.fail(false)
+        try await queue.delete("b", from: .months)
+        #expect(!queue.updates.value.isUnsaved && !bench.attempts.names("a"))
+        #expect(try await bench.launch().updates.value.unresolved == nil)
+    }
+
+    /// There is room for the next request, and none for what came of the last one, which takes more.
+    @Test func aRequestIsNotWrittenDownBeforeTheLastOutcome() async throws {
+        struct OnlyRequests: JournalStorage {
+            let storage: MemoryJournal
+            func read() throws -> [Data] { try storage.read() }
+            func append(_ entry: Data) throws {
+                guard entry.text.hasPrefix(#"{"opened"#) else { throw CocoaError(.fileWriteOutOfSpace) }
+                try storage.append(entry)
+            }
+            func replace(with entries: [Data]) throws { throw CocoaError(.fileWriteOutOfSpace) }
+        }
+        let bench = EngineBench()
+        for item in [.photo("a"), .photo("b", at: 100)] as [LibraryItem] { bench.library.add(item) }
+        var parts = bench.parts()
+        parts.attemptJournal = OnlyRequests(storage: bench.attempts)
+        let engine = try await bench.launch(parts)
+        for id in ["a", "b"] as [ItemID] { try await engine.queue.delete(id, from: .months) }
+        #expect(await engine.queue.send("a")?.summary?.removed == 1)
+        #expect(await engine.queue.send("b")?.refusal == .journalFailed)
+        #expect(bench.library.requests == [["a"]])
+    }
+
+    /// A damaged entry, or one from a later version of the app. It may have been a request, so it counts as one, and
+    /// so does the request before it that was never closed.
+    @Test(arguments: [true, false])
+    func anEntryNobodyCanReadCountsAsARequest(followsARequest: Bool) async throws {
+        let queue = try await bench.launch(photos: ["a", "b"])
+        for id in ["a", "b"] as [ItemID] { try await queue.delete(id, from: .months) }
+        if followsARequest { try await queue.sendAndDie("a", removing: false, bench.library) }
+        let requests = bench.library.requests
+        try bench.attempts.append(Data(#"{"something":"else"}"#.utf8))
+
+        let relaunched = try await bench.launch()
+        #expect(relaunched.updates.value.locks.unresolved == (followsARequest ? ["a"] : []))
+        #expect(await relaunched.send("b")?.refusal == .attemptUnresolved)
+        #expect(bench.library.requests == requests)
+        #expect(await relaunched.reconcile(as: .unanswered)?.count == (followsARequest ? 1 : 0))
+        #expect(await relaunched.send("b")?.summary?.removed == 1)
     }
 
     // MARK: Switched off
