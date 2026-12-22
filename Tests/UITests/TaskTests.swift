@@ -192,7 +192,8 @@ final class TaskTests: AppTestCase {
         find("Review 1 photo").doubleTap()
         readToTheEnd()
         find("Confirm").doubleTap()
-        XCTAssertFalse(find("Removed 1 photo").waitForNonExistence(timeout: 2), "Nobody could read what came of it.")
+        let result = find("Removed 1 photo from your library")
+        XCTAssertFalse(result.waitForNonExistence(timeout: 2), "Nobody could read what came of it.")
     }
 
     // MARK: The card of a month
