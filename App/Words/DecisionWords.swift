@@ -27,14 +27,14 @@ nonisolated extension StaleReason {
 }
 
 nonisolated extension Lock {
-    /// Why nothing can be done with an item right now. Only for a lock that is looked up at that moment.
+    /// Why nothing can be done with one item or several right now. Only for a lock that is looked up at that moment.
     var line: LocalizedStringResource {
         switch self {
         case .rawUntested: "RAW photos can’t be deleted in this version."
         case .burstUntested: "Burst photos can’t be deleted in this version."
-        case .unresolvedAttempt: "Photos has not answered a request to delete it."
-        case .otherHalfUnresolved: "Photos has not answered a request to delete its copy or its original."
-        case .copyJob: "A smaller copy of it is being made."
+        case .unresolvedAttempt: "Photos has not answered the last delete request yet."
+        case .otherHalfUnresolved: "Photos has not answered a request to delete the copy or the original."
+        case .copyJob: "A smaller copy is being made."
         }
     }
 }
@@ -178,7 +178,7 @@ nonisolated extension SendRefusal {
         // It can be in the list, or a keeper or copy that the list rests on.
         case .changed: "Something changed after this list was opened, so nothing was sent. Go back to the queue and review it again."
         case .journalFailed: "The request could not be written down on this device, so nothing was sent. Check that there is some space left."
-        case .deletesSwitchedOff: "This version can’t delete from your library yet. Nothing was sent."
+        case .deletesSwitchedOff: "This version can’t delete from your library yet."
         }
     }
 }

@@ -862,10 +862,10 @@
     "A smaller copy failed its check. It stays in your library." : {
 
     },
-    "A smaller copy is ready to compare with its original." : {
+    "A smaller copy is being made." : {
 
     },
-    "A smaller copy of it is being made." : {
+    "A smaller copy is ready to compare with its original." : {
 
     },
     "A step could not be written down on this device." : {
@@ -1877,10 +1877,10 @@
     "Photos does not report the name it was saved under." : {
 
     },
-    "Photos has not answered a request to delete it." : {
+    "Photos has not answered a request to delete the copy or the original." : {
 
     },
-    "Photos has not answered a request to delete its copy or its original." : {
+    "Photos has not answered the last delete request yet." : {
 
     },
     "Photos has not answered the last request yet, so nothing else is sent." : {
@@ -2682,7 +2682,7 @@
     "This version can’t delete from your library yet, so Confirm sends nothing." : {
 
     },
-    "This version can’t delete from your library yet. Nothing was sent." : {
+    "This version can’t delete from your library yet." : {
 
     },
     "This video is edited, and the copy makes the edits permanent." : {
