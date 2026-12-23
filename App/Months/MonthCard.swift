@@ -104,19 +104,15 @@ struct CardAccess: ViewModifier {
     let row: AssetRow
     let position: Int
     let total: Int
-    let original: Original
     let answer: (MonthAnswer) -> Void
 
     @Environment(Session.self) private var session
 
     func body(content: Content) -> some View {
         content
-            // A film brings controls of its own.
-            .accessibilityElement(children: original.isPlaying ? .contain : .ignore)
             .accessibilityLabel(row.spokenName)
             .accessibilityValue(value)
             .accessibilityInputLabels([Text(row.spokenName), Text(row.typeName)])
-            .accessibilityAddTraits(.isImage)
             .accessibilityAction(named: Text("Delete")) { answer(.delete) }
             .accessibilityAction(named: Text("Keep")) { answer(.keep) }
     }

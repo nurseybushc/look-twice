@@ -98,10 +98,10 @@ struct MonthDeck: View {
                         zoom: isViewed ? $zoom : .constant(Zoom()), isOnTop: isOnTop, direction: direction,
                         answer: answer
                     )
-                    .modifier(
-                        CardAccess(row: shown, position: position, total: total, original: original, answer: answer))
+                    .modifier(CardAccess(row: shown, position: position, total: total, answer: answer))
                     .accessibilityFocused($isRead, equals: item)
-                    .accessibilityHidden(!isOnTop)
+                    // A plain false would show again what is hidden further in.
+                    .accessibilityHidden(true, isEnabled: !isOnTop)
                     .opacity(isOnTop ? 1 : 0)
                     .zIndex(isOnTop ? 1 : 0)
                     .transition(CardTransition(item: item, run: run, direction: direction))
