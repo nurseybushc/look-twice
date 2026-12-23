@@ -56,7 +56,7 @@ def findings(app, gates):
 
 def main(app):
     gates = subprocess.run([sys.executable, os.path.join(ROOT, "Gates", "gates.py"), "values"],
-                           stdout=subprocess.PIPE, check=True, universal_newlines=True).stdout
+                           stdout=subprocess.PIPE, check=True, text=True).stdout
     found = list(findings(app, gates))
     for finding in found:
         print("%s: %s" % (app, finding))
@@ -66,4 +66,6 @@ def main(app):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
     sys.exit(main(sys.argv[1]))

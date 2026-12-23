@@ -27,7 +27,7 @@ def add(simulator, files):
     It can stand still for ten minutes and take them all the same. So this waits for its answer as long as the job
     may run: whoever stops waiting and adds them again has them twice."""
     answer = subprocess.run(["xcrun", "simctl", "addmedia", simulator] + files, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, universal_newlines=True)
+                            stderr=subprocess.STDOUT, text=True)
     if answer.returncode:
         print(answer.stdout)
     return answer.returncode == 0

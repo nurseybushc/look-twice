@@ -41,7 +41,7 @@ class GatesTests(unittest.TestCase):
         if conditions is not None:
             environment["SWIFT_ACTIVE_COMPILATION_CONDITIONS"] = conditions
         return subprocess.run([sys.executable, os.path.join(self.root, "Gates", "gates.py"), *arguments],
-                              env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+                              env=environment, capture_output=True, text=True)
 
     def hash(self, *paths):
         run = self.judge("hash", *paths)
@@ -106,7 +106,7 @@ class GatesTests(unittest.TestCase):
 
                 values, warnings = self.values()
                 self.assertFalse(values["copyJobs"] or values["realDeletes"])
-                self.assertEqual((values["rawQueueing"], values["onlyHere"]), ([18, 26, 27], True))
+                self.assertEqual((values["rawQueueing"], values["onlyHere"]), (list(gates.VERSIONS), True))
                 check = self.judge("check")
                 self.assertEqual(check.returncode, 1)
                 for messages, kind in ((warnings, "warning"), (check.stderr, "error")):
@@ -161,11 +161,11 @@ class GatesTests(unittest.TestCase):
             ("Gates/copy-jobs.json", '{"state": "open", "state": "closed"}', "twice"),
             ("Gates/copy-jobs.json", "closed", "JSON"),
             ("Gates/copy-jobs.json", "[]", "state"),
-            ("Gates/raw-ios-28.json", '{"state": "closed"}', "no gate"),
+            ("Gates/raw-ios-17.json", '{"state": "closed"}', "no gate"),
         ]:
             with self.subTest(path, content=content):
                 self.refuses(path, content, expected)
-        os.remove(os.path.join(self.root, "Gates/raw-ios-28.json"))
+        os.remove(os.path.join(self.root, "Gates/raw-ios-17.json"))
         os.remove(os.path.join(self.root, "Gates/copy-jobs.json"))
         self.assertIn("missing", self.judge("check").stderr)
 

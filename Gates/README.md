@@ -48,7 +48,8 @@ A closed gate holds `{"state": "closed"}` and nothing else.
    its `bandWidth`.
 3. Run `python3 Gates/gates.py check`. It lists the code this gate has to cover at least. Put those paths into `covers`,
    and add any other code your test relied on. A path can be a file or a folder in `App`, `Core/Sources`, `Evaluation`,
-   `Intents` or `Widget`, or a file in `Config`. Tests cannot be covered. `test` names the commit they ran on.
+   `Intents` or `Widget`, a file in `Config`, or `Core/Package.swift`. Tests cannot be covered. `test` names the commit
+   they ran on.
 4. Run `python3 Gates/gates.py hash` followed by the same paths, and put what it prints into `hash`.
 5. Run `check` again. Once it passes, open a pull request. Its check `protected` fails on purpose. Overriding it is how
    a person signs for the gate.
@@ -77,7 +78,7 @@ passed again, take out the link and the flag.
 ## A new iOS version
 
 RAW and burst photos stay locked on a version that has no gate. To add one, add the version to `VERSIONS` in `gates.py`
-and make its two files, closed.
+and to `.github/rules/every-gate-open.json`, and make its two files, closed.
 
 Copy jobs have one gate for all versions, so they stay on. Run their tests on the new version, and close the gate if one
 of them fails.

@@ -14,7 +14,7 @@ import os
 import re
 import sys
 import unicodedata
-from typing import NamedTuple, Optional, Tuple
+from typing import NamedTuple, Optional
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -37,9 +37,9 @@ class Gate(NamedTuple):
     """What one gate asks for beyond the evidence all of them need."""
 
     # The least its test has to cover. A person can add to it.
-    must_cover: Tuple[str, ...]
+    must_cover: tuple[str, ...]
     # The numbers its test sets. They exist nowhere else.
-    values: Tuple[str, ...] = ()
+    values: tuple[str, ...] = ()
     # The major iOS version it opens.
     version: Optional[int] = None
 

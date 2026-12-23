@@ -198,12 +198,11 @@ def gates():
     """The gates hold, the link to the delete adapter fits them, and the real library takes them from the build.
 
     Besides the sample tour, no part of the app sets a gate. There is one exception. Copy jobs are tested before their
-    gate is open, and only a person opens that gate. So
-    TEST_RUN may switch them on, and nothing else, while all of it stands in #if DEBUG. No build that ships has that
-    file then, and product.py looks for it in the app itself."""
+    gate is open, and only a person opens that gate. So TEST_RUN may switch them on, and nothing else, while all of it
+    stands in #if DEBUG. No build that ships has that file then, and product.py looks for it in the app itself."""
     for command in ("check", "adapter"):
         run = subprocess.run([sys.executable, os.path.join(ROOT, "Gates", "gates.py"), command],
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+                             capture_output=True, text=True)
         if run.returncode:
             yield from (run.stderr.strip() or "gates.py %s fails" % command).splitlines()
     beside_photos = {path for path, _, module in in_code(IMPORT) if module == "LookTwicePhotos"}
@@ -333,7 +332,7 @@ def plain(text):
     return " ".join(text.split())
 
 
-@functools.lru_cache(None)
+@functools.cache
 def files():
     """Every file of the repository, also one that is not committed yet. What git ignores is not in it."""
     listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
@@ -351,7 +350,7 @@ def swift_files():
     return [path for path in files() if path.endswith(".swift")]
 
 
-@functools.lru_cache(None)
+@functools.cache
 def swift_source(path):
     try:
         return SwiftSource(read(path))
