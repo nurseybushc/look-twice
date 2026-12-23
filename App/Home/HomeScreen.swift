@@ -26,6 +26,7 @@ struct HomeScreen: View {
             }
         }
         .readableRows()
+        .settles(after: model.library?.status.app.notices.map(\.id))
         .title(of: .home)
         .toolbar {
             // The wide layout has it in the sidebar.

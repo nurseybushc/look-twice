@@ -64,8 +64,7 @@ struct ListScreen: View {
                 }
             }
             .readableRows()
-            // A layer that catches the tap. Switching the list off would take the focus of a keyboard away as well.
-            .overlay { if rows.isMoving { Color.clear.contentShape(.rect) } }
+            .catchesTaps(rows.isMoving)
             .onChange(of: items) { before, now in
                 if let row = visible.anchor(from: before, to: now) { scroller.scrollTo(row, anchor: .top) }
             }

@@ -4,6 +4,8 @@ import LookTwiceCore
 /// away under a finger would hand the tap to another one.
 nonisolated struct HeldOrder<ID: Hashable> {
     private(set) var ids: [ID] = []
+    /// How often a row has given its place to another one.
+    private(set) var moves = 0
     /// What each group was made of when it came in.
     private var photos: [ID: [ItemID]] = [:]
 
@@ -31,6 +33,8 @@ nonisolated struct HeldOrder<ID: Hashable> {
                 held.append(next)
             }
         }
-        ids = held + new.filter { !placed.contains($0) }
+        held += new.filter { !placed.contains($0) }
+        if !held.starts(with: ids) { moves += 1 }
+        ids = held
     }
 }

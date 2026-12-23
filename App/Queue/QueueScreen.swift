@@ -27,6 +27,9 @@ struct QueueScreen: View {
             }
         }
         .readableRows()
+        // Keep takes its row away, and the next item comes up in its place. OK does that with a notice.
+        .settles(after: batch.items)
+        .settles(after: session.queue.vanished)
         .title(of: .queue)
         // On a large screen Confirm comes up in its place, and can be pressed at once. A double tap must not do that.
         .modifier(ReviewBar(batch: batch) { session.taps.take { Task { await session.openReview(over: navigator) } } })
@@ -73,6 +76,8 @@ struct Batch {
     }
 
     var isEmpty: Bool { sections.isEmpty && raw.isEmpty }
+    /// All of them, in the order on screen.
+    var items: [ItemID] { waiting + (sections.flatMap(\.decisions) + raw + stale).map(\.item) }
 }
 
 extension Session {

@@ -103,23 +103,12 @@ private struct OnTop: ViewModifier {
     var tab: Place?
     @Environment(Navigator.self) private var navigator
     @Environment(Session.self) private var session
-    @State private var hasJustComeUp = false
 
     func body(content: Content) -> some View {
         content
             .environment(\.takesKeys, navigator.isInFront(step, onTab: tab) && !session.isAsking)
             .messages()
-            // The second half of a double tap was meant for what stood there before, and could reach a Delete here. A
-            // layer takes it, because a screen that is switched off loses the focus of a keyboard.
-            .overlay { if hasJustComeUp { Color.clear.contentShape(.rect) } }
-            // Not a `task`. The split view can say that a screen has gone just as it comes up, and would cancel it.
-            .onAppear {
-                hasJustComeUp = true
-                Task {
-                    try? await Task.sleep(for: Taps.pause)
-                    hasJustComeUp = false
-                }
-            }
+            .settles()
     }
 }
 

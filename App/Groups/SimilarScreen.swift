@@ -39,6 +39,8 @@ struct SimilarScreen: View {
         // Each card has a row of its own, and looks as if it had a section of its own.
         .listRowSpacing(16)
         .readableRows()
+        // Keep all takes its card away, and the next one comes up in its place.
+        .settles(after: order.moves)
         .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
         .title(of: .similar)
         .onChange(of: groups, initial: true) { take(groups) }

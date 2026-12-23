@@ -20,6 +20,16 @@ import Testing
         #expect(order.ids == ["a", "b", "c"])
     }
 
+    /// A tap is held up for a moment after each move, and something new at the end is no reason for that.
+    @Test func onlyARowThatGivesItsPlaceToAnotherCountsAsAMove() {
+        var order = HeldOrder<ItemID>()
+        order.take(["a", "b"])
+        order.take(["c", "b", "a"])
+        #expect(order.moves == 0)
+        order.take(["b", "c"])
+        #expect(order.moves == 1)
+    }
+
     @Test func aGroupPutTogetherAnewTakesThePlaceOfTheOneItsPhotosWereIn() {
         let photos: [String: [ItemID]] = [
             "first": ["a", "b"], "second": ["c", "d", "e"], "third": ["f", "g"], "second again": ["c", "e"],
