@@ -172,6 +172,10 @@ struct ZoomButtons: View {
             Button("Zoom in", systemImage: "plus.magnifyingglass") { scale(by: 1.5) }
                 .disabled(!zoom.canGrow)
                 .key(.zoomIn)
+        } label: {
+            // The narrowest phones have room for one button beside a long title. iOS puts the two in a menu then, and
+            // this is its button.
+            Label("Zoom", systemImage: "plus.magnifyingglass")
         }
         .labelStyle(.iconOnly)
     }
