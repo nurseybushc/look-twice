@@ -98,6 +98,30 @@ import Testing
         #expect(session.message?.text == "Its smaller copy can’t be found any more, so it needs another look.")
     }
 
+    /// The group can be among the reviewed ones already, which says nothing about this tap.
+    @Test func aRefusedKeepAllClaimsNothing() async throws {
+        let session = try await open()
+        let group = try #require(session.queue.groups.first)
+        await session.keepAll(in: group)
+        await session.queueOthers(in: group)
+        _ = try await sendWithoutAnswer(session)
+        await session.keepAll(in: group)
+        #expect(session.message?.text == String(localized: Lock.unresolvedAttempt.line))
+    }
+
+    /// The photo has just gone, and its decision with it. The keeper is the same as before.
+    @Test func aRefusedKeeperClaimsNothing() async throws {
+        let session = try await open()
+        let group = try #require(session.queue.groups.first)
+        let next = try #require(group.members.first { $0 != group.keeper })
+        await session.queueOthers(in: group)
+        library.holdNotices()
+        library.remove([next])
+        await session.makeKeeper(next, in: group)
+        #expect(session.queue.decisions.count == 2)
+        #expect(session.message?.text == String(localized: DecisionRefusal.unavailable.line))
+    }
+
     // MARK: While a request is open
 
     /// Listed under “Needs another look”, it would have buttons that do nothing, and nobody would know that Photos may
@@ -128,6 +152,8 @@ import Testing
         try await until { session.queue.decisions.isEmpty }
         #expect(asked.count == 2)
         #expect(Batch(session).waiting == asked)
+        // That they left the queue would sound as if they were safe.
+        #expect(session.message == nil)
     }
 
     @Test func whatChangedOutsideTheRequestStillNeedsAnotherLook() async throws {
@@ -327,6 +353,9 @@ import Testing
         let rows = group.members.compactMap { session.index.rows[$0] }
         #expect(Set(rows.map(\.spokenName)).count == 1)
         #expect(Set(rows.map(session.spokenName)).count == 4)
+        // The question about a protected one would not say which of them it means.
+        let questions = rows.map { session.question(Override(item: $0.id, source: .groups, protections: [.favorite])) }
+        #expect(Set(questions).count == 4)
         let alone = try #require(session.index.rows["bench"])
         #expect(session.spokenName(of: alone) == alone.spokenName)
     }

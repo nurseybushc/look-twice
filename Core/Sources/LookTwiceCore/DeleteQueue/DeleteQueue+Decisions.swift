@@ -195,8 +195,9 @@ extension DeleteQueue {
     }
 
     /// The user has seen how many decisions were removed because their photos are gone.
-    public func acknowledgeVanished() {
-        vanished = 0
+    /// - Parameter count: the number they saw. More can have gone since.
+    public func acknowledgeVanished(_ count: Int) {
+        vanished = max(0, vanished - count)
         settle()
     }
 
@@ -210,8 +211,11 @@ extension DeleteQueue {
         let result = Result(catching: work)
         settle()
         var effect = try result.get()
-        effect.stale = decisions.compactMapValues(\.stale)
-            .filter { effect.queued.contains($0.key) || before[$0.key]?.stale == nil }
+        // About what is in an open request there is nothing to decide before the answer.
+        let unresolved = locks.unresolved
+        effect.stale = decisions.compactMapValues(\.stale).filter {
+            !unresolved.contains($0.key) && (effect.queued.contains($0.key) || before[$0.key]?.stale == nil)
+        }
         return effect
     }
 

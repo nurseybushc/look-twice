@@ -237,6 +237,20 @@ import Testing
         #expect(try await queue.delete("keeper", from: .months).stale == ["keeper": .lastOfGroup])
     }
 
+    /// About what is in an open request there is nothing to decide before the answer.
+    @Test func anActionDoesNotNameWhatIsInAnOpenRequest() async throws {
+        let queue = try await launch()
+        let prompt = HeldPrompt(bench.library)
+        let list = try await queue.review("other")
+        async let answer = queue.confirm(list.id)
+        try await prompt.appears()
+        #expect(
+            try await queue.delete("keeper", from: .months).stale
+                == ["third": .keeperQueued, "keeper": .lastOfGroup])
+        prompt.answer(.dontAllow)
+        _ = await answer
+    }
+
     // MARK: The record is lost
 
     /// A group decision is lost with the store, so nothing is sent.

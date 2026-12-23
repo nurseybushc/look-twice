@@ -254,7 +254,7 @@ final class Session {
     /// What is asked before a protected item is queued. It names the item, because the row or card it was on can have
     /// moved under the user's finger.
     func question(_ override: Override) -> String {
-        let name = index.rows[override.item]?.spokenName
+        let name = index.rows[override.item].map(spokenName(of:))
         return [name, override.protections.overrideQuestion].compactMap(\.self).joined(separator: "\n")
     }
 
@@ -275,9 +275,18 @@ final class Session {
         }
     }
 
-    func act(_ work: (DeleteQueue) async throws(DecisionRefusal) -> Void) async {
-        do { try await work(engine.queue) } catch { say(error.line) }
-        catchUp()
+    /// Has the queue do something, and says why when it refuses.
+    /// - Returns: whether it was done.
+    @discardableResult
+    func act(_ work: (DeleteQueue) async throws(DecisionRefusal) -> Void) async -> Bool {
+        defer { catchUp() }
+        do {
+            try await work(engine.queue)
+            return true
+        } catch {
+            say(error.line)
+            return false
+        }
     }
 
     func say(_ line: LocalizedStringResource) { say([line]) }

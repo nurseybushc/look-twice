@@ -151,7 +151,12 @@ import Testing
         #expect(queue.updates.value.decisions.keys.sorted() == ["c"])
         #expect(queue.updates.value.vanished == 2)
 
-        await queue.acknowledgeVanished()
+        // One more goes while the user reads that number.
+        bench.library.remove(["c"])
+        await queue.deliver(bench.library)
+        await queue.acknowledgeVanished(2)
+        #expect(queue.updates.value.vanished == 1)
+        await queue.acknowledgeVanished(1)
         #expect(queue.updates.value.vanished == 0)
         // It was removed, not set aside, so a photo that comes back holds no decision.
         bench.library.setHidden(false, "b")

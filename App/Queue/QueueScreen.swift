@@ -146,17 +146,18 @@ private struct QueueNotices: View {
                 Banner(title: "Photos has not answered yet", line: request.line, symbol: "hourglass", tint: .orange)
             }
         }
-        if session.queue.vanished > 0 {
+        let vanished = session.queue.vanished
+        if vanished > 0 {
             Section {
                 Banner(
-                    title: "\(session.queue.vanished) items left the queue",
+                    title: "\(vanished) items left the queue",
                     line: """
                         What left could no longer be found in your library. It may be deleted, hidden or out of \
                         this app’s reach.
                         """,
                     symbol: "questionmark.folder", tint: .orange
                 ) {
-                    Button("OK") { session.taps.take { Task { await session.engine.queue.acknowledgeVanished() } } }
+                    Button("OK") { session.taps.take { await session.engine.queue.acknowledgeVanished(vanished) } }
                 }
             }
         }
