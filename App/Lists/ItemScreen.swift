@@ -24,7 +24,7 @@ struct Missing: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label { Text(title) } icon: { Image(systemName: "photo.badge.exclamationmark") }
+            Label(title, systemImage: "photo.badge.exclamationmark")
         } actions: {
             Button("Go back") { navigator.back() }.buttonStyle(.roomy).controlSize(.large)
         }
@@ -63,7 +63,7 @@ private struct ItemPage: View {
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { space = $0 }
             }
         }
-        .navigationTitle(Text(row.typeName))
+        .navigationTitle(row.typeName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { if !original.isPlaying { ToolbarItem { ZoomButtons(zoom: $zoom) } } }
         .actionBar { buttons }

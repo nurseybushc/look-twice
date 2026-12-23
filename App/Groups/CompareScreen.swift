@@ -181,7 +181,7 @@ private struct Pane: View {
         .fixedSize(horizontal: false, vertical: true)
         // Read to its end before the other side.
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(side.name))
+        .accessibilityLabel(side.name)
     }
 
     private func step(by distance: Int) -> some View {
@@ -190,7 +190,7 @@ private struct Pane: View {
             Image(systemName: distance < 0 ? "chevron.backward" : "chevron.forward").frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
-        .accessibilityLabel(Text(name(by: distance)))
+        .accessibilityLabel(name(by: distance))
         .disabled(next == nil)
         .key(distance < 0 ? .previous : .next)
     }

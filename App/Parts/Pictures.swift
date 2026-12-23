@@ -56,7 +56,6 @@ final class Pictures {
 /// An item's picture, filling the space it is given. It never downloads anything.
 struct ItemPicture: View {
     let item: ItemID
-    var contentMode = ContentMode.fill
 
     @Environment(Session.self) private var session
     @Environment(\.displayScale) private var scale
@@ -70,7 +69,7 @@ struct ItemPicture: View {
             .fill(.quaternary)
             .overlay {
                 if let image = found == nil ? known : found?.image {
-                    Image(decorative: image, scale: scale).resizable().aspectRatio(contentMode: contentMode)
+                    Image(decorative: image, scale: scale).resizable().scaledToFill()
                 } else if found != nil {
                     Image(systemName: "photo.badge.exclamationmark").foregroundStyle(.secondary)
                 }

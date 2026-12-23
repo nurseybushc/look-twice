@@ -13,8 +13,10 @@ struct BesideOrBelow: Layout {
         case between
     }
 
+    /// Between one and the next beside it.
+    private static let spacing = 12.0
+
     var room = Room.between
-    var spacing = 12.0
     /// Between one and the next below it.
     var lineSpacing = 8.0
 
@@ -48,7 +50,7 @@ struct BesideOrBelow: Layout {
     /// The width they need side by side, without a line break in any of them.
     private func natural(_ subviews: Subviews) -> Double {
         let widths = subviews.map { $0.sizeThatFits(.unspecified).width }
-        let gaps = spacing * Double(max(0, subviews.count - 1))
+        let gaps = Self.spacing * Double(max(0, subviews.count - 1))
         return switch room {
         case .shared: (widths.max() ?? 0) * Double(subviews.count) + gaps
         case .between: widths.reduce(0, +) + gaps
@@ -63,7 +65,7 @@ struct BesideOrBelow: Layout {
         }
         switch room {
         case .shared:
-            let count = Double(max(1, subviews.count)), each = (width - spacing * (count - 1)) / count
+            let count = Double(max(1, subviews.count)), each = (width - Self.spacing * (count - 1)) / count
             return subviews.map { $0.sizeThatFits(ProposedViewSize(width: each, height: nil)) }
         case .between:
             return subviews.map { $0.sizeThatFits(.unspecified) }

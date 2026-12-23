@@ -5,7 +5,7 @@ import SwiftUI
 /// under it lie on the same sides.
 struct MonthCard: View {
     let row: AssetRow
-    let original: Original
+    let original: Original?
     @Binding var zoom: Zoom
     let isOnTop: Bool
     /// The way the user reads. The card itself lies in a space that is never mirrored.
@@ -28,7 +28,7 @@ struct MonthCard: View {
                 }
             }
             // A finger on a zoomed picture moves the picture.
-            .gesture(swipe, isEnabled: isOnTop && !zoom.canShrink && !original.isPlaying)
+            .gesture(swipe, isEnabled: isOnTop && !zoom.canShrink && original?.isPlaying != true)
     }
 
     private static let enough = 100.0
@@ -55,7 +55,7 @@ private struct PullLabel: View {
     let isEnough: Bool
 
     var body: some View {
-        Label { Text(answer.name) } icon: { Image(systemName: answer.symbol) }
+        Label(answer.name, systemImage: answer.symbol)
             .font(.title3.bold())
             .foregroundStyle(isEnough ? Color(.systemBackground) : .primary)
             .padding(.horizontal, 16)
@@ -113,8 +113,8 @@ struct CardAccess: ViewModifier {
             .accessibilityLabel(row.spokenName)
             .accessibilityValue(value)
             .accessibilityInputLabels([Text(row.spokenName), Text(row.typeName)])
-            .accessibilityAction(named: Text("Delete")) { answer(.delete) }
-            .accessibilityAction(named: Text("Keep")) { answer(.keep) }
+            .accessibilityAction(named: "Delete") { answer(.delete) }
+            .accessibilityAction(named: "Keep") { answer(.keep) }
     }
 
     private var value: String {

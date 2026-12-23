@@ -121,7 +121,7 @@ private struct ReviewBar: ViewModifier {
             }
             .buttonStyle(.roomy(prominent: true, wide: true))
             .accessibilityIdentifier("review")
-            .accessibilityLabel(Text("Opening the final review"), isEnabled: isOpening)
+            .accessibilityLabel("Opening the final review", isEnabled: isOpening)
             .key(.review)
             .disabled(batch.chosen.isEmpty || isOpening)
         }

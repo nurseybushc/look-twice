@@ -16,8 +16,6 @@ struct MonthDeck: View {
     /// The item these two are about. When another comes up they are still those of the last for a moment, and its card
     /// would begin with that one’s picture and size.
     @State private var viewed: ItemID?
-    /// The card behind shows what this device holds, and nobody zooms it.
-    @State private var untouched = Original()
     @State private var space = 0.0
     @State private var scroll = ScrollPosition(edge: .top)
     @AccessibilityFocusState private var isRead: ItemID?
@@ -104,8 +102,9 @@ struct MonthDeck: View {
                 if let shown = session.index.rows[item] {
                     let isOnTop = item == row.id
                     let isViewed = isOnTop && item == viewed
+                    // The card behind shows what this device holds, and nobody zooms it.
                     MonthCard(
-                        row: shown, original: isViewed ? original : untouched,
+                        row: shown, original: isViewed ? original : nil,
                         zoom: isViewed ? $zoom : .constant(Zoom()), isOnTop: isOnTop, direction: direction,
                         answer: answer
                     )

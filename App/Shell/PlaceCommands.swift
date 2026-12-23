@@ -19,7 +19,7 @@ struct PlaceCommands: Commands {
         var body: some View {
             ForEach(model.commands(for: places), id: \.place) { place, key in
                 // Not with `key(_:)`, which is for a button on a screen and goes by which screen is in front.
-                Button { model.navigator.chosen = place } label: { Text(place.name) }.keyboardShortcut(key)
+                Button(place.name) { model.navigator.chosen = place }.keyboardShortcut(key)
             }
             .disabled(!model.takesCommands)
         }

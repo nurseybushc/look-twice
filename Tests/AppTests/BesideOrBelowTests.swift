@@ -7,7 +7,7 @@ import UIKit
 /// Two views that share a line where both have room on it. One is 100 points wide and the other 60, each is 40 high.
 @Suite struct BesideOrBelowTests {
     private func height(in width: Double, _ room: BesideOrBelow.Room) -> Double {
-        let views = BesideOrBelow(room: room, spacing: 12, lineSpacing: 8) {
+        let views = BesideOrBelow(room: room, lineSpacing: 8) {
             Color.clear.frame(width: 100, height: 40)
             Color.clear.frame(width: 60, height: 40)
         }

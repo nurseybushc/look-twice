@@ -67,11 +67,7 @@ struct CopyChoices: View {
                         CopySubject(row: row)
                         if let answer = offers[item] {
                             if let reason = offers.reason(for: row, in: session) {
-                                Label {
-                                    Text(reason)
-                                } icon: {
-                                    Image(systemName: "minus.circle")
-                                }
+                                Label(reason, systemImage: "minus.circle")
                             }
                             if case .success(let offer) = answer { choices(for: item, offer) }
                         } else {

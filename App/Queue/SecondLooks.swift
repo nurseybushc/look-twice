@@ -86,7 +86,7 @@ struct ReviewItemScreen: View {
             .padding(.bottom)
         }
         .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
-        .navigationTitle(Text(row.typeName))
+        .navigationTitle(row.typeName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem { ZoomButtons(zoom: $zoom) } }
         .onDisappear { original.close() }

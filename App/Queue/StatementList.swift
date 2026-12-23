@@ -66,7 +66,7 @@ struct StatementView: View {
             let row = review.row(of: entry)
             PictureRow(item: item) { Text(line(row.spokenName)) }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(line(session.spokenName(of: row))))
+                .accessibilityLabel(line(session.spokenName(of: row)))
         }
     }
 }

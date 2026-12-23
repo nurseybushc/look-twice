@@ -68,13 +68,12 @@ struct Reflow<Content: View>: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        if textSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: spacing) { content }
-                // A list offers less height than large words need, and what stands in it would be squeezed.
-                .fixedSize(horizontal: false, vertical: true)
-        } else {
-            HStack(alignment: alignment, spacing: spacing) { content }
-        }
+        let isLarge = textSize.isAccessibilitySize
+        let layout = isLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
+            : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
+        // A list offers less height than large words need, and what stands in it would be squeezed.
+        layout { content }.fixedSize(horizontal: false, vertical: isLarge)
     }
 }
 

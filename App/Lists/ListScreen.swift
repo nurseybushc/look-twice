@@ -12,7 +12,7 @@ struct ListScreen: View {
 
     var body: some View {
         content
-            .navigationTitle(Text(place.name))
+            .navigationTitle(place.name)
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: session.hasWholeLibrary ? list?.items : nil, initial: true) { _, items in
                 if let items { rows.takeIn(items) }
@@ -30,11 +30,7 @@ struct ListScreen: View {
             GatheringView()
         } else {
             ContentUnavailableView {
-                Label {
-                    Text(kind?.emptyName ?? place.name)
-                } icon: {
-                    Image(systemName: place.symbol)
-                }
+                Label(kind?.emptyName ?? place.name, systemImage: place.symbol)
             } description: {
                 if place == .utility, session.status.isAnalyzing {
                     Text("Your photos are still being looked at.")

@@ -3,7 +3,7 @@ import SwiftUI
 /// Something the user should know on this screen, and what they can do about it.
 struct Banner<Buttons: View>: View {
     let title: LocalizedStringResource
-    var line: LocalizedStringResource?
+    let line: LocalizedStringResource
     let symbol: String
     var tint = Color.accentColor
     @ViewBuilder let buttons: Buttons
@@ -14,7 +14,7 @@ struct Banner<Buttons: View>: View {
                 Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(.headline)
-                    if let line { Text(line).font(.subheadline) }
+                    Text(line).font(.subheadline)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -25,7 +25,7 @@ struct Banner<Buttons: View>: View {
 }
 
 extension Banner where Buttons == EmptyView {
-    init(title: LocalizedStringResource, line: LocalizedStringResource? = nil, symbol: String, tint: Color = .accentColor) {
+    init(title: LocalizedStringResource, line: LocalizedStringResource, symbol: String, tint: Color = .accentColor) {
         self.init(title: title, line: line, symbol: symbol, tint: tint) { EmptyView() }
     }
 }

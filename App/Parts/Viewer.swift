@@ -79,11 +79,12 @@ final class Original {
 /// One item, as large as its space allows: what this device holds, or the original once it was read.
 struct ItemViewer: View {
     let row: AssetRow
-    let original: Original
+    /// nil where the user can't ask for it.
+    var original: Original?
     @Binding var zoom: Zoom
 
     var body: some View {
-        let state = original.state(of: row)
+        let state = original?.state(of: row) ?? .notAsked
         Group {
             switch state {
             case .film(let player):
@@ -92,7 +93,7 @@ struct ItemViewer: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel(row.spokenName)
             case .livePhoto(let photo):
-                LivePhotoPlayer(photo: photo, plays: original.plays)
+                LivePhotoPlayer(photo: photo, plays: original?.plays ?? 0)
                     .aspectRatio(photo.size, contentMode: .fit)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(row.spokenName)

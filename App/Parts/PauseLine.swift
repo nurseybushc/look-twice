@@ -8,11 +8,7 @@ struct PauseLine: View {
     var body: some View {
         Group {
             if let line, !session.isSample {
-                Label {
-                    Text(line)
-                } icon: {
-                    Image(systemName: "pause.circle")
-                }.font(.subheadline)
+                Label(line, systemImage: "pause.circle").font(.subheadline)
             }
         }
         .onReceive(Self.changes) { _ in line = Self.current }

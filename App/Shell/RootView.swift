@@ -34,7 +34,7 @@ private struct TabLayout: View {
                 Tab(value: place) {
                     PlaceStack(place: place, tab: place, path: $navigator[pathOf: place])
                 } label: {
-                    Label { Text(place.shortName) } icon: { Image(systemName: place.symbol) }
+                    Label(place.shortName, systemImage: place.symbol)
                 }
                 .badge(place == .queue ? session.queue.decisions.count : 0)
             }
@@ -123,7 +123,7 @@ struct PlaceRow: View {
     var count = 0
 
     var body: some View {
-        Label { Text(place.name) } icon: { Image(systemName: place.symbol) }
+        Label(place.name, systemImage: place.symbol)
             .accessibilityIdentifier(place.rawValue)
             // Before the tag. Around it, a badge hides from the list which place the row stands for.
             .badge(count)

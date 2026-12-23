@@ -106,7 +106,7 @@ struct ItemRelations: View {
     }
 
     private func link(_ name: LocalizedStringResource, symbol: String, to step: Step) -> some View {
-        NavigationLink(value: step) { Label { Text(name) } icon: { Image(systemName: symbol) } }.buttonStyle(.roomy)
+        NavigationLink(value: step) { Label(name, systemImage: symbol) }.buttonStyle(.roomy)
     }
 }
 

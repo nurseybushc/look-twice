@@ -26,7 +26,6 @@ private struct GroupView: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var item: ItemID
     @State private var zoom = Zoom()
-    @State private var original = Original()
     @State private var space = CGSize.zero
     @State private var height = 0.0
     /// About what stands under the picture, with the bar.
@@ -50,7 +49,7 @@ private struct GroupView: View {
         if let current = [item, group.keeper].first(where: photos.contains) ?? photos.first,
             let row = session.index.rows[current]
         {
-            let viewer = ItemViewer(row: row, original: original, zoom: $zoom)
+            let viewer = ItemViewer(row: row, zoom: $zoom)
             let groupButtons = GroupButtons(group: group, hasKeys: true)
             let details = VStack(alignment: .leading, spacing: 12) {
                 MemberStrip(group: group, photos: photos, current: Binding { current } set: { item = $0 })
@@ -167,7 +166,7 @@ struct MemberDetails: View {
                 // Beside the size of the file, and not among the reasons.
                 ForEach(lines.filter { $0.id == .pixels }) { line in
                     Text(line.text).font(.subheadline).foregroundStyle(.secondary)
-                        .accessibilityLabel(Text(line.spoken))
+                        .accessibilityLabel(line.spoken)
                 }
             }
             MemberLines(lines: lines.filter { $0.id != .pixels })

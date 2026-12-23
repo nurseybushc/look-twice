@@ -21,7 +21,7 @@ struct Mark: View {
         .background(Color(.systemBackground), in: .capsule)
         .overlay { Capsule().strokeBorder(Color(.separator)) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(name))
+        .accessibilityLabel(name)
     }
 }
 

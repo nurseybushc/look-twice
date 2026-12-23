@@ -289,7 +289,7 @@ final class Session {
         }
     }
 
-    private func act(_ work: (DeleteQueue) async throws(DecisionRefusal) -> Void) async {
+    func act(_ work: (DeleteQueue) async throws(DecisionRefusal) -> Void) async {
         do { try await work(engine.queue) } catch { say(error.line) }
     }
 
@@ -315,13 +315,11 @@ struct Message: Identifiable, Equatable {
     let text: String
 }
 
-struct Override: Identifiable {
+struct Override {
     /// The protected item.
     let item: ItemID
     let source: DecisionSource
     let protections: Set<Protection>
     /// The copy it is to be replaced by.
     var copy: ItemID?
-
-    var id: ItemID { item }
 }

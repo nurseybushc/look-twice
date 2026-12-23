@@ -11,7 +11,7 @@ private struct PlaceTitle: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .navigationTitle(Text(place.name))
+            .navigationTitle(place.name)
             .navigationBarTitleDisplayMode(textSize.isAccessibilitySize ? .inline : .large)
     }
 }

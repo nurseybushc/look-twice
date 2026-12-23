@@ -32,7 +32,7 @@ struct HomeScreen: View {
             // The wide layout has it in the sidebar.
             if RootView.hasTabs(width) {
                 Button { navigator.open(.place(.settings)) } label: {
-                    Label { Text(Place.settings.name) } icon: { Image(systemName: Place.settings.symbol) }
+                    Label(Place.settings.name, systemImage: Place.settings.symbol)
                 }
                 .accessibilityIdentifier(Place.settings.rawValue)
             }

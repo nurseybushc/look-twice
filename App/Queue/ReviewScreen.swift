@@ -116,7 +116,7 @@ struct LeaveButton: View {
     @Environment(Session.self) private var session
 
     var body: some View {
-        Button { session.taps.take { Task { await review.leave() } } } label: { Text(name) }
+        Button(name) { session.taps.take { Task { await review.leave() } } }
             .key(.cancelAction)
     }
 }

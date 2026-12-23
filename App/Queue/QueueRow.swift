@@ -153,7 +153,7 @@ struct SupportOf: View {
                 Text(line(row, named: row.dateText)).font(.footnote).foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(line(row, named: session.spokenName(of: row))))
+            .accessibilityLabel(line(row, named: session.spokenName(of: row)))
         }
     }
 

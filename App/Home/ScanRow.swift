@@ -62,11 +62,10 @@ private struct UnsavedLine: View {
 
     var body: some View {
         if session.status.isUnsaved {
-            Label {
-                Text("This device seems to be short of space, so what was found can’t be saved. Your library is not affected, and making some room helps.")
-            } icon: {
-                Image(systemName: "externaldrive.badge.exclamationmark")
-            }
+            Label(
+                "This device seems to be short of space, so what was found can’t be saved. Your library is not affected, and making some room helps.",
+                systemImage: "externaldrive.badge.exclamationmark"
+            )
             .font(.subheadline)
         }
     }

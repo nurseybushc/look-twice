@@ -37,7 +37,7 @@ struct MemberStrip: View {
         return Button { if let next { current = next } } label: {
             Image(systemName: symbol).frame(width: 44, height: 72).contentShape(.rect)
         }
-        .accessibilityLabel(Text(name))
+        .accessibilityLabel(name)
         .disabled(next == nil)
     }
 }

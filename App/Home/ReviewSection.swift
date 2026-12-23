@@ -84,7 +84,7 @@ private struct PlaceLink<Lines: View>: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let count, let spokenCount {
-                    Text(count, format: .number).foregroundStyle(.secondary).accessibilityLabel(Text(spokenCount))
+                    Text(count, format: .number).foregroundStyle(.secondary).accessibilityLabel(spokenCount)
                 }
                 if !textSize.isAccessibilitySize {
                     Image(systemName: "chevron.forward")
