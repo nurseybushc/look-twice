@@ -9,8 +9,8 @@ struct SharedLibraryQuestion: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Do you use an iCloud Shared Photo Library?").font(.headline).accessibilityAddTraits(.isHeader)
             Text("Choose Yes if you are not sure. It only adds one thing to confirm before you delete.").font(.subheadline)
-            Choice(title: "Yes", isChosen: answer == true) { answer = true }
-            Choice(title: "No", isChosen: answer == false) { answer = false }
+            Choice(title: "Yes", isChosen: answer == true) { answer = true }.key(.yes)
+            Choice(title: "No", isChosen: answer == false) { answer = false }.key(.no)
         }
     }
 }

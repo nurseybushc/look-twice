@@ -20,7 +20,10 @@ struct SettingsScreen: View {
                     SharedLibraryQuestion(
                         answer: Binding { library.status.app.sharesLibrary } set: { answer in
                             Task { await library.engine.setSharesLibrary(answer) }
-                        })
+                        }
+                    )
+                    // What the final review says depends on it, so no stray key changes it.
+                    .environment(\.takesKeys, false)
                 }
             }
             if model.access.reach > 0 {

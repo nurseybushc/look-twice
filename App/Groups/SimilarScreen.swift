@@ -74,13 +74,19 @@ private struct Shelves: View {
         // One view, or each option would count as a view of its own.
         let rows = VStack(spacing: 0) { picker.pickerStyle(.inline) }
         // A segmented control does not grow with the text, and its regular size is lower than 44 points.
-        if textSize.isAccessibilitySize {
-            rows
-        } else {
-            ViewThatFits(in: .horizontal) {
-                picker.pickerStyle(.segmented).controlSize(.large)
+        Group {
+            if textSize.isAccessibilitySize {
                 rows
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    picker.pickerStyle(.segmented).controlSize(.large)
+                    rows
+                }
             }
+        }
+        .background {
+            // A picker takes no key.
+            Button("Show the other groups") { navigator.showsReviewed.toggle() }.key(.otherShelf).hidden()
         }
     }
 }

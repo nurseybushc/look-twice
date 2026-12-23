@@ -87,6 +87,38 @@ import Testing
         #expect(Set(album.session.queue.decisions.keys) == ["b"])
     }
 
+    @Test func oneKeyChangesBetweenToReviewAndReviewed() async throws {
+        let album = try await Album(["a", "b"])
+        album.navigator.go(to: .similar)
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        for showsReviewed in [true, false] {
+            try await screen.press("r")
+            #expect(album.navigator.showsReviewed == showsReviewed)
+        }
+    }
+
+    @Test(arguments: [("y", true), ("n", false)])
+    func theQuestionAboutASharedLibraryIsAnsweredWithAKey(key: String, answer: Bool) async throws {
+        let album = try await Album(["a", "b"])
+        let engine = album.session.engine
+        let screen = try await OnScreen(SharedLibrarySheet(engine: engine).environment(album.navigator))
+        defer { screen.close() }
+        try await screen.press(key)
+        try await screen.press("\r")
+        try await screen.until { engine.status.value.app.sharesLibrary == answer }
+    }
+
+    /// Nobody asks there, and the final review goes by the answer.
+    @Test func inSettingsNoKeyChangesThatAnswer() async throws {
+        let album = try await Album(["a", "b"])
+        album.navigator.go(to: .settings)
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        for _ in 0..<5 { try await screen.untilDrawn() }
+        #expect(!screen.takes("y") && !screen.takes("n"))
+    }
+
     @Test func inAComparisonTheyMeanTheSecondPicture() async throws {
         let album = try await Album(["a", "b", "c", "d"])
         let group = album.groups[0].id

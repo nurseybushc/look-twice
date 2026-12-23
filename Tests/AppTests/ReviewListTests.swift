@@ -50,6 +50,11 @@ import Testing
         let album = try await Album((0..<count).map { [ItemID("photo-\($0)"), ItemID("keeper-\($0)")] })
         for group in album.groups { await album.session.queueOthers(in: group) }
         try await until { album.session.queue.decisions.count == count }
+        return try await open(album, height: height)
+    }
+
+    /// The final review of everything that is queued.
+    private func open(_ album: Album, height: Double) async throws -> (Session, OnScreen) {
         album.navigator.go(to: .queue)
         await album.session.openReview(over: album.navigator)
         let review = try #require(album.session.review)
@@ -105,6 +110,38 @@ import Testing
         let list = screen.lists[0]
         try await screen.until("The room of the pictures") { list.contentSize.height > 1000 }
         try await read(list, in: session)
+    }
+
+    /// The notice about emptied days and months only adds a reason to keep something.
+    @Test(.enabled { await OnScreen.isPossible }) func confirmWaitsForNoSecondLook() async throws {
+        let photos = (0..<40).map { ItemID("photo-\($0)") }
+        let album = try await Album(photos.map { [$0] })
+        for photo in photos { await album.session.delete(photo, from: .months) }
+        try await until { album.session.queue.decisions.count == photos.count }
+        let (session, screen) = try await open(album, height: 300)
+        defer { screen.close() }
+        #expect(session.review?.gaps.entries.isEmpty == false)
+        let list = screen.lists[0]
+        try await screen.until("The room of the pictures") { list.contentSize.height > 1000 }
+        // From the first lines of the notice into the middle of the pictures.
+        list.contentOffset.y = 700
+        try await read(list, in: session)
+    }
+
+    @Test(.enabled { await OnScreen.isPossible }) func theTickHasAKeyOnlyOnceItsStatementWasRead() async throws {
+        let album = try await Album(["a"])
+        await album.session.engine.setSharesLibrary(true)
+        await album.session.delete("a", from: .months)
+        try await until { !album.session.queue.decisions.isEmpty }
+        let (session, screen) = try await open(album, height: 300)
+        defer { screen.close() }
+        let review = try #require(session.review)
+        #expect(review.list.needsSharedLibraryTick)
+        try await screen.untilDrawn()
+        #expect(!screen.takes("t"))
+        try await read(screen.lists[0], in: session)
+        try await screen.press("t")
+        #expect(review.isTicked)
     }
 
     /// The statements alone are several screens long there, as they are in the largest text on any phone. A list that

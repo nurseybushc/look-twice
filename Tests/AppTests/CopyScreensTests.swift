@@ -158,6 +158,16 @@ import Testing
 
     // MARK: The list of copies
 
+    @Test func theCopyUnderWayIsCancelledWithAKey() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        try await desk.startCopy(of: "a")
+        desk.navigator.go(to: .copies)
+        let window = try await OnScreen(RootView(), on: desk)
+        defer { window.close() }
+        try await window.press(".", .command)
+        try await until { desk.session.locks(on: desk.row("a")).isEmpty }
+    }
+
     @Test func checkAgainGoesOnWhileTheUserIsElsewhere() async throws {
         let desk = try await CopyDesk(.video("a"))
         try await desk.uncheckedCopy(of: "a")

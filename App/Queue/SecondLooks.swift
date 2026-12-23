@@ -24,7 +24,7 @@ struct GapsNotice: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             // Not a link, which does not take the style of the other buttons.
-            Button("Show the photos", action: show).buttonStyle(.roomy)
+            Button("Show the photos", action: show).buttonStyle(.roomy).key(.showPhotos)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

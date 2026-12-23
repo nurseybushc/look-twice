@@ -62,6 +62,7 @@ private struct RunningRow: View {
             Button("Cancel", action: runner.cancel)
                 .buttonStyle(.roomy)
                 .disabled(runner.current == nil || runner.isCancelling || !canStop)
+                .key(.cancelCopy)
         }
         .task(id: step == .saving) {
             takesLong = false

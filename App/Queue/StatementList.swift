@@ -32,6 +32,8 @@ struct StatementView: View {
     var body: some View {
         if statement.needsTick {
             Tick(isOn: $review.isTicked, shape: "square") { Text(statement.line).multilineTextAlignment(.leading) }
+                // Not while it may still be out of sight.
+                .key(review.hasRead ? .tick : nil)
         } else {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Image(systemName: statement.symbol)

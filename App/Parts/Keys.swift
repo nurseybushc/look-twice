@@ -29,19 +29,27 @@ extension KeyboardShortcut {
     /// Not Command-M, which puts a window into the Dock.
     static let measure = KeyboardShortcut("s", modifiers: [])
     static let makeCopy = KeyboardShortcut("n")
+    static let cancelCopy = KeyboardShortcut(".")
     static let checkAgain = KeyboardShortcut("r")
     static let queueOriginal = KeyboardShortcut(.delete)
     static let keepBoth = KeyboardShortcut("k")
 
+    /// Between what is still to review and what was reviewed.
+    static let otherShelf = KeyboardShortcut("r", modifiers: [])
     static let settings = KeyboardShortcut(",")
     /// Command-1 for the first place of the app, and so on. The tenth has Command-0.
     static func place(_ number: Int) -> KeyboardShortcut {
         KeyboardShortcut(KeyEquivalent(Character("\(number % 10)")))
     }
 
+    static let yes = KeyboardShortcut("y", modifiers: [])
+    static let no = KeyboardShortcut("n", modifiers: [])
+
     /// And back in, once all are out.
     static let leaveAllOut = KeyboardShortcut("l", modifiers: [])
     static let review = KeyboardShortcut(.return)
+    static let showPhotos = KeyboardShortcut("p", modifiers: [])
+    static let tick = KeyboardShortcut("t", modifiers: [])
     /// Not plain Return: nobody should confirm a delete by leaning on a key.
     static let confirm = KeyboardShortcut(.return, modifiers: [.command, .shift])
 }
