@@ -1,8 +1,9 @@
 import LookTwiceCore
 import SwiftUI
 
-// The words that say what a delete does. Their English is in Safety.xcstrings and nowhere else: a person
-// approves each sentence, and a fluent reader checks it in every other language.
+// The words that say what a delete does, and those of the three notices that ask for a second look. Their English is
+// in Safety.xcstrings and nowhere else: a person approves each sentence, and a fluent reader checks it in every other
+// language.
 
 nonisolated extension ReviewStatement {
     /// The statement itself. `details` names the items it is about.
@@ -33,6 +34,23 @@ nonisolated enum SafetyWords {
     static func missingSupports(_ count: Int) -> LocalizedStringResource {
         LocalizedStringResource("result.missingSupports \(count)", table: "Safety")
     }
+
+    // MARK: Second looks
+
+    /// - Parameter time: a day or a month.
+    static func emptied(_ time: String) -> LocalizedStringResource {
+        LocalizedStringResource("secondLook.emptied \(time)", table: "Safety")
+    }
+    /// Follows the days and months that are named.
+    static func alsoEmptied(_ count: Int) -> LocalizedStringResource {
+        LocalizedStringResource("secondLook.alsoEmptied \(count)", table: "Safety")
+    }
+    static let notCounted = LocalizedStringResource("secondLook.notCounted", table: "Safety")
+    static func onlyHere(_ faces: Int, inKeeper: Int) -> LocalizedStringResource {
+        LocalizedStringResource("secondLook.onlyHere \(faces) \(inKeeper)", table: "Safety")
+    }
+    /// Beside the button that plays the original.
+    static let silentStill = LocalizedStringResource("secondLook.silentStill", table: "Safety")
 }
 
 nonisolated extension Notice {

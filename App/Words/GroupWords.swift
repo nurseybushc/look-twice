@@ -42,7 +42,7 @@ nonisolated extension AssetRow {
 
 nonisolated extension OnlyHere {
     /// A person may be in this photo only.
-    var note: LocalizedStringResource { "\(faces) faces here, \(keeperFaces) in the keeper" }
+    var note: LocalizedStringResource { SafetyWords.onlyHere(faces, inKeeper: keeperFaces) }
 }
 
 nonisolated extension GroupingLevel {

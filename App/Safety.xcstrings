@@ -91,6 +91,100 @@
         }
       }
     },
+    "secondLook.alsoEmptied %lld" : {
+      "comment" : "Follows the days and months named in the same notice, and counts the rest. “That this app can see” must not go.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "It also removes every photo and video that this app can see from %lld more day or month."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "It also removes every photo and video that this app can see from %lld more days or months."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "secondLook.emptied %@" : {
+      "comment" : "Second-look notice on the final review. The placeholder is a day or a month, such as May 4, 2026. “That this app can see” must not go: hidden photos and photos outside a limited selection are not counted.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This list removes every photo and video from %@ that this app can see."
+          }
+        }
+      }
+    },
+    "secondLook.notCounted" : {
+      "comment" : "Ends the notice about days and months.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshots and screen recordings don’t count here. To keep an item, go back to the queue."
+          }
+        }
+      }
+    },
+    "secondLook.onlyHere %lld %lld" : {
+      "comment" : "Second-look notice at a photo that shows more faces than the photo its group keeps. It only counts faces and must not say who is in the photo. First number: faces in this photo. Second number: faces in the keeper, which can be 0.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@faces@ here, %2$lld in the keeper"
+          },
+          "substitutions" : {
+            "faces" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg face"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg faces"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "secondLook.silentStill" : {
+      "comment" : "Second-look notice beside a still made from a Live Photo, in the place where the original has its Play button.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This still has neither motion nor sound."
+          }
+        }
+      }
+    },
     "statement.everyDevice" : {
       "comment" : "Final review statement. A fluent reader has to approve every translation. Always shown.",
       "extractionState" : "manual",

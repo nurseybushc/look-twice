@@ -90,6 +90,8 @@ BAD = {
         ("App/A.swift", 'Text("\\(kept ? "for 30 days" : "")")', 1),
         ("Intents/A.swift", 'static let title: LocalizedStringResource = "Recover photos"', 1),
         ("App/A.swift", 'Text("%s", tableName: "Safety")' % APPROVED[1], 1),
+        ("App/A.swift", 'let a = 1\nLocalizedStringResource("statement.99 \\(a)", table: "Safety")', 2),
+        ("App/A.swift", 'let a = 1\nLocalizedStringResource("statement.0", table: "Safety")', 2),
         ("Config/A.plist", "<plist>\n<string>Kept for 30 days</string>\n</plist>", 2),
         ("Config/A.xcconfig", "INFOPLIST_KEY_NSPhotoLibraryUsageDescription = Recovers space", 1),
         ("SampleLibrary/a.json", '{"album": "30 days in Spain"}', 1),
@@ -204,6 +206,7 @@ FINE = {
     "wording": [
         ("App/A.swift", '// Never say recover.\ncase recovered\nText("130 days of freedom")'),
         ("Tests/CoreTests/A.swift", 'let words = ["freed", "recover", "30 days"]'),
+        ("App/A.swift", 'LocalizedStringResource(\n    "statement.0 \\(a.text(in: .short))",\n    table: "Safety")'),
         (WORDS, catalog(done={"comment": "Never say recover.", **text("Removed from your library")})),
         (SAFETY, catalog(**{statement: {} for statement in APPROVED}, more=text("Something you kept can’t be found"))),
         (SAFETY, catalog(**{str(number): text(statement) for number, statement in enumerate(APPROVED)})),
@@ -247,6 +250,8 @@ class RulesTests(unittest.TestCase):
         cls.addClassCleanup(setattr, rules, "ROOT", rules.ROOT)
         rules.ROOT = folder.name
         scratch.make(folder.name)
+        scratch.write(folder.name, SAFETY, catalog(
+            **{"statement.%d %%lld" % number: text(statement) for number, statement in enumerate(APPROVED)}))
         # Some of what the app and Core declare, for the rule about who may name it.
         scratch.write(folder.name, "App/Shell.swift", """\
 enum Place {}

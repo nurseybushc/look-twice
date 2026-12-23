@@ -122,6 +122,7 @@ def wording():
             continue
         if path.endswith(".swift"):
             texts = swift_source(path).strings
+            yield from missing_statements(path)
         elif path.endswith((".intentdefinition", ".json", ".plist", ".strings", ".stringsdict", ".xcconfig")):
             texts = enumerate(read(path).splitlines(), 1)
         else:
@@ -129,6 +130,17 @@ def wording():
         for line, text in texts:
             if re.search(WORDS["en"], text):
                 yield at(path, line, "only an approved statement in %s says this: %s" % (STATEMENTS, plain(text)))
+
+
+def missing_statements(path):
+    """The app would show the key of such a text instead of its words."""
+    asked = list(matches(r'"([^"\n]*)",\s*table(?:Name)?:\s*"Safety"', read(path)))
+    if asked:
+        # A key goes on with one mark for each value: %@ in the catalog, and the value itself in the code.
+        kept = {(key.split()[0], key.count("%")) for key in json.loads(read(STATEMENTS))["strings"]}
+        for line, key in asked:
+            if (key.split()[0], key.count("\\(")) not in kept:
+                yield at(path, line, "%s has no text for %s" % (STATEMENTS, key))
 
 
 def catalog(path):

@@ -50,38 +50,6 @@
         }
       }
     },
-    "%lld faces here, %lld in the keeper" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@faces@ here, %2$lld in the keeper"
-          },
-          "substitutions" : {
-            "faces" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg face"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg faces"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld groups" : {
       "localizations" : {
         "en" : {
@@ -1324,28 +1292,6 @@
     "It changed in Photos after you queued it." : {
 
     },
-    "It does the same to %lld more days or months, as far as this app can see." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "It does the same to %lld more day or month, as far as this app can see."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "It does the same to %lld more days or months, as far as this app can see."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "It is a Live Photo, so it is not a copy this app made." : {
 
     },
@@ -2243,9 +2189,6 @@
     "Screenshots" : {
 
     },
-    "Screenshots and screen recordings don’t count here. To keep an item, go back to the queue." : {
-
-    },
     "Screenshots, bursts, RAW photos and photos with no date" : {
 
     },
@@ -2689,9 +2632,6 @@
 
     },
     "This list is out of date" : {
-
-    },
-    "This list removes every photo and video from %@ that this app can see." : {
 
     },
     "This one can’t be shown right now." : {

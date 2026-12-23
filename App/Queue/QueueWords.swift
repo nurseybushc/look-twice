@@ -72,9 +72,7 @@ nonisolated extension MemoryGaps.Entry {
         }
     }
 
-    var line: LocalizedStringResource {
-        "This list removes every photo and video from \(name) that this app can see."
-    }
+    var line: LocalizedStringResource { SafetyWords.emptied(name) }
 }
 
 nonisolated extension ReviewStatement {

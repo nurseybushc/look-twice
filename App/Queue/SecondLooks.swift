@@ -19,10 +19,8 @@ struct GapsNotice: View {
                     Text(entry.line)
                 }
             }
-            if gaps.unnamed > 0 {
-                Text("It does the same to \(gaps.unnamed) more days or months, as far as this app can see.")
-            }
-            Text("Screenshots and screen recordings don’t count here. To keep an item, go back to the queue.")
+            if gaps.unnamed > 0 { Text(SafetyWords.alsoEmptied(gaps.unnamed)) }
+            Text(SafetyWords.notCounted)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             // Not a link, which does not take the style of the other buttons.
