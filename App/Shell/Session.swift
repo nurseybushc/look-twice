@@ -137,12 +137,15 @@ final class Session {
             while let self, isOutOfDate, !Task.isCancelled {
                 isOutOfDate = false
                 let time = await ContinuousClock().measure { await workOut() }
-                // A large library takes longer, and a scan changes it all the time.
-                try? await Task.sleep(for: max(.milliseconds(200), time * 3))
+                try? await Task.sleep(for: Self.rest(after: time))
             }
             self?.refreshing = nil
         }
     }
+
+    /// A large library takes longer, and a scan changes it all the time. The limit is for a round in which iOS stops
+    /// the app: that one lasts until the user comes back, and the lists would then stand still for hours.
+    static func rest(after round: Duration) -> Duration { min(max(.milliseconds(200), round * 3), .seconds(2)) }
 
     private func workOut() async {
         // A library that is read again keeps the rows it has, so it is whole once none is missing.

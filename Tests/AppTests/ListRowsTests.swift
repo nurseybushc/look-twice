@@ -165,6 +165,13 @@ import Testing
         // What the screens say about the library as a whole waits for the end of it.
         #expect(session.isGathering)
     }
+
+    /// iOS can stop the app while the lists are worked out. That took an hour then, and not a moment.
+    @Test func theListsGoOnAsSoonAsTheUserIsBack() {
+        #expect(Session.rest(after: .milliseconds(10)) == .milliseconds(200))
+        #expect(Session.rest(after: .milliseconds(100)) == .milliseconds(300))
+        #expect(Session.rest(after: .seconds(3600)) == .seconds(2))
+    }
 }
 
 extension UICollectionView {
