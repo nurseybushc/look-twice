@@ -235,7 +235,7 @@ private struct CopyComparison: View {
     /// Takes back what is queued, or leaves when there is nothing to take back.
     private func keepBoth() async {
         // Not with one press. iOS repeats a key that is held down, and what was taken back should be seen.
-        let isRepeated = lastKeep.map { .now - $0 < Taps.pause * 2 } ?? false
+        let isRepeated = lastKeep.map { .now - $0 < Taps.keyRepeat } ?? false
         lastKeep = .now
         session.catchUp()
         let queued = [original.id, copy.id].filter { session.queue.decisions[$0] != nil }

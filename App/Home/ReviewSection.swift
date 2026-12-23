@@ -56,7 +56,10 @@ private struct QueueLink: View {
 nonisolated extension QueueState {
     /// An item in a request that Photos has not answered was sent, whatever has changed about it since. There is
     /// nothing to decide about it before the answer.
-    var needingAnotherLook: [Decision] { stale.filter { !locks.unresolved.contains($0.item) } }
+    var needingAnotherLook: [Decision] { stale.filter(needsAnotherLook) }
+    func needsAnotherLook(_ decision: Decision) -> Bool {
+        decision.stale != nil && !locks.unresolved.contains(decision.item)
+    }
 }
 
 private struct PlaceLink<Lines: View>: View {

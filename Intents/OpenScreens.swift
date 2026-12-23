@@ -71,6 +71,6 @@ enum LargestItems: String, AppEnum {
 struct OfferedLists: DynamicOptionsProvider {
     func results() async throws -> [LargestItems] {
         let gates = Gates(builtIn: Bundle.main.url(forResource: "Gates", withExtension: "json"))
-        return LargestItems.allCases.filter { $0 != .utility || gates.utilityList }
+        return LargestItems.allCases.filter { gates.offers($0.place) }
     }
 }

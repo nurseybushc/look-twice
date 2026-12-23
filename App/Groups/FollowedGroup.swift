@@ -16,7 +16,7 @@ struct FollowedGroup<Content: View>: View {
     var body: some View {
         let group = group
         Group {
-            if let group, session.present(in: group).count > 1 { content(group) } else { ChangedGroup() }
+            if let group, session.inView(group).count > 1 { content(group) } else { ChangedGroup() }
         }
         .onChange(of: group, initial: true) {
             guard let group else { return }

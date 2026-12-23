@@ -11,6 +11,17 @@ enum Place: String, Hashable, CaseIterable {
     static let lists = TriageList.Kind.allCases.map(\.place)
 }
 
+extension Gates {
+    /// Whether this build has a place.
+    func offers(_ place: Place) -> Bool {
+        switch place {
+        case .utility: utilityList
+        case .copies: copyJobs
+        default: true
+        }
+    }
+}
+
 /// A screen that opens on top of another. `NavigationLink(value:)` takes one in either layout.
 enum Step: Hashable {
     /// Opens on top of Home in the narrow layout, and in the sidebar’s place in the wide one.

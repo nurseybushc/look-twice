@@ -44,7 +44,7 @@ private struct GroupView: View {
     }
 
     var body: some View {
-        let photos = session.present(in: group)
+        let photos = session.inView(group)
         // The photo on screen can go while the group stays, and all of them can go at once.
         if let current = [item, group.keeper].first(where: photos.contains) ?? photos.first,
             let row = session.index.rows[current]
@@ -176,7 +176,7 @@ struct MemberDetails: View {
     /// One photo for everything that can be said here. In a long burst most of them say the same.
     private var kinds: [AssetRow] {
         var seen: Set<String> = []
-        return session.present(in: group).compactMap { session.index.rows[$0] }.filter { row in
+        return session.inView(group).compactMap { session.index.rows[$0] }.filter { row in
             let words = Mark.all(for: row, in: session).map(\.name)
                 + MemberLine.all(for: row, in: group, session).map(\.text) + [row.size.mark]
             // Two sizes are about as wide when they are as long.

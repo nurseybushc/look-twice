@@ -81,7 +81,7 @@ private struct MemberAccess: ViewModifier {
 
     func body(content: Content) -> some View {
         let isKeeper = row.id == group.keeper
-        let photos = session.present(in: group)
+        let photos = session.inView(group)
         let place = (photos.firstIndex(of: row.id) ?? 0) + 1
         // Its place comes first: the photos of a group often share their type and date.
         let words = ["\(place) of \(photos.count)"] + (isKeeper ? [Mark.keeper.name] : []) + lines.map(\.spoken)

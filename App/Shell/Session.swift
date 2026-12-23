@@ -188,15 +188,7 @@ final class Session {
     // MARK: What this build offers
 
     /// A place whose gate is closed is not there at all.
-    func places(among places: [Place]) -> [Place] {
-        places.filter {
-            switch $0 {
-            case .utility: engine.gates.utilityList
-            case .copies: engine.gates.copyJobs
-            default: true
-            }
-        }
-    }
+    func places(among places: [Place]) -> [Place] { places.filter(engine.gates.offers) }
 
     // MARK: Decisions
 

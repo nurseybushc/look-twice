@@ -45,7 +45,7 @@ private struct CompareView: View {
     }
 
     var body: some View {
-        let photos = session.present(in: group)
+        let photos = session.inView(group)
         // Either photo can go while the group stays, and all of them can go at once. The other one keeps its side.
         let one = ([first, group.keeper] + photos).first { photos.contains($0) && $0 != second }
         let two = ([second, group.keeper] + photos).first { photos.contains($0) && $0 != one }

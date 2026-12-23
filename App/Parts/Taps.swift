@@ -3,6 +3,8 @@
 final class Taps {
     /// How long a tap counts as part of the last one.
     static let pause = Duration.milliseconds(300)
+    /// iOS waits 0.4 seconds before it repeats a key that is held down.
+    static let keyRepeat = pause * 2
     private var last: ContinuousClock.Instant?
 
     func take(at now: ContinuousClock.Instant = .now, _ work: () -> Void) {

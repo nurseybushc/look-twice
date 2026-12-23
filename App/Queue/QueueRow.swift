@@ -56,7 +56,7 @@ struct StaleRow: View {
 
     var body: some View {
         if let row = session.index.rows[decision.item], let reason = decision.stale {
-            let group = session.queue.groups.first { $0.members.contains(row.id) }
+            let group = session.group(of: row.id)
             // Queued again now, it would only be held back again.
             let isLast = reason == .lastOfGroup && group.flatMap(session.heldBack) == row.id
             let locks = session.locks(on: row)

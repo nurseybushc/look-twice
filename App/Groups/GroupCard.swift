@@ -21,7 +21,7 @@ struct GroupCard: View {
     var body: some View {
         let now = session.group(id)
         if let group = now ?? latest {
-            let others = session.present(in: group).filter { $0 != group.keeper }
+            let others = session.inView(group).filter { $0 != group.keeper }
             let shown = others.count > Self.limit ? Array(others.prefix(Self.shownOfLong)) : others
             let layout = isWide
                 ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 16))
@@ -60,7 +60,7 @@ struct GroupHeader: View {
     @Environment(Session.self) private var session
 
     var body: some View {
-        let photos = session.present(in: group)
+        let photos = session.inView(group)
         VStack(alignment: .leading, spacing: 3) {
             Text(photos.first.flatMap { session.index.rows[$0]?.dateText } ?? "").font(.headline)
             Text(group.isBurst ? "Burst of \(photos.count) photos" : "\(photos.count) photos")

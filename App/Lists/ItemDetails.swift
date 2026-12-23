@@ -96,11 +96,10 @@ struct ItemRelations: View {
         ForEach(session.copies(of: row), id: \.self) {
             link("Show the smaller copy", symbol: "photo", to: .item($0, source))
         }
-        if let group = session.queue.groups.first(where: { $0.members.contains(row.id) }) {
+        // One alone is no group on any screen.
+        if let group = session.group(of: row.id), case let count = session.inView(group).count, count > 1 {
             link(
-                group.isBurst
-                    ? "One of \(group.members.count) photos in a burst"
-                    : "One of \(group.members.count) similar photos",
+                group.isBurst ? "One of \(count) photos in a burst" : "One of \(count) similar photos",
                 symbol: "square.on.square", to: .group(group.id, at: row.id))
         }
     }

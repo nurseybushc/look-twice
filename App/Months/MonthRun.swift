@@ -77,8 +77,8 @@ final class MonthRun {
         // Also when this one comes too early, or a key that is held down would answer one item after the other.
         cameUp = now
         guard !isActing, item == upcoming(in: session).first, seen > Taps.pause else { return }
-        // iOS waits 0.4 seconds before it repeats a key, and by then the next item has been on screen for long enough.
-        if let last, last.answer == answer, now - last.at < Taps.pause * 2 { return }
+        // A key that is held down comes again once the next item has been on screen for long enough.
+        if let last, last.answer == answer, now - last.at < Taps.keyRepeat { return }
         isActing = true
         defer { isActing = false }
         last = (item, answer, now)
@@ -166,12 +166,7 @@ final class MonthRun {
         return passed(in: session).union(decisions.keys).reduce(into: Result()) { result, item in
             guard session.index.rows[item]?.isTaken(in: span) == true else { return }
             guard let decision = decisions[item] else { return result.kept += 1 }
-            // One that Photos was asked about waits for the answer, whatever has changed about it since.
-            if decision.stale == nil || session.queue.locks.unresolved.contains(item) {
-                result.queued += 1
-            } else {
-                result.stale += 1
-            }
+            if session.queue.needsAnotherLook(decision) { result.stale += 1 } else { result.queued += 1 }
         }
     }
 }

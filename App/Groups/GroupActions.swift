@@ -10,8 +10,10 @@ extension Session {
         return queue.groups.first { $0.id == id }
     }
 
-    /// The photos of a group that the index can show. One may be gone before the photos are grouped again.
-    func present(in group: PhotoGroup) -> [ItemID] { group.members.filter { index.rows[$0] != nil } }
+    func group(of item: ItemID) -> PhotoGroup? { queue.groups.first { $0.members.contains(item) } }
+
+    /// The photos of a group that are in view. One may be gone before the photos are grouped again.
+    func inView(_ group: PhotoGroup) -> [ItemID] { group.members.filter { index.rows[$0] != nil } }
 
     /// Whether some photos of a group have more pixels than others. One that is turned has as many.
     func differInPixels(_ group: PhotoGroup) -> Bool {
