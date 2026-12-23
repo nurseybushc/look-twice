@@ -52,7 +52,8 @@ struct Questions: ViewModifier {
     func body(content: Content) -> some View {
         // iOS drops an alert that is to come up over something else, or while that leaves. It would never be asked then,
         // and the app would go on waiting for the answer.
-        let isInCharge = isOnCover ? session.review != nil : navigator.isClear && navigator.asking == nil
+        let isInCharge = isOnCover
+            ? session.review != nil : navigator.isClear && navigator.asking == nil && !navigator.asksForAccess
         // Not on the final review. Another one can take its place at any moment, when Photos answers about an earlier
         // list, and UIKit stops the app if an alert is just coming up on it.
         let asksAboutItem = isInCharge && !isOnCover && session.override != nil

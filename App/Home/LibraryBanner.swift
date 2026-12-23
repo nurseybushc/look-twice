@@ -38,16 +38,12 @@ struct LeaveTourButton: View {
 /// What the user can do about the access there is.
 struct AccessButtons: View {
     @Environment(AppModel.self) private var model
-    @State private var isExplaining = false
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
         switch model.access {
         case .notAsked:
-            Button("Continue") { isExplaining = true }
-                // Handed over by name: in the wide layout a cover gets nothing from the screen it belongs to.
-                .fullScreenCover(isPresented: $isExplaining) {
-                    WelcomeScreen(startsWithAccess: true).environment(model).environment(model.navigator)
-                }
+            Button("Continue") { navigator.asksForAccess = true }
         case .limited:
             Button("Choose more photos") { model.chooseMore() }
             SystemSettingsButton()

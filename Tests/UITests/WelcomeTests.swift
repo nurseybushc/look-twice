@@ -18,6 +18,15 @@ final class WelcomeTests: AppTestCase {
         promisesNothingThatIsSwitchedOff()
     }
 
+    /// Whoever began with the sample photos gets there from the banner over them.
+    func testItComesUpFromTheSamplePhotosToo() {
+        open(.notAsked, gatesAreOpen: false, showsWelcome: true)
+        tap("Try with sample photos", within: 60)
+        find("You are looking at sample photos", within: 60)
+        tap("Continue")
+        find("iOS asks next whether this app may use your photos. With them, the app can:")
+    }
+
     private func goToTheLastStep(_ access: Access) {
         open(access, gatesAreOpen: false, showsWelcome: true)
         tap("Continue", within: 60)

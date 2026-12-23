@@ -149,6 +149,23 @@ import UIKit
         #expect(album.session.override?.item == "tree")
     }
 
+    /// The banner that opens it is drawn anew then.
+    @Test(arguments: [UIUserInterfaceSizeClass.compact, .regular])
+    func theStepAboutAccessStaysWhenTheLayoutsSwap(to width: UIUserInterfaceSizeClass) async throws {
+        let model = try await OwnPhotos(.notAsked).app()
+        await model.start()
+        let screen = try await OnScreen(LaunchView(), in: model)
+        defer { screen.close() }
+        screen.window.traitOverrides.horizontalSizeClass = width == .compact ? .regular : .compact
+        try await screen.untilDrawn()
+        model.navigator.asksForAccess = true
+        try await screen.until("The step") { screen.layers == [.cover] }
+        screen.window.traitOverrides.horizontalSizeClass = width
+        try await Task.sleep(for: .milliseconds(500))
+        try await screen.until("The step again") { screen.layers == [.cover] }
+        #expect(model.navigator.hasSheet)
+    }
+
     /// Each stage of a review has its button where the last one had its own, and Photos can answer just as the user taps
     /// Close. Nobody would learn what became of the photos.
     @Test func whatComesUpInAReviewTakesNoTapAtOnce() async throws {

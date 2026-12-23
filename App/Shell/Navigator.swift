@@ -88,6 +88,8 @@ final class Navigator {
     /// What the sheet about smaller copies is open for. The screen that asked is drawn anew when a phone is turned or a
     /// window gets wider, and a sheet of its own would go with it.
     var asking: CopyQuestion?
+    /// The step that asks for access to Photos is open. It is held here for the same reason.
+    var asksForAccess = false
     /// Nothing is on top of the screens.
     var isClear: Bool { !isCovered && !hasSheet && !hasQuestion }
 
@@ -118,6 +120,7 @@ final class Navigator {
         groupNow = [:]
         showsReviewed = false
         asking = nil
+        asksForAccess = false
         go(to: .home)
     }
 
