@@ -97,11 +97,12 @@ private struct GroupView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem { ZoomButtons(zoom: $zoom) } }
             .onChange(of: current, initial: true) {
-                zoom = Zoom()
                 // A photo that came up for one that is gone stays, whichever becomes the keeper.
                 item = current
                 navigator.photoInGroup[id] = current
             }
+            // By itself. SwiftUI runs an initial action again when the user comes back from Compare or another tab.
+            .onChange(of: current) { zoom = Zoom() }
         }
     }
 

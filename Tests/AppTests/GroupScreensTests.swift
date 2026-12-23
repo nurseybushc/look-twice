@@ -121,6 +121,23 @@ import Testing
         #expect(album.navigator.photoInGroup[group.id] == group.keeper)
     }
 
+    @Test(arguments: ["another tab", "Compare"])
+    func aPictureIsStillZoomedForSomebodyWhoComesBack(from place: String) async throws {
+        let album = try await Album(["a", "b"])
+        album.navigator.go(to: .similar, [.group(album.groups[0].id)])
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        func isZoomed() -> Bool { screen.takes(UIKeyCommand.inputLeftArrow, .alternate) }
+        try await screen.press("+", .command)
+        try await screen.until { isZoomed() }
+        if place == "Compare" { try await screen.press("c") } else { album.navigator.tab = .queue }
+        try await screen.untilDrawn()
+        #expect(!isZoomed())
+        if place == "Compare" { album.navigator.back() } else { album.navigator.tab = .similar }
+        try await screen.untilDrawn()
+        #expect(isZoomed())
+    }
+
     /// The cards are a moment behind the groups, and a tap can come in that moment.
     @Test func aCardOpensTheGroupThatItsPhotoIsInByNow() async throws {
         let album = try await Album(["a", "b", "c"])
