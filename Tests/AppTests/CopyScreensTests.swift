@@ -252,6 +252,28 @@ import Testing
         try await until { window.takes("+", .command) && !window.takes("-", .command) }
     }
 
+    /// Play and what there is to know about it stand below the pictures.
+    @Test(arguments: [CGSize(width: 375, height: 812), CGSize(width: 393, height: 852), CGSize(width: 440, height: 956)])
+    func anUprightPairIsWhollyInViewOnThisPhone(_ phone: CGSize) async throws {
+        // A screen recording, the narrowest there is.
+        var video = LibraryItem.video("a")
+        (video.pixelWidth, video.pixelHeight) = (1320, 2868)
+        let desk = try await CopyDesk(video)
+        desk.navigator.go(to: .copies, [.copyCompare(try await desk.copy("a"))])
+        let screen = try await OnScreen(RootView(), on: desk)
+        defer { screen.close() }
+        screen.window.frame.size = phone
+        // Room for the clock and for the home indicator.
+        let margins = screen.window.safeAreaInsets
+        screen.window.rootViewController?.additionalSafeAreaInsets = UIEdgeInsets(
+            top: 59 - margins.top, left: 0, bottom: 34 - margins.bottom, right: 0)
+        try await until { screen.takes("k", .command) }
+        try await screen.untilDrawn()
+        let page = try #require(screen.lists.first)
+        let bars = page.adjustedContentInset
+        #expect(page.contentSize.height <= page.bounds.height - bars.top - bars.bottom)
+    }
+
     /// iOS repeats a key that is held down.
     @Test func oneLongPressOnKeepBothDoesNotAlsoLeave() async throws {
         let desk = try await CopyDesk(.video("a"))

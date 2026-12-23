@@ -2381,10 +2381,7 @@
     "The copy goes to your Personal Library only, even when the original is in a Shared Library." : {
 
     },
-    "The copy is %@ smaller than its original." : {
-
-    },
-    "The copy is a still photo. It has neither the motion nor the sound of the original." : {
+    "The copy is %@ smaller." : {
 
     },
     "The copy is in the delete queue" : {

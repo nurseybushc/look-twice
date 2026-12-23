@@ -120,8 +120,8 @@ class ScreenTests: AppTestCase {
         visit("Smaller copies, none yet")
         tap("Make smaller copies")
         find("Choose items")
-        tap("Video")
-        tap("Live Photo")
+        let items = ["Screen recording", "Live Photo", "Video"]
+        for item in items { tap(item) }
         visit("Choose items")
         tap("continue")
         find("Before you start")
@@ -132,9 +132,12 @@ class ScreenTests: AppTestCase {
         waitUntilGone("Being made", within: 60)
         find("Ready to compare")
         visit("Smaller copies")
-        tap("Video")
-        find("Original and copy")
-        visit("Original and copy")
+        for item in items {
+            if item != items.first { back() }
+            tap(item)
+            find("Original and copy")
+            visit("\(item) and its copy")
+        }
         tap("Queue the original")
         find("The original is in the delete queue")
         visit("An original in the queue")
