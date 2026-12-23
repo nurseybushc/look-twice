@@ -136,4 +136,7 @@ struct Explanation: View {
 nonisolated extension CopyListEntry {
     /// Set when the job saved nothing.
     var end: CopyRecord.End? { if case .ended(let end) = status { end } else { nil } }
+
+    /// The copy has passed its checks. Once something touches it, it is ready only after its file was read again.
+    var hasPassed: Bool { isReplacement || status == .pair(.awaitingDigest) }
 }

@@ -74,7 +74,7 @@ struct PickList {
         init?(_ session: Session) {
             guard session.hasWholeLibrary else { return nil }
             items = PickList.kinds.map { session.overview.lists[$0.kind]?.items ?? [] }
-            let withCopy = session.overview.copies.filter(\.isReplacement).flatMap(\.originals)
+            let withCopy = session.overview.copies.filter(\.hasPassed).flatMap(\.originals)
             done = Set(withCopy).union(session.copyRunner.items)
         }
     }

@@ -11,27 +11,28 @@ struct MakeCopyButton: View {
 
     var body: some View {
         if session.engine.gates.copyJobs, row.moves {
-            if session.copyRunner.holds(row.id) {
-                Button("See its copy being made", systemImage: symbol) { navigator.go(to: .copies) }
-            } else if let copy = readyCopy {
-                Button("Compare with its smaller copy", systemImage: "rectangle.on.rectangle") {
-                    navigator.open(.copyCompare(copy))
-                }
-                .key(.compare)
-            } else {
-                Button("Make a smaller copy", systemImage: symbol) { isAsking = true }
-                    .key(.makeCopy)
-                    // Handed over by name: in the wide layout a sheet gets nothing from the screen it belongs to.
-                    .sheet(isPresented: $isAsking) {
-                        MakeCopySheet(items: [row.id]).environment(session).environment(navigator)
+            // The sheet belongs to whichever button there is. A copy can get ready while the user reads there, and with
+            // the button that opened it the sheet would go.
+            VStack {
+                if session.copyRunner.holds(row.id) {
+                    Button("See its copy being made", systemImage: symbol) { navigator.go(to: .copies) }
+                } else if let copy {
+                    Button("Compare with its smaller copy", systemImage: "rectangle.on.rectangle") {
+                        navigator.open(.copyCompare(copy))
                     }
+                    .key(.compare)
+                } else {
+                    Button("Make a smaller copy", systemImage: symbol) { isAsking = true }.key(.makeCopy)
+                }
+            }
+            // Handed over by name: in the wide layout a sheet gets nothing from the screen it belongs to.
+            .sheet(isPresented: $isAsking) {
+                MakeCopySheet(items: [row.id]).environment(session).environment(navigator)
             }
         }
     }
 
     private let symbol = "arrow.down.right.and.arrow.up.left"
 
-    private var readyCopy: ItemID? {
-        session.overview.copies.first { $0.isReplacement && $0.originals == [row.id] }?.copy
-    }
+    private var copy: ItemID? { session.overview.copies.first { $0.hasPassed && $0.originals == [row.id] }?.copy }
 }

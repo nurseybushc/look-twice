@@ -24,6 +24,18 @@ import Testing
         #expect(list.all == ["a", "c"])
     }
 
+    /// Photos can touch a copy at any time, and the app then reads its file again.
+    @Test func aPairIsNotListedWhileItsCopyIsReadAgain() async throws {
+        let desk = try await desk()
+        let copy = try await desk.copy("b")
+        desk.files.hold(.check, after: desk.files.items(.check).count)
+        desk.library.touch(copy)
+        try await desk.until { desk.session.overview.copies.first?.status == .pair(.awaitingDigest) }
+        var list = PickList()
+        try take(&list, desk)
+        #expect(list.all == ["a", "c"])
+    }
+
     /// Whoever is about to tap a row would else hit another one.
     @Test func noRowMovesDownWhileTheSheetIsOpen() async throws {
         let desk = try await desk()
