@@ -342,6 +342,26 @@ import Testing
 
     // MARK: The screen
 
+    /// The answer can come while an item from the queue is open, and Done goes back to it. Only an empty queue has
+    /// nothing more to offer.
+    @Test(.enabled { await OnScreen.isPossible }, arguments: [true, false])
+    func doneGoesHomeFromAnEmptyQueueAndNowhereElse(isItemOpen: Bool) async throws {
+        let session = try await open()
+        try await queue("bench", in: session)
+        await session.openReview(over: navigator)
+        let review = try #require(session.review)
+        review.hasRead = true
+        review.confirm()
+        try await until { if case .answered = review.stage { session.queue.decisions.isEmpty } else { false } }
+        if isItemOpen { navigator.open(.item("tree", .months)) }
+        let screen = try await OnScreen(ReviewScreen(review: review).environment(navigator).environment(session))
+        defer { screen.close() }
+        try await screen.press(UIKeyCommand.inputEscape)
+        try await until { session.review == nil }
+        #expect(navigator.place == (isItemOpen ? .queue : .home))
+        #expect(navigator.path.isEmpty != isItemOpen)
+    }
+
     /// The bar comes up with the first photo that can be sent. Whoever goes through the others is far down by then.
     @Test(.enabled { await OnScreen.isPossible }) func theListKeepsItsPlaceWhenItsBarComesUp() async throws {
         let album = try await Album([(0..<10).map { ItemID("photo-\($0)") }])
