@@ -45,12 +45,10 @@ private struct CompareView: View {
 
     var body: some View {
         let photos = session.present(in: group)
-        // Either photo can go while the group stays, and all of them can go at once.
-        let one = [first, group.keeper].first(where: photos.contains) ?? photos.first
-        let others = photos.filter { $0 != one }
-        if let one, let two = others.contains(second) ? second : others.first,
-            let firstRow = session.index.rows[one], let secondRow = session.index.rows[two]
-        {
+        // Either photo can go while the group stays, and all of them can go at once. The other one keeps its side.
+        let one = ([first, group.keeper] + photos).first { photos.contains($0) && $0 != second }
+        let two = ([second, group.keeper] + photos).first { photos.contains($0) && $0 != one }
+        if let one, let two, let firstRow = session.index.rows[one], let secondRow = session.index.rows[two] {
             let isBeside = isBeside(photos.compactMap { session.index.rows[$0]?.ratio })
             let pictures = isBeside ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
             let isLarge = textSize.isAccessibilitySize
@@ -86,7 +84,11 @@ private struct CompareView: View {
             .navigationTitle("Compare")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem { ZoomButtons(zoom: $zoom) } }
-            .onChange(of: [one, two], initial: true) { navigator.photosInCompare[id] = [one, two] }
+            .onChange(of: [one, two], initial: true) {
+                // A photo that came up for one that is gone stays, whatever comes up on the other side.
+                (first, second) = (one, two)
+                navigator.photosInCompare[id] = [one, two]
+            }
             // What was read is of a photo that is no longer here, or of one as it was before. The other one goes with
             // it: at two qualities the better picture would look like the better photo.
             .onChange(of: [firstRow, secondRow].map(Original.Subject.init)) { closeOriginals() }

@@ -62,6 +62,65 @@ import Testing
         #expect(album.navigator.photosInCompare[group] == ["d", "c"])
     }
 
+    /// Or Delete would belong to another photo than a moment before, on the side that lost nothing.
+    @Test(arguments: [0, 1])
+    func aPhotoKeepsItsSideWhenTheOtherOneGoes(side: Int) async throws {
+        let album = try await Album(["a", "b", "c", "d"])
+        let group = try #require(album.groups.first)
+        let gone = try #require(group.members.first { $0 != group.keeper })
+        var pair = [group.keeper, group.keeper]
+        pair[side] = gone
+        album.navigator.go(to: .similar, [.compare(group.id, pair[0], pair[1])])
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        func isRepaired() -> Bool {
+            let now = album.navigator.photosInCompare[group.id] ?? []
+            return now.count == 2 && now[1 - side] == group.keeper && now[side] != gone && now[side] != group.keeper
+        }
+        try await screen.until { album.navigator.photosInCompare[group.id] == pair }
+        album.changeIndex { $0.rows[gone] = nil }
+        try await screen.until { album.navigator.photosInCompare[group.id] != pair }
+        #expect(isRepaired())
+        album.library.remove([gone])
+        try await screen.until { album.navigator.groupNow[group.id]?.members.count == 3 }
+        try await screen.untilDrawn()
+        #expect(isRepaired())
+    }
+
+    /// The keeper would come back to the first side as soon as it left the second.
+    @Test func aPhotoThatCameUpForAnotherOneStaysInAComparison() async throws {
+        let album = try await Album(["a", "b", "c", "d"])
+        let group = album.groups[0]
+        album.navigator.go(to: .similar, [.compare(group.id, "b", group.keeper)])
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        try await screen.until { album.navigator.photosInCompare[group.id] == ["b", group.keeper] }
+        album.library.remove(["b"])
+        try await screen.until { album.navigator.groupNow[group.id]?.members == ["a", "c", "d"] }
+        try await screen.untilDrawn()
+        let first = try #require(album.navigator.photosInCompare[group.id]?.first)
+        try await screen.press(UIKeyCommand.inputLeftArrow)
+        try await screen.until { album.navigator.photosInCompare[group.id]?.last != group.keeper }
+        try await screen.untilDrawn()
+        #expect(album.navigator.photosInCompare[group.id]?.first == first)
+    }
+
+    @Test func aPhotoThatCameUpForAnotherOneStaysWhenTheKeeperChanges() async throws {
+        let album = try await Album(["a", "b", "c", "d"])
+        let group = album.groups[0]
+        album.navigator.go(to: .similar, [.group(group.id, at: "b")])
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        try await screen.until { album.navigator.photoInGroup[group.id] == "b" }
+        album.library.remove(["b"])
+        try await screen.until { album.navigator.groupNow[group.id]?.members == ["a", "c", "d"] }
+        try await screen.until { album.navigator.photoInGroup[group.id] == group.keeper }
+        await album.session.makeKeeper("a", in: album.navigator.groupNow[group.id]!.id)
+        try await screen.until { album.navigator.groupNow[group.id]?.keeper == "a" }
+        try await screen.untilDrawn()
+        #expect(album.navigator.photoInGroup[group.id] == group.keeper)
+    }
+
     /// The cards are a moment behind the groups, and a tap can come in that moment.
     @Test func aCardOpensTheGroupThatItsPhotoIsInByNow() async throws {
         let album = try await Album(["a", "b", "c"])
