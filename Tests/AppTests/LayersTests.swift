@@ -21,26 +21,34 @@ import UIKit
         return (album, try await OnScreen(LaunchView(), in: album.model))
     }
 
+    /// Sends a photo and closes the wait for Photos.
+    /// - Returns: What shows the answer when it comes, and where that is given.
+    private func send(
+        _ photo: ItemID, of album: Album, on screen: OnScreen
+    ) async throws -> (review: FinalReview, photos: AsyncStream<PromptChoice>.Continuation) {
+        let choices = AsyncStream.makeStream(of: PromptChoice.self)
+        album.library.onPrompt { _ in await choices.stream.first { _ in true } ?? .dontAllow }
+        await album.session.delete(photo, from: .months)
+        await album.session.openReview(over: album.navigator)
+        let review = try #require(album.session.review)
+        review.hasRead = true
+        review.confirm()
+        try await until { album.session.queue.unresolved != nil }
+        try await screen.until("The wait") { screen.layers == [.cover] }
+        await review.leave()
+        try await screen.until("The queue") { screen.layers.isEmpty && album.navigator.isClear }
+        return (review, choices.continuation)
+    }
+
     /// Photos can answer at any time. After a second the question is up, and before that it is on its way.
     @Test(arguments: [0, 200, 1000]) func anAnswerOfPhotosComesUpOnceTheQuestionIsAnswered(delay: Int) async throws {
         let (album, screen) = try await open()
         defer { screen.close() }
-        let (session, navigator) = (album.session, album.navigator)
-        let choices = AsyncStream.makeStream(of: PromptChoice.self)
-        album.library.onPrompt { _ in await choices.stream.first { _ in true } ?? .dontAllow }
-        await session.delete("bench", from: .months)
-        await session.openReview(over: navigator)
-        let review = try #require(session.review)
-        review.hasRead = true
-        review.confirm()
-        try await until { session.queue.unresolved != nil }
-        try await screen.until("The wait") { screen.layers == [.cover] }
-        await review.leave()
-        try await screen.until("The queue") { screen.layers.isEmpty && navigator.isClear }
-
+        let session = album.session
+        let (review, photos) = try await send("bench", of: album, on: screen)
         await session.delete("tree", from: .months)
         try await Task.sleep(for: .milliseconds(delay))
-        choices.continuation.yield(.delete)
+        photos.yield(.delete)
         try await until { session.review === review }
         try await screen.until("The question") { screen.layers == [.question] }
         // It stays there until the user has answered it.
@@ -52,9 +60,53 @@ import UIKit
 
         // And the app goes on.
         await review.leave()
-        try await screen.until("The queue again") { screen.layers.isEmpty && navigator.isClear }
+        try await screen.until("The queue again") { screen.layers.isEmpty && album.navigator.isClear }
         await session.delete("lake", from: .months)
         try await screen.until("The next question") { screen.layers == [.question] }
+    }
+
+    /// The queue can be busy when the user taps Delete, and the final review is a tap away. The answer about an earlier
+    /// list takes its place at any moment, and UIKit stops the app if a question is just coming up on it.
+    @Test(arguments: [0, 200, 1000]) func aQuestionComesUpOnceTheFinalReviewHasGone(delay: Int) async throws {
+        let (album, screen) = try await open()
+        defer { screen.close() }
+        let session = album.session
+        let (review, photos) = try await send("bench", of: album, on: screen)
+        await session.delete("lake", from: .months, overriding: [.favorite])
+        await session.openReview(over: album.navigator)
+        try #require(session.review != nil)
+        await session.delete("tree", from: .months)
+        try await Task.sleep(for: .milliseconds(delay))
+        photos.yield(.delete)
+        try await until { session.review === review }
+        // By then the list has begun to give way.
+        try await Task.sleep(for: .milliseconds(200))
+        try await screen.until("The answer of Photos") { screen.layers == [.cover] }
+        await review.leave()
+        try await screen.until("The question") { screen.layers == [.question] }
+        #expect(session.override?.item == "tree")
+    }
+
+    /// Photos can answer while the user looks at the sample photos. What comes back with their own library lies over it
+    /// like any other answer.
+    @Test func aQuestionWaitsForAnAnswerThatCameDuringTheTour() async throws {
+        let (album, screen) = try await open()
+        defer { screen.close() }
+        let session = album.session
+        let (review, photos) = try await send("bench", of: album, on: screen)
+        await album.model.tour(true)
+        try await screen.until("The tour") { album.model.session?.isSample == true && screen.layers.isEmpty }
+        photos.yield(.delete)
+        try await until { session.review === review }
+        await album.model.tour(false)
+        try await screen.until("The answer of Photos") { screen.layers == [.cover] }
+        #expect(!album.navigator.isClear)
+        await session.delete("tree", from: .months)
+        try await Task.sleep(for: .milliseconds(1000))
+        #expect(screen.layers == [.cover])
+        await review.leave()
+        try await screen.until("The question") { screen.layers == [.question] }
+        #expect(session.override?.item == "tree")
     }
 
     /// A window can be made narrower or wider at any time, also while the question is still on its way.

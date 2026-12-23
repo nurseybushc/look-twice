@@ -179,10 +179,8 @@ struct ReviewCover: ViewModifier {
                     .onDisappear { isUp = false }
             }
             .onChange(of: isWanted || isUp, initial: true) { navigator.isCovered = isWanted || isUp }
-            // Another library took the place of this one. Its list is not brought back with it.
-            .onDisappear {
-                session.review = nil
-                navigator.isCovered = false
-            }
+            // Another library took the place of this one. Its list is not brought back with it. Whether something covers
+            // the screens is for that library to say, and it has said so already.
+            .onDisappear { session.review = nil }
     }
 }
