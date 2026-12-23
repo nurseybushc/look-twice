@@ -90,8 +90,8 @@ The next ones ask iOS for deletes. Open the gate for real deletes first, as `Gat
       Allow Changes.
 - [ ] With declined access, Open the Settings app leads to the page of Look Twice. A simulator showed the first page of
       all. The directions next to the button are right for both.
-- [ ] Turn on Low Power Mode while photos are being compared. Home says what it waits for. It does so on a full device
-      too.
+- [ ] Turn on Low Power Mode while photos are being compared. Home and the end of Similar say what they wait for. Home
+      does so on a full device too.
 - [ ] Turn VoiceOver on and open the app for the first time on a large library. You hear that it is reading, and nothing
       talks over you while it does.
 
@@ -99,15 +99,22 @@ On the screens, on an iPhone and on an iPad. The sample photos will do.
 
 - [ ] Connect a keyboard. In a month hold K down, and then Delete. Each of them answers one photo and no more.
 - [ ] Hold Command on an iPad. The keys are listed, and the Go menu leads to every place.
+- [ ] In a group zoom in with Command and +. Option with an arrow shows what lies in that direction. Do it again with
+      the scheme's language set to Right-to-Left Pseudolanguage.
 - [ ] Go through a month as fast as you can. The app takes no tap in the first 0.3 seconds of a photo, and not the same
       answer twice within 0.6 seconds. Note whether that gets in your way.
 - [ ] With VoiceOver, Undo and Review again in a month lead to the photo that comes up.
 - [ ] With Full Keyboard Access, and again with Switch Control, you are still on Delete or Keep after an answer.
+- [ ] With VoiceOver, Voice Control and Switch Control, a picture that is zoomed in can be moved to each of its edges.
+      Swiping up with three fingers shows what is further down.
+- [ ] With Voice Control, say “Tap first picture delete” while two photos are compared. That one is queued.
+- [ ] Tap a card or a photo twice as fast as you can. One screen opens, and one Back leads out of it.
 - [ ] With VoiceOver, the first Read on in a final review leads to the heading, and the statements come after it.
 - [ ] Turn a large iPhone on its side. Make the window of an iPad narrow, and wide again. The same screen stays open.
 - [ ] Nothing flashes on an iPad when you go from one place to another.
 - [ ] With the largest text, a final review can be read to its end, and Confirm can be reached.
-- [ ] Do this once on iOS 18, where bars and buttons look different.
+- [ ] Do this once on iOS 18, where bars, buttons and the cards of Similar look different. With Increase Contrast, each
+      button there is filled or has an outline.
 
 After the deletes, with the reports beside you:
 
