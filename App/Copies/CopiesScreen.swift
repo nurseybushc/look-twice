@@ -64,7 +64,7 @@ struct CopiesScreen: View {
             }
         }
         .actionBar {
-            Button("Make smaller copies") { navigator.asking = CopyQuestion(items: []) }
+            Button("Make smaller copies") { session.askAboutCopies(of: [], over: navigator) }
                 .key(.makeCopy)
                 .buttonStyle(.roomy(prominent: true, wide: true))
         }
@@ -79,7 +79,7 @@ struct CopiesScreen: View {
     }
 
     /// Asks everything again, because the item may have changed since.
-    private func tryAgain(_ item: ItemID) { navigator.asking = CopyQuestion(items: [item]) }
+    private func tryAgain(_ item: ItemID) { session.askAboutCopies(of: [item], over: navigator) }
 }
 
 /// Copies take part in the original's albums, and iOS shows those only at full access.

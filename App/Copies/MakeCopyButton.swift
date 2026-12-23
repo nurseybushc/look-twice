@@ -21,7 +21,7 @@ struct MakeCopyButton: View {
                 .key(.compare)
             } else {
                 Button("Make a smaller copy", systemImage: Place.copies.symbol) {
-                    navigator.asking = CopyQuestion(items: [row.id])
+                    session.askAboutCopies(of: [row.id], over: navigator)
                 }
                 .key(.makeCopy)
             }

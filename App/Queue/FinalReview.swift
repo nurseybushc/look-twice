@@ -7,7 +7,7 @@ import SwiftUI
 /// makes sure that what the user read is what is confirmed.
 @Observable
 final class FinalReview: Identifiable {
-    enum Stage {
+    enum Stage: Equatable {
         case reading
         /// Confirmed. Photos has been asked and has not answered yet.
         case sending
@@ -71,12 +71,13 @@ final class FinalReview: Identifiable {
     /// never answer. An answer closes it as well, so that one is given time to arrive.
     private func stopWaiting() async {
         try? await Task.sleep(for: .seconds(1))
-        if case .sending = stage { stage = .settledEarlier }
+        if stage == .sending { stage = .settledEarlier }
     }
 
     /// Reads what the engine published last and not what the session shows, which can be a moment behind.
     private func check() {
-        guard case .reading = stage else { return }
+        // A list that was left is closed. It does not call itself out of date while it slides away.
+        guard stage == .reading, session.review === self else { return }
         guard session.engine.queue.updates.value.openReview == list.id else { return stage = .void }
         let now = Self.statements(for: list, in: session)
         if now != statements { stage = .restated(now.filter { !statements.contains($0) }) }
@@ -108,34 +109,35 @@ final class FinalReview: Identifiable {
     /// Sends the list. The stage changes before anything is awaited, so a second tap finds nothing to confirm.
     func confirm() {
         check()
-        guard case .reading = stage, obstacle == nil else { return }
+        guard stage == .reading, obstacle == nil else { return }
         stage = .sending
         Task {
             switch await session.engine.queue.confirm(list.id, sharedLibraryTicked: isTicked) {
             case .notSent(.attemptUnresolved), .notSent(.needsSharedLibraryTick):
                 // The list was not touched and can still be confirmed later.
                 stage = .reading
-                check()
             case .notSent(let refusal):
                 stage = .notSent(refusal)
             case .answered(let summary, let failure):
                 stage = .answered(summary, failure)
-                // The user may have closed the wait. What came of a delete is shown all the same, and the line about
-                // something they did meanwhile does not come back after it.
-                session.message = nil
-                session.review = self
             case .settledEarlier:
                 stage = .settledEarlier
                 // Photos may have deleted what was still there when the request was closed. Home says so then.
-                await session.engine.enterForeground()
+                return await session.engine.enterForeground()
             }
+            // The user may have closed the wait. What came of Confirm is shown all the same, and the line about
+            // something they did meanwhile does not come back after it.
+            session.message = nil
+            session.review = self
+            check()
         }
     }
 
     /// Takes the review off the screen. A list that was not confirmed is given up.
     func leave() async {
-        await session.engine.queue.closeReview(list.id)
+        // Before anything is awaited. What comes of Confirm meanwhile brings the review back, and that has to stay.
         if session.review === self { session.review = nil }
+        await session.engine.queue.closeReview(list.id)
     }
 
     // MARK: The items
@@ -160,15 +162,23 @@ nonisolated extension MemoryGaps {
 struct ReviewCover: ViewModifier {
     @Bindable var session: Session
     @Environment(Navigator.self) private var navigator
+    /// It is on the screen, also while it comes up and while it leaves.
+    @State private var isUp = false
 
     func body(content: Content) -> some View {
+        // Photos can answer while the app asks about a protected item. iOS drops a cover that is to come up over an
+        // alert, so the answer to that goes first.
+        let waits = session.override != nil && !navigator.isCovered
+        let isWanted = session.review != nil && !waits
         content
-            .fullScreenCover(item: $session.review) { review in
+            .fullScreenCover(item: Binding { waits ? nil : session.review } set: { session.review = $0 }) { review in
                 ReviewScreen(review: review).modifier(Questions(session: session, isOnCover: true))
                     .environment(navigator)
                     .environment(session)
+                    .onAppear { isUp = true }
+                    .onDisappear { isUp = false }
             }
-            .onChange(of: session.review == nil, initial: true) { navigator.isCovered = session.review != nil }
+            .onChange(of: isWanted || isUp, initial: true) { navigator.isCovered = isWanted || isUp }
             // Another library took the place of this one. Its list is not brought back with it.
             .onDisappear {
                 session.review = nil

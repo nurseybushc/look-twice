@@ -1,3 +1,4 @@
+import Dispatch
 import LookTwiceFake
 import Testing
 
@@ -49,6 +50,14 @@ extension Session {
         }
     }
 
+    /// Keeps the queue at work until the test lets it go, as a large batch does for a while. It does one thing after
+    /// the other, so all that is asked of it meanwhile has to wait.
+    func holdQueue() async -> DispatchSemaphore {
+        let end = DispatchSemaphore(value: 0)
+        await withCheckedContinuation { begun in Task { await engine.queue.work(until: end, begun) } }
+        return end
+    }
+
     private struct NoReview: Error { let opening: ReviewOpening }
 
     /// The sample photos, in an app that has read them.
@@ -58,5 +67,12 @@ extension Session {
         await session.engine.finishWork()
         try await until { session.hasWholeLibrary }
         return session
+    }
+}
+
+extension DeleteQueue {
+    fileprivate func work(until end: DispatchSemaphore, _ begun: CheckedContinuation<Void, Never>) {
+        begun.resume()
+        end.wait()
     }
 }

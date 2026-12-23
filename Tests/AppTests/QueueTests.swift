@@ -148,6 +148,36 @@ import Testing
         #expect(String(localized: request.line).contains("restart this device"))
     }
 
+    /// The queue can take a while with the answer of Photos, or with a last look at the list.
+    @Test(arguments: [true, false]) func whatComesOfConfirmIsShownToWhomClosedTheWait(isSent: Bool) async throws {
+        let session = try await open()
+        try await queue("bench", in: session)
+        let choices = AsyncStream.makeStream(of: PromptChoice.self)
+        library.onPrompt { _ in await choices.stream.first { _ in true } ?? .dontAllow }
+        await session.openReview(over: navigator)
+        let review = try #require(session.review)
+        review.hasRead = true
+        library.holdNotices()
+        if !isSent { library.edit("bench") }
+        var isBusy = await session.holdQueue()
+        defer { isBusy.signal() }
+        review.confirm()
+        if isSent {
+            isBusy.signal()
+            try await until { session.queue.unresolved != nil }
+            isBusy = await session.holdQueue()
+            choices.continuation.yield(.delete)
+            try await until { library["bench"] == nil }
+        }
+        let leaving = Task { await review.leave() }
+        try await Task.sleep(for: .milliseconds(50))
+        isBusy.signal()
+        await leaving.value
+        try await until { review.stage != .sending }
+        try await until { session.review === review }
+        if case .answered = review.stage { #expect(isSent) } else { #expect(!isSent) }
+    }
+
     // MARK: The way into the final review
 
     @Test func aReviewComesUpOverTheQueueAndNowhereElse() async throws {
@@ -161,9 +191,34 @@ import Testing
         #expect(session.engine.queue.updates.value.openReview == nil)
 
         navigator.go(to: .queue)
+        // Or the app has just asked about a protected photo.
+        await session.delete("raw-1", from: .months)
+        await session.openReview(over: navigator)
+        #expect(session.review == nil)
+        #expect(session.engine.queue.updates.value.openReview == nil)
+
+        session.override = nil
         await session.openReview(over: navigator)
         let review = try #require(session.review)
         #expect(Set(review.list.items) == ["bench", "tree"])
+        #expect(session.engine.queue.updates.value.openReview == review.list.id)
+    }
+
+    /// Until the queue gets to it, an item that was left out still looks chosen on the screen.
+    @Test func whatIsLeftOutWhileTheQueueIsBusyIsNotInTheNextReview() async throws {
+        let session = try await open()
+        try await queue("bench", "tree", in: session)
+        let bench = try #require(session.queue.decisions["bench"])
+        let isBusy = await session.holdQueue()
+        defer { isBusy.signal() }
+        let leavingOut = Task { await session.leaveOut(true, [bench]) }
+        let opening = Task { await session.openReview(over: navigator) }
+        try await until { session.isOpeningReview }
+        isBusy.signal()
+        await leavingOut.value
+        await opening.value
+        let review = try #require(session.review)
+        #expect(review.list.items == ["tree"])
         #expect(session.engine.queue.updates.value.openReview == review.list.id)
     }
 
@@ -177,6 +232,20 @@ import Testing
         await session.openReview(over: navigator)
         #expect(session.review === first)
         #expect(session.engine.queue.updates.value.openReview == nil)
+    }
+
+    /// Its list is closed at once, and it still takes a moment to slide away.
+    @Test func aReviewThatWasLeftDoesNotCallItselfOutOfDate() async throws {
+        let session = try await open()
+        try await queue("bench", in: session)
+        await session.openReview(over: navigator)
+        let review = try #require(session.review)
+        let following = Task { await review.follow() }
+        defer { following.cancel() }
+        await review.leave()
+        #expect(session.engine.queue.updates.value.openReview == nil)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(review.stage == .reading)
     }
 
     /// Below “Removed 3 photos”, that two were left out would be read as said of those.

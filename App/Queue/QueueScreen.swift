@@ -87,11 +87,19 @@ extension Session {
         guard !isOpeningReview else { return }
         isOpeningReview = true
         defer { isOpeningReview = false }
-        // By the time a large batch is frozen the user can be on another screen, or an earlier request has its answer.
-        // Nothing comes up over either.
-        var isInPlace: Bool { review == nil && navigator.isInFront(nil, onTab: .queue) }
-        let batch = Batch(self)
-        switch await engine.openReview(of: batch.chosen + batch.stale.map(\.item)) {
+        // By the time a large batch is frozen the user can be on another screen, a question can be up, or an earlier
+        // request has its answer. Nothing comes up over any of them.
+        var isInPlace: Bool { review == nil && !isAsking && navigator.isInFront(nil, onTab: .queue) }
+        var batch = Batch(self)
+        var opening = await engine.openReview(of: batch.chosen + batch.stale.map(\.item))
+        // The queue does one thing after the other. While it was busy, the user can have left an item out that still
+        // looked chosen here.
+        while case .opened(let list, _) = opening, list.entries.contains(where: \.decision.isLeftOut) {
+            catchUp()
+            batch = Batch(self)
+            opening = await engine.openReview(of: batch.chosen + batch.stale.map(\.item))
+        }
+        switch opening {
         case .opened(let list, let held):
             let gaps = await MemoryGaps.left(by: list.items, in: engine.index.state.value.rows)
             guard isInPlace else { return await engine.queue.closeReview(list.id) }

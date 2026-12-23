@@ -50,7 +50,9 @@ struct Questions: ViewModifier {
     @Environment(Navigator.self) private var navigator
 
     func body(content: Content) -> some View {
-        let isInCharge = navigator.isCovered == isOnCover
+        // iOS drops an alert that is to come up over something else, or while that leaves. It would never be asked then,
+        // and the app would go on waiting for the answer.
+        let isInCharge = isOnCover ? session.review != nil : navigator.isClear && navigator.asking == nil
         content
             .alert(
                 "Protected",

@@ -70,6 +70,18 @@ final class OnScreen {
         return window.rootViewController.map(depths)?.max() ?? 0
     }
 
+    enum Layer { case question, sheet, cover, moving }
+
+    /// What lies over the screens, the last one on top. While one comes or goes it is only `moving`, and iOS takes no
+    /// other change then.
+    var layers: [Layer] {
+        sequence(first: window.rootViewController) { $0?.presentedViewController }.dropFirst().compactMap(\.self).map {
+            if $0.transitionCoordinator != nil { return .moving }
+            if $0 is UIAlertController { return .question }
+            return [.fullScreen, .overFullScreen].contains($0.modalPresentationStyle) ? .cover : .sheet
+        }
+    }
+
     // MARK: Phones
 
     /// From the smallest one with a home indicator to the largest.

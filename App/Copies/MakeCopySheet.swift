@@ -7,6 +7,13 @@ struct CopyQuestion: Identifiable {
     let id = UUID()
 }
 
+extension Session {
+    /// Opens the sheet, unless a question is on its way. iOS might show neither of the two.
+    func askAboutCopies(of items: [ItemID], over navigator: Navigator) {
+        if !isAsking { navigator.asking = CopyQuestion(items: items) }
+    }
+}
+
 /// Everything the user should know before a copy is made. Nothing starts until they agree to it here.
 struct MakeCopySheet: View {
     /// Empty when the user has yet to pick.
