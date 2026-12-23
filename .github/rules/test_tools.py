@@ -127,31 +127,40 @@ class StartSimulatorTests(unittest.TestCase):
 
 
 class PhotosTestsTests(unittest.TestCase):
-    identifier = re.search(r"^LOOKTWICE_ID = (.+)$", rules.read("Config/Shared.xcconfig"), re.M).group(1)
+    SCRIPT = ".github/rules/photos_tests.sh"
 
-    def calls(self, *arguments):
-        """What the script asks of xcrun and xcodebuild, which are only stand-ins here."""
+    def calls(self, *arguments, own=None):
+        """What the script asks of xcrun and xcodebuild, which are only stand-ins here. The settings are not the real
+        ones: a file with settings of one's own is on some Macs and not on others."""
         with tempfile.TemporaryDirectory() as folder:
+            scratch.write(folder, self.SCRIPT, rules.read(self.SCRIPT))
+            scratch.write(folder, "Config/Shared.xcconfig", "LOOKTWICE_ID = shared\n")
+            if own:
+                scratch.write(folder, "Config/Signing.local.xcconfig", own)
             for name in ("xcrun", "xcodebuild"):
                 scratch.write(folder, name, '#!/bin/bash\necho "%s $*" >> "$RUNNER_TEMP/calls"\n' % name)
                 os.chmod(os.path.join(folder, name), 0o755)
-            subprocess.run(["bash", os.path.join(scratch.REPOSITORY, ".github/rules/photos_tests.sh"), *arguments],
-                           check=True, env={"PATH": folder + ":/usr/bin:/bin", "RUNNER_TEMP": folder,
-                                            "IPHONE": "platform=iOS Simulator,id=UDID"})
+            subprocess.run(["bash", os.path.join(folder, self.SCRIPT), *arguments], check=True,
+                           env={"PATH": folder + ":/usr/bin:/bin", "RUNNER_TEMP": folder,
+                                "IPHONE": "platform=iOS Simulator,id=UDID"})
             with open(os.path.join(folder, "calls"), encoding="utf-8") as calls:
                 return calls.read().splitlines()
 
     def testAnAppWithFullAccessIsInstalledAndAllowed(self):
         install, allow, test = self.calls("kills", "full", "ATests", "BTests/KillTests/testOne")
         self.assertRegex(install, r"^xcrun simctl install UDID \S+/LookTwice\.app$")
-        self.assertEqual(allow, "xcrun simctl privacy UDID grant photos " + self.identifier)
+        self.assertEqual(allow, "xcrun simctl privacy UDID grant photos shared")
         self.assertRegex(test, r"^xcodebuild test-without-building .* -destination platform=iOS Simulator,id=UDID .*"
                                r"/results/kills\.xcresult -only-testing:ATests -only-testing:BTests/KillTests/testOne$")
 
     def testANewAppIsTakenOffFirst(self):
         remove, test = self.calls("welcome", "new", "ATests")
-        self.assertEqual(remove, "xcrun simctl uninstall UDID " + self.identifier)
+        self.assertEqual(remove, "xcrun simctl uninstall UDID shared")
         self.assertTrue(test.endswith("/results/welcome.xcresult -only-testing:ATests"))
+
+    def testAnIdentifierOfOnesOwnGoesFirst(self):
+        remove, _ = self.calls("welcome", "new", "ATests", own="DEVELOPMENT_TEAM = TEAM\nLOOKTWICE_ID = own\n")
+        self.assertEqual(remove, "xcrun simctl uninstall UDID own")
 
     def testEveryTestThatIsToBeRunIsThere(self):
         """xcodebuild runs nothing for a name that no test has, and calls that a success."""
