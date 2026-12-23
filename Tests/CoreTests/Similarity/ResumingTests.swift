@@ -55,7 +55,9 @@ import Testing
     @Test(arguments: [(15, 16), (15, 25), (15, 31), (15, 39), (0, 30)])
     func aSlowPhotoCostsItsNeighborsAlone(slow: Int, last: Int) async throws {
         for number in 0..<40 { await bench.put(.photo(.p(number), at: Double(number)), look: 0) }
-        await bench.pass(cutAt: last + 1) { number, _ in number == slow + 1 }
+        await bench.pass(cutAt: last + 1) { [analyzer = bench.analyzer] number, _ in
+            analyzer.asked[number - 1] == .p(slow)
+        }
         let before = Set(bench.analyzer.fake.printed)
         bench.analyzer.fake.resetCounts()
         await bench.pass()
@@ -260,11 +262,12 @@ import Testing
         for number in 0..<12 { await bench.put(.photo(.p(number), at: Double(number)), look: 0) }
         bench.analyzer.set(skip: .failed, for: .p(6))
         bench.analyzer.onRequest { [analyzer = bench.analyzer] number in
-            guard number == 7 else { return }
+            // Once, when the photo that fails for now is asked about.
+            guard analyzer.asked.firstIndex(of: .p(6)) == number - 1 else { return }
             conditions.set(false)
             Task {
                 for _ in 0..<200 { await Task.yield() }
-                #expect(analyzer.requests <= 8, "a request started during the pause")
+                #expect(analyzer.requests <= number + 1, "a request started during the pause")
                 analyzer.set(skip: nil, for: .p(6))
                 conditions.set(true)
             }

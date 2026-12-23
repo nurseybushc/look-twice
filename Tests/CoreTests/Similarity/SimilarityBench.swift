@@ -209,7 +209,7 @@ final class WatchedAnalyzer: ImageAnalyzer {
     private struct State {
         var open = 0
         var widest = 0
-        var requests = 0
+        var asked: [ItemID] = []
         var skips: [ItemID: AnalysisSkip] = [:]
         var looks: [ItemID: Double] = [:]
         var before: (@Sendable (Int) async -> Void)?
@@ -219,7 +219,9 @@ final class WatchedAnalyzer: ImageAnalyzer {
 
     var featurePrintRevision: Int { fake.featurePrintRevision }
     var widest: Int { state.withLock { $0.widest } }
-    var requests: Int { state.withLock { $0.requests } }
+    var requests: Int { asked.count }
+    /// The photo of each request, in the order they were made. Two that start together can come either way around.
+    var asked: [ItemID] { state.withLock { $0.asked } }
     var skips: [ItemID: AnalysisSkip] { state.withLock { $0.skips } }
     var looks: [ItemID: Double] { state.withLock { $0.looks } }
 
@@ -235,28 +237,28 @@ final class WatchedAnalyzer: ImageAnalyzer {
     func onRequest(_ action: (@Sendable (Int) async -> Void)?) {
         state.withLock {
             $0.before = action
-            $0.requests = 0
+            $0.asked = []
         }
     }
 
     func featurePrint(of item: ItemID) async throws(AnalysisSkip) -> any FeaturePrint {
-        await enter()
+        await enter(item)
         defer { state.withLock { $0.open -= 1 } }
         return try await fake.featurePrint(of: item)
     }
 
     func scores(of item: ItemID) async throws(AnalysisSkip) -> ImageScores {
-        await enter()
+        await enter(item)
         defer { state.withLock { $0.open -= 1 } }
         return try await fake.scores(of: item)
     }
 
-    private func enter() async {
+    private func enter(_ item: ItemID) async {
         let (action, number) = state.withLock {
             $0.open += 1
-            $0.requests += 1
+            $0.asked.append(item)
             $0.widest = max($0.widest, $0.open)
-            return ($0.before, $0.requests)
+            return ($0.before, $0.asked.count)
         }
         await action?(number)
     }
