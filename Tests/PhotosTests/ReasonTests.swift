@@ -71,9 +71,9 @@ import Testing
         var record = CopyRecord(
             id: UUID(), original: original.id, kind: .still, startedAt: .now, originalState: ItemState(original))
         record.end = .interrupted
-        #expect(record.outcome.contains("No smaller copy was made."))
+        #expect(record.outcome(nil).contains("No smaller copy was made."))
         record.copy = "copy"
-        #expect(!record.outcome.contains("No smaller copy was made."))
+        #expect(!record.outcome(nil).contains("No smaller copy was made."))
     }
 
     @Test func aVideoTheAppCannotLookIntoIsNotSaidToSaveNothing() {
