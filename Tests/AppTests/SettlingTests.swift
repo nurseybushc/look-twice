@@ -46,6 +46,19 @@ import UIKit
         }
     }
 
+    /// The keeper comes up for a photo that is gone, and Delete is about the keeper from then on.
+    @Test(arguments: [false, true])
+    func aPhotoThatHasJustComeUpInAGroupTakesNoTap(isComparing: Bool) async throws {
+        let album = try await Album(["a", "b", "c", "d"])
+        let group = album.groups[0]
+        let step = isComparing ? Step.compare(group.id, group.keeper, "b") : .group(group.id, at: "b")
+        album.navigator.go(to: .similar, [step])
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        let row = album.session.index.rows["b"]
+        try await settle(screen) { album.changeIndex { $0.rows["b"] = $0.rows["b"] == nil ? row : nil } }
+    }
+
     /// Waits until a tap gets to the list, and sees that none does right after a row has gone. Each change begins another
     /// moment, so a slow machine sees one too.
     private func settle(_ screen: OnScreen, _ change: () async -> Void) async throws {
@@ -59,13 +72,10 @@ import UIKit
 }
 
 extension OnScreen {
-    /// Whether a tap in the middle of the list gets to it.
+    /// Whether a tap gets to the list, or to the words of a group. In a wide window those stand on the right.
     fileprivate var reachesList: Bool {
-        func list(in view: UIView) -> UICollectionView? {
-            view as? UICollectionView ?? view.subviews.lazy.compactMap(list).first
-        }
-        guard let list = list(in: window) else { return false }
-        let middle = CGPoint(x: window.bounds.midX, y: window.bounds.midY)
-        return window.hitTest(middle, with: nil)?.isDescendant(of: list) == true
+        var view = window.hitTest(CGPoint(x: window.bounds.width * 0.8, y: window.bounds.midY), with: nil)
+        while let now = view, !(now is UIScrollView) { view = now.superview }
+        return view != nil
     }
 }

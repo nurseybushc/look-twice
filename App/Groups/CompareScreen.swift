@@ -94,6 +94,7 @@ private struct CompareView: View {
             // it: at two qualities the better picture would look like the better photo.
             .onChange(of: [firstRow, secondRow].map(Original.Subject.init)) { closeOriginals() }
             .onDisappear { closeOriginals() }
+            .settles(after: photos)
         }
     }
 

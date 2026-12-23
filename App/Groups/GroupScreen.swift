@@ -107,6 +107,7 @@ private struct GroupView: View {
             }
             // By itself. SwiftUI runs an initial action again when the user comes back from Compare or another tab.
             .onChange(of: current) { zoom = Zoom() }
+            .settles(after: photos)
         }
     }
 
