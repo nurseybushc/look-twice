@@ -12,14 +12,18 @@ private struct Messages: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlayPreferenceValue(ActionBarHeight.self, alignment: .bottom) { barHeight in
-                if let message = session.message {
-                    MessageLine(message: message) { if session.message == message { session.message = nil } }
-                        .padding(.bottom, 8 + barHeight)
-                        .id(message.id)
-                        .transition(.opacity)
+                ZStack {
+                    if let message = session.message {
+                        MessageLine(message: message) { if session.message == message { session.message = nil } }
+                            .padding(.bottom, 8 + barHeight)
+                            .id(message.id)
+                            .transition(.opacity)
+                    }
                 }
+                // Around the line alone. A screen can change in the same moment, and a page that takes the line away as
+                // it opens would let its pictures grow into place.
+                .animation(.default, value: session.message)
             }
-            .animation(.default, value: session.message)
     }
 }
 
