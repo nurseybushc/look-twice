@@ -25,7 +25,9 @@ struct ItemLink<Marks: View>: View {
     @Environment(Navigator.self) private var navigator
 
     var body: some View {
-        NavigationLink(value: Step.item(row.id, source)) {
+        // Not a NavigationLink. A list takes that for the whole row: it turns gray under a tap on Delete or Keep, and
+        // where the row leaves with that tap, the item opens.
+        Button(action: open) {
             Reflow(spacing: 12) {
                 ItemPicture(item: row.id)
                     .frame(width: 72, height: 72)
@@ -44,10 +46,11 @@ struct ItemLink<Marks: View>: View {
             }
             .contentShape(.rect)
         }
-        // The arrow would stand between the item and its button.
-        .navigationLinkIndicatorVisibility(.hidden)
-        .item(row, from: source, saying: row.size.spoken) { navigator.open(.item(row.id, source)) }
+        .buttonStyle(.plain)
+        .item(row, from: source, saying: row.size.spoken, open: open)
     }
+
+    private func open() { navigator.open(.item(row.id, source)) }
 }
 
 /// A size and where the number comes from. The two never appear apart.

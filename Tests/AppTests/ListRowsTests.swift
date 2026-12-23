@@ -1,5 +1,6 @@
 import LookTwiceFake
 import Testing
+import UIKit
 
 @testable import LookTwice
 @testable import LookTwiceCore
@@ -68,6 +69,31 @@ import Testing
         let visible = scrolled(to: "a", "b")
         visible.showsTop = true
         #expect(visible.anchor(from: ["a", "b", "c"], to: ["c", "b", "a"]) == nil)
+    }
+
+    // MARK: A tap
+
+    /// It would turn the whole row gray, and open the item when the row leaves the list in that moment.
+    @Test(.enabled { await OnScreen.isPossible }, arguments: [Place.videos, .queue])
+    func aTapOnAButtonIsNoTapOnItsRow(place: Place) async throws {
+        let model = try await OwnPhotos().app()
+        await model.start()
+        let session = try #require(model.library)
+        await session.delete("waves", from: .videos)
+        try await until { session.hasWholeLibrary && session.isQueued("waves") }
+        model.navigator.go(to: place)
+        let screen = try await OnScreen(
+            RootView().environment(model).environment(model.navigator).environment(session))
+        defer { screen.close() }
+        func list() -> UICollectionView? {
+            screen.lists.lazy.compactMap { $0 as? UICollectionView }.first { !$0.visibleCells.isEmpty }
+        }
+        try await screen.until("The rows") { list() != nil }
+        let rows = try #require(list())
+        for row in rows.indexPathsForVisibleItems {
+            let isLink = rows.delegate?.collectionView?(rows, shouldHighlightItemAt: row)
+            #expect(isLink == false)
+        }
     }
 
     // MARK: While the library is read
