@@ -188,7 +188,7 @@ private struct KindRow: View {
 
     var body: some View {
         if isOnly {
-            words
+            words.accessibilityElement(children: .combine)
         } else {
             Button(action: choose) {
                 HStack(spacing: 12) {
