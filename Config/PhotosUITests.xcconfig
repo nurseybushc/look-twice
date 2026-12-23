@@ -1,6 +1,2 @@
 PRODUCT_BUNDLE_IDENTIFIER = $(LOOKTWICE_ID).PhotosUITests
-GENERATE_INFOPLIST_FILE = YES
 TEST_TARGET_NAME = LookTwice
-
-// These work on the library of a simulator or of a test device. No Mac, whose library is a real one.
-SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO

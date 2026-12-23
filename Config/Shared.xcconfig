@@ -11,6 +11,10 @@ SUPPORTED_PLATFORMS = iphoneos iphonesimulator
 IPHONEOS_DEPLOYMENT_TARGET = 18.0
 TARGETED_DEVICE_FAMILY = 1,2
 PRODUCT_NAME = $(TARGET_NAME)
+// The files in Config/ hold only what Xcode does not know by itself.
+GENERATE_INFOPLIST_FILE = YES
+// A Mac's photo library is a real one, so no test runs there. The app and its widget say otherwise.
+SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO
 
 SWIFT_VERSION = 6.0
 ALWAYS_SEARCH_USER_PATHS = NO
@@ -22,6 +26,7 @@ ENABLE_USER_SCRIPT_SANDBOXING = YES
 USE_RECURSIVE_SCRIPT_INPUTS_IN_SCRIPT_PHASES = YES
 
 CODE_SIGN_STYLE = Automatic
-// Who signs is settled in a file that git ignores, so no team ID enters the repository. It holds one line:
+// Who signs is settled in a file that git ignores, so no team ID enters the repository. It holds two lines:
 // DEVELOPMENT_TEAM = <your team ID>
+// LOOKTWICE_ID = <an identifier of your own>
 #include? "Signing.local.xcconfig"
