@@ -28,6 +28,6 @@ mkdir -p "$results"
 # xcodebuild writes over no result of an earlier run.
 rm -rf "$results/$name.xcresult"
 # One simulator, and never a clone of it: a clone would start with a library of its own.
-xcodebuild test-without-building -project LookTwice.xcodeproj -scheme 'LookTwice Photos Tests' \
+exec xcodebuild test-without-building -project LookTwice.xcodeproj -scheme 'LookTwice Photos Tests' \
     -destination "$IPHONE" -derivedDataPath .build/dd -parallel-testing-enabled NO \
     -resultBundlePath "$results/$name.xcresult" "${@/#/-only-testing:}"

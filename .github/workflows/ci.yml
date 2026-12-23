@@ -163,17 +163,18 @@ jobs:
         timeout-minutes: 45
         run: python3 .github/rules/seed.py "${IPHONE##*id=}" .build/fixtures
       # Each of the next three runs whatever became of the one before, so one run says all there is to say. The kills
-      # come first, because the app offers no second copy of an item.
+      # come first, because the app offers no second copy of an item. With exec a time limit ends xcodebuild itself. It
+      # would go on beside the next run else.
       - name: Kill the app at every step of a copy job, and while iOS asks about a delete
         if: ${{ !cancelled() && steps.library.outcome == 'success' }}
         timeout-minutes: 45
         run: >
-          bash .github/rules/photos_tests.sh kills full
+          exec bash .github/rules/photos_tests.sh kills full
           LookTwicePhotosUITests/CopyKillTests LookTwicePhotosUITests/DeletePromptTests
       - name: Read the library and copy from it
         if: ${{ !cancelled() && steps.library.outcome == 'success' }}
         timeout-minutes: 45
-        run: bash .github/rules/photos_tests.sh library full LookTwicePhotosTests
+        run: exec bash .github/rules/photos_tests.sh library full LookTwicePhotosTests
       - name: Launch the app for the first time, with each answer to iOS
         if: ${{ !cancelled() && steps.library.outcome == 'success' }}
         timeout-minutes: 45
@@ -189,10 +190,14 @@ jobs:
         if: always()
         run: |
           shopt -s nullglob
+          failed=0
           for result in "$RUNNER_TEMP"/results/*.xcresult; do
-            xcrun xcresulttool export attachments --path "$result" --output-path "${result%.xcresult}"
+            # The results of a step that was stopped at its time limit can't be read. Those after it can.
+            xcrun xcresulttool export attachments --path "$result" --output-path "${result%.xcresult}" ||
+              { failed=1; continue; }
             find "${result%.xcresult}" -name '*.txt' -exec cat {} +
           done
+          exit $failed
       - name: Keep them, also when all is well
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
