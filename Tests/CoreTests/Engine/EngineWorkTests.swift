@@ -82,6 +82,23 @@ import Testing
         #expect(analyzer.fake.printed.sorted() == (old + new).sorted())
     }
 
+    /// The queue is checked against the library only then. A change that waits for its pause belongs to the work too.
+    @Test func theWorkIsNotDoneWhileAnAnalysisIsStillToCome() async throws {
+        bench.library.add(.photo("old"))
+        let analyzer = WatchedAnalyzer()
+        let door = Door()
+        door.close()
+        analyzer.onRequest { _ in await door.pass() }
+        let engine = try await start { $0.analyzer = analyzer }
+        #expect(await eventually { analyzer.requests > 0 })
+        bench.library.add(.photo("new", at: 1000))
+        await passOnNotices(to: engine)
+
+        door.open()
+        await engine.finishWork()
+        #expect(analyzer.fake.printed.contains("new"))
+    }
+
     // MARK: Full disk
 
     /// With no space left, a scan that wrote everything again with every batch would take hours in a large library.
