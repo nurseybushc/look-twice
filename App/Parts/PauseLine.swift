@@ -22,6 +22,7 @@ final class DevicePower {
     private(set) var pause: LocalizedStringResource?
 
     private init() {
+        // Before anything else: iOS reports a change of the heat only to an app that has read it before.
         read()
         for name in [Notification.Name.NSProcessInfoPowerStateDidChange, ProcessInfo.thermalStateDidChangeNotification] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in

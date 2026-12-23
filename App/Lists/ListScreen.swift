@@ -80,7 +80,6 @@ struct ListScreen: View {
         if measuring.progress != nil {
             Button("Stop") { session.taps.take { measuring.stop() } }.key(.measure)
         } else if list.isRankedByEstimate {
-            // The rows are looked up when it is pressed: its key goes on using the button as it was first drawn.
             Button("Measure") {
                 session.taps.take {
                     let rows = session.index.rows

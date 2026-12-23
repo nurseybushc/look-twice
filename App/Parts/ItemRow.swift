@@ -48,7 +48,8 @@ struct ItemLink<Marks: View>: View {
     private func open() { navigator.open(.item(row.id, source)) }
 }
 
-/// A size and where the number comes from. The two never appear apart.
+/// A size with where the number comes from. In a title or a sentence the number stands alone, and there too “About”
+/// marks an estimate.
 struct SizeText: View {
     let size: ItemSize
 

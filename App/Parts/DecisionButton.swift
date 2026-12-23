@@ -1,8 +1,8 @@
 import LookTwiceCore
 import SwiftUI
 
-/// Delete, or Keep once the item is in the queue, or both when it needs another look. Every screen uses this one,
-/// so the two words mean the same everywhere.
+/// Delete, or Keep once the item is in the queue, or both when it needs another look. The rows of the queue and the
+/// month review have buttons of their own, because an answer takes the item away there.
 struct DecisionButton: View {
     let row: AssetRow
     let source: DecisionSource

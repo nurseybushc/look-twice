@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension View {
-    /// The title of a place, large as on every first screen. The largest text would be cut short there.
+    /// The title of a place, large where there is room. The largest text would be cut short there.
     func title(of place: Place) -> some View { modifier(PlaceTitle(place: place)) }
 }
 

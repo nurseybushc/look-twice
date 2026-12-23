@@ -1,8 +1,8 @@
 import Foundation
 import LookTwiceCore
 
-/// The lists, the report and the months, as the screens show them. In a large library working them out
-/// takes longer than a frame, so it happens away from the screen, a moment behind the index and the queue.
+/// What the screens show of the library, worked out from the index and the queue. In a large library that takes longer
+/// than a frame, so it happens away from the screen, a moment behind the two.
 nonisolated struct Overview: Sendable {
     var lists: [TriageList.Kind: TriageList] = [:]
     var report = StorageReport(rows: [:], queue: QueueState())

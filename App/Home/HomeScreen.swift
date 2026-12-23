@@ -42,9 +42,9 @@ struct HomeScreen: View {
             // Nothing waits either while everything is read again.
             if !isWaiting, !session.isGathering { announce("Photos compared") }
         }
-        .onChange(of: model.library?.status.app.notices.map(\.id)) { old, new in
-            guard let known = new?.first(where: { old?.contains($0) != true }) else { return }
-            if let notice = model.library?.status.app.notices.first(where: { $0.id == known }) { announce(notice.title) }
+        .onChange(of: model.library?.status.app.notices.map(\.id)) { old, _ in
+            let notices = model.library?.status.app.notices ?? []
+            if let new = notices.first(where: { old?.contains($0.id) != true }) { announce(new.title) }
         }
     }
 
