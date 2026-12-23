@@ -34,13 +34,14 @@ python3 -m unittest discover -s .github/rules
 
 # The app, and the tests inside it
 xcodebuild test -project LookTwice.xcodeproj -scheme LookTwice -only-testing:LookTwiceTests \
-    -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath .build/dd CODE_SIGNING_ALLOWED=NO
+    -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath .build/dd \
+    -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
 ```
 
 - `swift test` ends with "3 known issues". They are the [gaps in the rules](README.md#gaps-in-the-rules-themselves).
   Core Data prints a few errors on the way, from tests that hand the app a damaged file.
-- The tests inside the app share one main thread. If waits run out of time on a slow Mac, add
-  `-parallel-testing-enabled NO`, as the CI does.
+- The tests inside the app share one application and its main thread, so they run one after the other, here and in the
+  CI. At once, one test can change what another looks at, such as whether the screen stays on.
 - The UI tests are in the same scheme, and all of them take more than half an hour. Run the class that goes with your
   change, for example with `-only-testing:LookTwiceUITests/GroupTests`, and leave the others to the CI.
 
