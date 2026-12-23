@@ -37,11 +37,9 @@ import UIKit
         let session = try await Session.read()
         let rows = ListRows()
         rows.takeIn(["traffic", "waves"])
-        let sorting = Task { await rows.sortAnew(.videos, in: session) }
-        try await until { rows.order?.ids == ["waves", "traffic"] }
-        #expect(rows.isMoving)
-        await sorting.value
-        #expect(!rows.isMoving)
+        await rows.sortAnew(.videos, in: session)
+        #expect(rows.order?.ids == ["waves", "traffic"])
+        #expect(rows.moves == 1)
     }
 
     // MARK: Where the user is in it

@@ -60,7 +60,7 @@ struct ListScreen: View {
                 }
             }
             .readableRows()
-            .catchesTaps(rows.isMoving)
+            .settles(after: rows.moves)
             .onChange(of: items) { before, now in
                 if let row = visible.anchor(from: before, to: now) { scroller.scrollTo(row, anchor: .top) }
             }

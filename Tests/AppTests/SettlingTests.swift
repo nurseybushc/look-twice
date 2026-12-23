@@ -33,6 +33,22 @@ import UIKit
         }
     }
 
+    /// Measure can end just as the user taps, and then the list is sorted anew.
+    @Test func aListThatMeasureHasJustSortedTakesNoTap() async throws {
+        let photos = try await OwnPhotos()
+        // They keep their estimates, so Measure can be pressed again.
+        for video in ["waves", "traffic"] as [ItemID] { photos.library.setOnDevice(false, video) }
+        let model = photos.app()
+        await model.start()
+        let session = try #require(model.library)
+        try await until { session.overview.lists[.videos]?.isRankedByEstimate == true }
+        model.navigator.go(to: .videos)
+        let screen = try await OnScreen(
+            RootView().environment(model).environment(model.navigator).environment(session))
+        defer { screen.close() }
+        try await settle(screen) { try? await screen.press("s") }
+    }
+
     @Test func whatStandsBelowANoticeTakesNoTapWhenTheNoticeHasJustGone() async throws {
         let album = try await Album(["a", "b"])
         let screen = try await OnScreen(album)

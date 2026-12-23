@@ -6,7 +6,7 @@ extension View {
     func settles(after change: some Equatable = 0) -> some View { modifier(Settling(change: change)) }
 
     /// A layer that catches every tap. Switching the view off would take the focus of a keyboard away as well.
-    func catchesTaps(_ isOn: Bool) -> some View {
+    fileprivate func catchesTaps(_ isOn: Bool) -> some View {
         overlay { if isOn { Color.clear.contentShape(.rect) } }
     }
 }
