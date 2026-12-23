@@ -13,7 +13,7 @@ struct ReviewScreen: View {
     @State private var path: [ReviewStep] = []
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: Binding { path } set: { path = $0.openedOnce }) {
             stage
                 .environment(\.takesKeys, path.isEmpty)
                 .messages(isOnCover: true)
@@ -49,7 +49,7 @@ struct ReviewScreen: View {
     @ViewBuilder private var stage: some View {
         switch review.stage {
         case .reading:
-            ReviewList(review: review)
+            ReviewList(review: review) { path = (path + [.gaps]).openedOnce }
         case .sending:
             Outcome(
                 title: "Waiting for Photos", symbol: "hourglass",

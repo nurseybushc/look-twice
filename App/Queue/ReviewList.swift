@@ -8,6 +8,8 @@ enum ReviewPart { case gaps, statements }
 /// means. Confirm waits until the last part has been on screen.
 struct ReviewList: View {
     @Bindable var review: FinalReview
+    /// Opens the photos of the days and months that the list would empty.
+    let showGaps: () -> Void
     @State private var position = ScrollPosition()
     /// Confirm waits for this one.
     @State private var statements = Reading()
@@ -35,7 +37,7 @@ struct ReviewList: View {
             VStack(alignment: .leading, spacing: 28) {
                 ReviewSummary(review: review)
                 if !review.gaps.entries.isEmpty {
-                    GapsNotice(gaps: review.gaps, heard: $heard).modifier(Follow(reading: $gaps))
+                    GapsNotice(gaps: review.gaps, heard: $heard, show: showGaps).modifier(Follow(reading: $gaps))
                 }
                 // Past the pictures, which can be hundreds. It stays, or what is on screen would move up as it goes.
                 if isCramped { readOnButton.buttonStyle(.roomy(wide: true)) }

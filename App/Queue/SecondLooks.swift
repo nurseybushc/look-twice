@@ -5,6 +5,7 @@ import SwiftUI
 struct GapsNotice: View {
     let gaps: MemoryGaps
     let heard: AccessibilityFocusState<ReviewPart?>.Binding
+    let show: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -24,9 +25,8 @@ struct GapsNotice: View {
             Text("Screenshots and screen recordings don’t count here. To keep an item, go back to the queue.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            // As high as the roomy buttons, whose style a link does not take.
-            NavigationLink(value: ReviewStep.gaps) { Text("Show the photos").frame(minHeight: 30) }
-                .buttonStyle(.bordered)
+            // Not a link, which does not take the style of the other buttons.
+            Button("Show the photos", action: show).buttonStyle(.roomy)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
