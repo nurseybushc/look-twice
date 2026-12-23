@@ -32,7 +32,8 @@ enum SampleLibrary {
         let parts = ReviewEngine.Parts(
             library: library, deleter: library, saver: library, exporter: exporter, files: library, analyzer: analyzer,
             store: MemoryStore(), attemptJournal: MemoryJournal(), copyJournal: MemoryJournal(),
-            gates: gates(for: manifest), workspace: FileManager.default.temporaryDirectory.appending(component: UUID().uuidString))
+            gates: gates(for: manifest),
+            workspace: FileManager.default.temporaryDirectory.appending(component: UUID().uuidString))
         return Session(
             engine: try await ReviewEngine(parts), media: SampleMedia(library: library, manifest: manifest),
             samplePrompt: prompt)
@@ -42,7 +43,9 @@ enum SampleLibrary {
     /// no other, so that a screen can be built and tested before its feature is switched on.
     static func gates(for manifest: SampleManifest) -> Gates {
         #if DEBUG
-        if let opened = ProcessInfo.processInfo.environment["SAMPLE_GATES"] { return Gates(debug: opened) }
+        if let names = ProcessInfo.processInfo.environment["SAMPLE_GATES"] {
+            return manifest.gates(offering: Gates(opening: names))
+        }
         #endif
         return manifest.gates(offering: Gates(builtIn: Bundle.main.url(forResource: "Gates", withExtension: "json")))
     }
@@ -83,16 +86,14 @@ extension OwnLibrary {
 }
 
 extension Gates {
-    /// `strict:1 standard:2 relaxed:4 faces:0.1 onlyHere utility raw burst copies`. The numbers come from
-    /// the test that sets them, because no threshold is ever in the app’s code.
-    fileprivate init(debug opened: String) {
+    /// Opens the gates of these names: `strict standard relaxed faces onlyHere utility raw burst copies`. Which numbers
+    /// fit the sample photos, their manifest knows.
+    fileprivate init(opening names: String) {
         self.init()
-        for word in opened.split(separator: " ") {
-            let parts = word.split(separator: ":")
-            let value = parts.count == 2 ? Double(parts[1]) : nil
-            if let level = GroupingLevel(rawValue: String(parts[0])) { levels[level] = value }
-            switch parts[0] {
-            case "faces": faceBandWidth = value
+        for name in names.split(separator: " ") {
+            if let level = GroupingLevel(rawValue: String(name)) { levels[level] = 0 }
+            switch name {
+            case "faces": faceBandWidth = 0
             case "onlyHere": onlyHere = true
             case "utility": utilityList = true
             case "raw": rawQueueing = true

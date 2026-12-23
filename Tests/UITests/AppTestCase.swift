@@ -63,9 +63,7 @@ class AppTestCase: UITestCase {
             "OWN_LIBRARY": access.rawValue, "OS_ACTIVITY_MODE": "disable", "COLORS": look.isDark ? "dark" : "light",
         ]
         if gatesAreOpen {
-            // The numbers fit the sample photos. The real ones come from the gate files.
-            app.launchEnvironment["SAMPLE_GATES"] =
-                "strict:0.4 standard:1 relaxed:2 faces:0.1 onlyHere utility raw burst copies"
+            app.launchEnvironment["SAMPLE_GATES"] = "strict standard relaxed faces onlyHere utility raw burst copies"
         }
         app.launchArguments =
             ["-hasSeenWelcome", showsWelcome ? "NO" : "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
