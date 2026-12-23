@@ -20,11 +20,11 @@ final class RotationTests: AppTestCase {
         turn(upright)
         find("3 of 3")
         back()
-        // Opened again, from one of its photos, the group starts at its keeper.
+        // Opened again, from one of its photos, the group starts at that one.
         go(to: .queue)
         tap("Photo")
         tap("One of 3 similar photos")
-        find("2 of 3")
+        find("1 of 3")
     }
 
     func testAMonthStaysAtItsPhoto() {

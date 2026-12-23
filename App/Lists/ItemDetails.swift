@@ -89,7 +89,7 @@ struct ItemRelations: View {
                 group.isBurst
                     ? "One of \(group.members.count) photos in a burst"
                     : "One of \(group.members.count) similar photos",
-                symbol: "square.on.square", to: .group(group.id))
+                symbol: "square.on.square", to: .group(group.id, at: row.id))
         }
     }
 
