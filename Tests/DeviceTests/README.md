@@ -92,6 +92,8 @@ The next ones ask iOS for deletes. Open the gate for real deletes first, as `Gat
       all. The directions next to the button are right for both.
 - [ ] Turn on Low Power Mode while photos are being compared. Home and the end of Similar say what they wait for. Home
       does so on a full device too.
+- [ ] In Xcode, under Devices and Simulators, set the device condition Thermal State to Serious, once while photos are
+      being compared and once during an export. The app says what it waits for, and goes on when you end the condition.
 - [ ] Turn VoiceOver on and open the app for the first time on a large library. You hear that it is reading, and nothing
       talks over you while it does.
 
@@ -101,6 +103,8 @@ On the screens, on an iPhone and on an iPad. The sample photos will do.
 - [ ] Hold Command on an iPad. The keys are listed, and the Go menu leads to every place.
 - [ ] In a group zoom in with Command and +. Option with an arrow shows what lies in that direction. Do it again with
       the scheme's language set to Right-to-Left Pseudolanguage.
+- [ ] Zoom into a photo with two fingers and move it. Open Control Center in the middle of such a move, close it, and
+      move the photo again. It goes on from where it was.
 - [ ] Go through a month as fast as you can. The app takes no tap in the first 0.3 seconds of a photo, and not the same
       answer twice within 0.6 seconds. Note whether that gets in your way.
 - [ ] With VoiceOver, Undo and Review again in a month lead to the photo that comes up.
@@ -111,7 +115,8 @@ On the screens, on an iPhone and on an iPad. The sample photos will do.
 - [ ] Tap a card or a photo twice as fast as you can. One screen opens, and one Back leads out of it.
 - [ ] With VoiceOver, the first Read on in a final review leads to the heading, and the statements come after it.
 - [ ] Turn a large iPhone on its side. Make the window of an iPad narrow, and wide again. The same screen stays open.
-- [ ] Nothing flashes on an iPad when you go from one place to another.
+- [ ] On an iPad open a group in Similar and an item in the queue. Go from one to the other in the sidebar, and with
+      Command and a number. What was open in each comes up at once, and nothing flashes.
 - [ ] With the largest text, a final review can be read to its end, and Confirm can be reached.
 - [ ] Do this once on iOS 18, where bars, buttons and the cards of Similar look different. With Increase Contrast, each
       button there is filled or has an outline.
@@ -130,6 +135,8 @@ scheme, and leave that change out of your commit.
 - [ ] A 1080p copy of a square, a 4:3 and a cropped video comes out, or the app says why not.
 - [ ] Go to the Home Screen, lock the device and turn on Low Power Mode during an export. The job waits and starts
       again, and is not listed as failed.
+- [ ] On an iPad with a keyboard, press Command and the period key during an export. The job ends as it does with
+      Cancel. iOS may take that key for Escape.
 - [ ] Beside its copy, a Live Photo plays with its motion and its sound, also one that is only in iCloud.
 - [ ] On a slow network, make a still of a Live Photo that is only in iCloud. A bar shows the download, and Cancel ends
       the job at once.
@@ -155,20 +162,20 @@ scheme, and leave that change out of your commit.
 
 ## 5. The common tasks
 
-Do each of these with each of the settings, on an iPhone. The sample photos will do. To switch every part on for them,
-put `SAMPLE_GATES` into the scheme, with the words it has in `Tests/UITests/AppTestCase.swift`. With VoiceOver turn on
-Screen Curtain, and with Voice Control keep your hands off the device.
+Do each of these with each of the settings, on an iPhone and on an iPad. The sample photos will do. To switch every part
+on for them, put `SAMPLE_GATES` into the scheme, with the words it has in `Tests/UITests/AppTestCase.swift`. With
+VoiceOver turn on Screen Curtain, and with Voice Control keep your hands off the device.
 
-| Task | VoiceOver | Voice Control | Text at 200% or more | Reduce Motion |
-| --- | :---: | :---: | :---: | :---: |
-| Choose an access level | | | | |
-| Review a group and change its keeper | | | | |
-| Compare two photos | | | | |
-| Queue an item from a list | | | | |
-| Make a smaller copy and compare it | | | | |
-| Go through a month | | | | |
-| Confirm a batch | | | | |
-| Read the result | | | | |
+| Task | VoiceOver | Voice Control | Text at 200% or more | Reduce Motion | Dark | Differentiate Without Color |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Choose an access level | | | | | | |
+| Review a group and change its keeper | | | | | | |
+| Compare two photos | | | | | | |
+| Queue an item from a list | | | | | | |
+| Make a smaller copy and compare it | | | | | | |
+| Go through a month | | | | | | |
+| Confirm a batch | | | | | | |
+| Read the result | | | | | | |
 
 ## 6. On a Mac
 

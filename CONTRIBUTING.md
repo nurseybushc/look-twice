@@ -93,18 +93,24 @@ The checks guard nothing by themselves. These settings on GitHub do, and only th
 
 ## A release
 
-Two things come before the first one:
+Before the first one, read the texts in `App/Safety.xcstrings` that are not in `.github/rules/approved-statements.json`
+yet, and add those you approve. Then, in App Store Connect:
 
-- In App Store Connect, turn off availability on Apple silicon Macs. Apple turns it on by default, and it stays off
-  until the gate `mac-availability` is open.
-- Read the texts in `App/Safety.xcstrings` that are not in `.github/rules/approved-statements.json` yet, and add those
-  you approve.
+- Turn off availability on Apple silicon Macs. Apple turns it on by default, and it stays off until the gate
+  `mac-availability` is open.
+- Give the address of [PRIVACY.md](PRIVACY.md) as the privacy policy, and answer the questions about privacy with Data
+  Not Collected.
+- For iPhone and for iPad, declare the accessibility features that passed in section 5 of the
+  [device tests](Tests/DeviceTests/README.md), and no others. Sufficient Contrast is not among them, because iOS draws
+  its own buttons and small gray words with less contrast than Apple asks for.
 
 Then, for every release:
 
 1. Raise `CURRENT_PROJECT_VERSION` in `Config/Shared.xcconfig`, and `MARKETING_VERSION` with every new version.
 2. When that is merged and every check has passed, tag the commit with both numbers, as in `v1.0-7`.
-3. Check out the tag and archive it. Nothing else goes to the App Store, so anybody can see what a build was made from.
+3. Compare the reasons in `App/PrivacyInfo.xcprivacy` and `Widget/PrivacyInfo.xcprivacy` with the list that Apple has
+   on that day.
+4. Check out the tag and archive it. Nothing else goes to the App Store, so anybody can see what a build was made from.
 
 ## Code and photos from elsewhere
 
@@ -119,8 +125,9 @@ Then, for every release:
 
 ## Texts in the app
 
-- The texts are in `App/Localizable.xcstrings`. Write a new one where the code uses it and build once in Xcode, which
-  adds it to the catalog. A text with a number needs its forms for one and for several.
+- The texts are in `App/Localizable.xcstrings`, and those of the widget in `Widget/Localizable.xcstrings`. Write a new
+  one where the code uses it and build once in Xcode, which adds it to the catalog. A text with a number needs its forms
+  for one and for several.
 - What the app says about the consequences of a delete is in `App/Safety.xcstrings`. Before a release a person approves
   every text in it word for word. Those that are approved stand in `.github/rules/approved-statements.json`, and a pull
   request leaves them as they are.
@@ -128,6 +135,8 @@ Then, for every release:
   space comes back, calls two photos identical, or claims that nothing would be lost.
 - A new language needs somebody who speaks it fluently and has checked every safety statement in it. That person
   approves the pull request, and it names them. Open an issue before you start.
+- The first one also needs two catalogs that English does without: `App/InfoPlist.xcstrings` for the line in the iOS
+  question for access, `NSPhotoLibraryUsageDescription`, and `App/AppShortcuts.xcstrings` for the phrases in `Intents/`.
 
 ## With a coding agent
 
