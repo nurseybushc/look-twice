@@ -48,6 +48,7 @@ private struct CopyComparison: View {
     @Environment(Session.self) private var session
     @Environment(Navigator.self) private var navigator
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.verticalSizeClass) private var height
     @State private var zoom = Zoom()
     @State private var originalFile = Original()
     @State private var copyFile = Original()
@@ -60,9 +61,8 @@ private struct CopyComparison: View {
     @ScaledMetric private var wordsHeight = 66.0
     /// The same for the note about reading the original, with the space above it.
     @ScaledMetric(relativeTo: .footnote) private var noteHeight = 26.0
-    /// The three lines and Play beside them need about this width. The space around them does not grow with the text.
-    private var playWidth: Double { 45 + textWidth }
-    @ScaledMetric private var textWidth = 185.0
+    /// The three lines and Play beside them need about this width.
+    @ScaledMetric private var playWidth = 230.0
     /// With less Play stands below the lines, and the note takes a second line.
     @ScaledMetric private var narrowHeight = 70.0
     /// Leaves room for the facts beside it.
@@ -95,6 +95,7 @@ private struct CopyComparison: View {
                     }
                 }
                 .frame(maxWidth: .readable, alignment: .leading)
+                if isCramped { VStack { actions }.buttonStyle(.roomy(wide: true)) }
             }
             .padding()
         }
@@ -105,7 +106,7 @@ private struct CopyComparison: View {
             space = $0
         }
         .toolbar { ToolbarItem { ZoomButtons(zoom: $zoom) } }
-        .actionBar { actions }
+        .actionBar(isShown: !isCramped) { actions }
         // The line that said the copy is ready would cover Play.
         .onAppear { session.message = nil }
         .onDisappear {
@@ -115,6 +116,9 @@ private struct CopyComparison: View {
         // What has just been queued is said at the top.
         .onChange(of: isAnyQueued) { if isAnyQueued { position.scrollTo(edge: .top) } }
     }
+
+    /// On a phone on its side buttons this large would leave no room for the pictures, so they come after them.
+    private var isCramped: Bool { textSize.isAccessibilitySize && height == .compact }
 
     /// Only from two sizes that are known. An estimate can be far off.
     private var saving: Int64? {
@@ -191,9 +195,10 @@ private struct CopyComparison: View {
             .accessibilityLabel(Text("Play, \(String(localized: name))"))
     }
 
-    /// Whichever makes the pictures larger. Large text needs the whole width for itself.
+    /// Whichever makes the pictures larger. The largest text needs the whole width for itself: in half of it even a
+    /// single word breaks.
     private var isSideBySide: Bool {
-        if textSize.isAccessibilitySize, space.width < 700 { return false }
+        if textSize >= .accessibility3, space.width < 600 { return false }
         return pictureHeight(sideBySide: true) >= pictureHeight(sideBySide: false)
     }
 

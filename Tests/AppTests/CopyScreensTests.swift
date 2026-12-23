@@ -305,8 +305,33 @@ import Testing
         #expect(try screen.overflow() <= 0)
     }
 
-    /// One above the other, the copy would be out of view.
-    @Test func bothPicturesAreInViewOnAPhoneOnItsSide() async throws {
+    /// The words alone fill the screen then, and nobody should queue an original that is out of view. The largest text
+    /// needs the whole width, so the copy is further down.
+    @Test(arguments: OnScreen.phones, [UIContentSizeCategory.accessibilityLarge, .accessibilityExtraExtraExtraLarge])
+    func aPairIsInViewInLargeTextOnThisPhone(_ phone: CGSize, _ text: UIContentSizeCategory) async throws {
+        // As narrow as a video gets.
+        var video = LibraryItem.video("a")
+        (video.pixelWidth, video.pixelHeight) = (1320, 2868)
+        let desk = try await CopyDesk(video)
+        let copy = try await desk.copy("a")
+        desk.pictures.paints = ["a": .magenta, copy: .green]
+        desk.navigator.go(to: .copies, [.copyCompare(copy)])
+        let screen = try await OnScreen(in: desk.model)
+        defer { screen.close() }
+        try await screen.resize(to: phone)
+        screen.window.traitOverrides.preferredContentSizeCategory = text
+        let wanted: [Paint] = text == .accessibilityLarge ? [.magenta, .green] : [.magenta]
+        // Nearly 140 points high. There is a spot every four points.
+        let least = 130 * 130 * 1320 / 2868 / 16
+        try await screen.until("Pictures of that size") {
+            let spots = screen.spots()
+            return wanted.allSatisfy { paint in spots.count { $0 == paint } >= least }
+        }
+    }
+
+    /// One above the other, the copy would be out of view. Under a bar with large buttons both would.
+    @Test(arguments: [UIContentSizeCategory.large, .accessibilityLarge, .accessibilityExtraExtraExtraLarge])
+    func bothPicturesAreInViewOnAPhoneOnItsSide(_ text: UIContentSizeCategory) async throws {
         let desk = try await CopyDesk(.video("a"))
         let copy = try await desk.copy("a")
         desk.pictures.paints = ["a": .magenta, copy: .green]
@@ -314,9 +339,16 @@ import Testing
         let screen = try await OnScreen(in: desk.model)
         defer { screen.close() }
         try await screen.resize(to: OnScreen.phoneOnItsSide)
-        screen.window.traitOverrides.preferredContentSizeCategory = .accessibilityMedium
-        try await screen.untilDrawn()
-        try await screen.until("Both pictures") { screen.paints().count == 2 }
+        screen.window.traitOverrides.preferredContentSizeCategory = text
+        // Half of each. They are 140 points high there, and there is a spot every four points.
+        let half = 140 * 140 * 1920 / 1080 / 16 / 2
+        try await screen.until("Both pictures") {
+            let spots = screen.spots()
+            return [Paint.magenta, .green].allSatisfy { paint in spots.count { $0 == paint } >= half }
+        }
+        // Wherever its button is.
+        try await screen.press(Self.delete, .command)
+        try await until { desk.session.isQueued("a") }
     }
 
     /// iOS repeats a key that is held down.
