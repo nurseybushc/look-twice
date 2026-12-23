@@ -109,6 +109,17 @@ import Testing
         #expect(session.message?.text == String(localized: Lock.unresolvedAttempt.line))
     }
 
+    /// A photo has gone, and the others were grouped anew just before the tap.
+    @Test func aRefusedMoveBackClaimsNothing() async throws {
+        let session = try await open()
+        let group = try #require(session.queue.groups.first)
+        await session.keepAll(in: group)
+        library.remove([group.members[0]])
+        try await until { session.queue.groups.first?.members.count == 3 }
+        await session.moveBack(group)
+        #expect(session.message?.text == String(localized: DecisionRefusal.regrouped.line))
+    }
+
     /// The photo has just gone, and its decision with it. The keeper is the same as before.
     @Test func aRefusedKeeperClaimsNothing() async throws {
         let session = try await open()

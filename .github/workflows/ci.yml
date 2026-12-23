@@ -164,7 +164,7 @@ jobs:
         run: python3 .github/rules/seed.py "${IPHONE##*id=}" .build/fixtures
       # Each of the next three runs whatever became of the one before, so one run says all there is to say. The kills
       # come first, because the app offers no second copy of an item. With exec a time limit ends xcodebuild itself. It
-      # would go on beside the next run else.
+      # would go on beside the next run else. The last of the three has no exec, and no run comes after it.
       - name: Kill the app at every step of a copy job, and while iOS asks about a delete
         if: ${{ !cancelled() && steps.library.outcome == 'success' }}
         timeout-minutes: 45

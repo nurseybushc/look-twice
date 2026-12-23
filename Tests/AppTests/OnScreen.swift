@@ -156,16 +156,19 @@ final class OnScreen {
 
     // MARK: Keys
 
+    /// - Parameter times: so fast that the screen stays the same in between.
     func press(
-        _ key: String, _ modifiers: UIKeyModifierFlags = [], sourceLocation: SourceLocation = #_sourceLocation
+        _ key: String, _ modifiers: UIKeyModifierFlags = [], times: Int = 1,
+        sourceLocation: SourceLocation = #_sourceLocation
     ) async throws {
         try await untilDrawn(sourceLocation: sourceLocation)
         try await until("The key", sourceLocation: sourceLocation) { command(key, modifiers) != nil }
         let (command, controller) = try #require(command(key, modifiers), sourceLocation: sourceLocation)
         let action = try #require(command.action, sourceLocation: sourceLocation)
-        let target = controller.target(forAction: action, withSender: command) as? NSObject
-        _ = try #require(target, "Nothing takes the key.", sourceLocation: sourceLocation)
-            .perform(action, with: command)
+        let target = try #require(
+            controller.target(forAction: action, withSender: command) as? NSObject, "Nothing takes the key.",
+            sourceLocation: sourceLocation)
+        for _ in 0..<times { target.perform(action, with: command) }
     }
 
     /// Whether anything on the screen has this key now.

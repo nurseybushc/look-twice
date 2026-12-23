@@ -145,6 +145,20 @@ import Testing
         try await read(list, in: session)
     }
 
+    /// Or Back would seem to do nothing.
+    @Test func whatIsAskedForTwiceOpensOnce() async throws {
+        let album = try await Album(["a"])
+        await album.session.delete("a", from: .months)
+        try await until { !album.session.queue.decisions.isEmpty }
+        let (_, screen) = try await open(album, height: 600)
+        defer { screen.close() }
+        let depth = screen.depth
+        try await screen.press("p", times: 2)
+        try await screen.until("The photos") { screen.depth > depth }
+        try await screen.untilDrawn()
+        #expect(screen.depth == depth + 1)
+    }
+
     @Test func theTickHasAKeyOnlyOnceItsStatementWasRead() async throws {
         let album = try await Album(["a"])
         await album.session.engine.setSharesLibrary(true)

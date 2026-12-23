@@ -146,11 +146,14 @@ class PhotosTestsTests(unittest.TestCase):
             if own:
                 scratch.write(folder, "Config/Signing.local.xcconfig", own)
             for name in ("xcrun", "xcodebuild"):
-                scratch.write(folder, name, '#!/bin/bash\necho "%s $*" >> "$RUNNER_TEMP/calls"\n' % name)
+                scratch.write(folder, name, '#!/bin/bash\necho "%s $*" >> "$RUNNER_TEMP/calls"\n'
+                                            'echo $PPID > "$RUNNER_TEMP/parent"\n' % name)
                 os.chmod(os.path.join(folder, name), 0o755)
             subprocess.run(["bash", os.path.join(folder, self.SCRIPT), *arguments], check=True,
                            env={"PATH": folder + ":/usr/bin:/bin", "RUNNER_TEMP": folder,
                                 "IPHONE": "platform=iOS Simulator,id=UDID"})
+            with open(os.path.join(folder, "parent"), encoding="utf-8") as parent:
+                self.parent = int(parent.read())
             with open(os.path.join(folder, "calls"), encoding="utf-8") as calls:
                 return calls.read().splitlines()
 
@@ -169,6 +172,11 @@ class PhotosTestsTests(unittest.TestCase):
     def testAnIdentifierOfOnesOwnGoesFirst(self):
         remove, _ = self.calls("welcome", "new", "ATests", own="DEVELOPMENT_TEAM = TEAM\nLOOKTWICE_ID = own\n")
         self.assertEqual(remove, "xcrun simctl uninstall UDID own")
+
+    def testNoShellIsLeftBetweenCIAndTheTests(self):
+        """At a time limit CI ends what it has started. A shell would end by itself then, and the tests go on."""
+        self.calls("library", "full", "ATests")
+        self.assertEqual(self.parent, os.getpid())
 
     def testEveryTestThatIsToBeRunIsThere(self):
         """xcodebuild runs nothing for a name that no test has, and calls that a success."""

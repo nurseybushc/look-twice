@@ -109,6 +109,31 @@ import UIKit
         #expect(session.override?.item == "tree")
     }
 
+    /// In the tour the app asks in the place of iOS. The queue can take a while until then, and the user can have closed
+    /// the wait.
+    @Test(arguments: [0, 200, 1000]) func whatTheTourAsksComesUpOnceTheWaitHasGone(delay: Int) async throws {
+        let (album, screen) = try await open()
+        defer { screen.close() }
+        await album.model.tour(true)
+        let session = try #require(album.model.session)
+        #expect(session.isSample)
+        await session.delete("bench", from: .months)
+        album.navigator.go(to: .queue)
+        await session.openReview(over: album.navigator)
+        let review = try #require(session.review)
+        review.hasRead = true
+        try await screen.until("The list") { screen.layers == [.cover] }
+        let queue = await session.holdQueue()
+        review.confirm()
+        // The wait closes at once, and the queue hears of that later.
+        Task { await review.leave() }
+        try await until { session.review == nil }
+        try await Task.sleep(for: .milliseconds(delay))
+        queue.signal()
+        try await screen.until("The question") { screen.layers == [.question] }
+        #expect(session.samplePrompt?.count == 1)
+    }
+
     /// A window can be made narrower or wider at any time, also while the question is still on its way.
     @Test(arguments: [200, 1000], [UIUserInterfaceSizeClass.compact, .regular])
     func aQuestionStaysWhenTheLayoutsSwap(delay: Int, to width: UIUserInterfaceSizeClass) async throws {
@@ -182,5 +207,16 @@ import UIKit
         album.navigator.asking = nil
         try await screen.until("The question") { screen.layers == [.question] }
         #expect(album.session.override?.item == "tree")
+    }
+
+    /// SwiftUI hears of both at once then.
+    @Test func aQuestionThatIsAskedTogetherWithTheCopySheetComesUpAfterIt() async throws {
+        let (album, screen) = try await open()
+        defer { screen.close() }
+        album.navigator.asking = CopyQuestion(items: [])
+        album.session.override = Override(item: "tree", source: .months, protections: [.favorite])
+        try await screen.until("The sheet") { screen.layers == [.sheet] }
+        album.navigator.asking = nil
+        try await screen.until("The question") { screen.layers == [.question] }
     }
 }
