@@ -257,7 +257,11 @@ final class Session {
     /// What is asked before a protected item is queued. It names the item, because the row or card it was on can have
     /// moved under the user's finger.
     func question(_ override: Override) -> String {
-        let name = index.rows[override.item].map(spokenName(of:))
+        let row = index.rows[override.item]
+        // With its number in the group only where the screen shows that one. A month counts its photos in its own way,
+        // and a list doesn’t count them.
+        let isInGroup = [.groups, .compare].contains(override.source)
+        let name = isInGroup ? row.map(spokenName(of:)) : row?.spokenName
         return [name, override.protections.overrideQuestion].compactMap(\.self).joined(separator: "\n")
     }
 

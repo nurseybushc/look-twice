@@ -20,6 +20,19 @@ import Testing
         #expect(session.engine.queue.updates.value.decisions["harbor"]?.overridden == [.favorite])
     }
 
+    /// A month counts its photos in its own way, and would seem to show another one. A list doesn’t count them.
+    @Test func itGivesTheNumberInTheGroupOnlyWhereTheScreenDoes() async throws {
+        let session = try await Album(["a", "b"]).session
+        let photo = try #require(session.index.rows["b"])
+        let numbered = session.spokenName(of: photo)
+        try #require(numbered != photo.spokenName)
+        for source in DecisionSource.allCases {
+            let name = [.groups, .compare].contains(source) ? numbered : photo.spokenName
+            let question = session.question(Override(item: "b", source: source, protections: [.favorite]))
+            #expect(question.hasPrefix(name + "\n"), "\(source)")
+        }
+    }
+
     /// The original goes, and the copy is what stays.
     @Test func forAnOriginalWithACopyItNamesTheOriginal() async throws {
         var photos = try await OwnPhotos()
