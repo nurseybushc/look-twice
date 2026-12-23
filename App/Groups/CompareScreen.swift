@@ -10,7 +10,7 @@ struct CompareScreen: View {
     @Environment(Navigator.self) private var navigator
 
     var body: some View {
-        FollowedGroup(id: group) {
+        FollowedGroup(id: group, photos: [left, right]) {
             CompareView(id: group, group: $0, start: navigator.photosInCompare[group] ?? [left, right])
         }
     }

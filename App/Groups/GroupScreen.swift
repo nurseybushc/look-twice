@@ -9,7 +9,9 @@ struct GroupScreen: View {
     @Environment(Navigator.self) private var navigator
 
     var body: some View {
-        FollowedGroup(id: id) { GroupView(id: id, group: $0, start: navigator.photoInGroup[id] ?? at) }
+        FollowedGroup(id: id, photos: at.map { [$0] } ?? []) {
+            GroupView(id: id, group: $0, start: navigator.photoInGroup[id] ?? at)
+        }
     }
 }
 

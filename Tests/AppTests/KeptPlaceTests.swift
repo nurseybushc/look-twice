@@ -34,6 +34,21 @@ import Testing
         #expect(!navigator.showsReviewed)
     }
 
+    /// Grouped again, a group has another name than its step.
+    @Test func whatBecameOfAGroupIsKnownUntilItIsOpenedAnew() {
+        let now = PhotoGroup(kind: .burst("burst"), members: ["a", "b"], ranking: ["a", "b"], lostOn: [:])
+        navigator.go(to: .similar, [.group(group)])
+        navigator.groupNow[group] = now
+        navigator.chosen = .queue
+        navigator.chosen = .similar
+        #expect(navigator.groupNow[group] == now)
+        // Its screen is still on its way out.
+        navigator.back()
+        #expect(navigator.groupNow[group] == now)
+        navigator.open(.group(group))
+        #expect(navigator.groupNow[group] == nil)
+    }
+
     /// A list is sorted anew for somebody who comes from another place, and not for somebody who closes a photo.
     @Test func onlyAnotherPlaceMakesItAnotherVisit() {
         navigator.go(to: .similar)

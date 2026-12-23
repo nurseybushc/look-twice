@@ -4,42 +4,41 @@ import SwiftUI
 /// Keeps a screen on its group while photos come, go and are grouped again. A group is named by its exact
 /// members, so one photo more or less gives it another name.
 struct FollowedGroup<Content: View>: View {
+    /// The name the group was opened with.
     let id: PhotoGroup.ID
+    /// Photos it was opened for. They still find it when it had another name by then.
+    let photos: [ItemID]
     @ViewBuilder let content: (PhotoGroup) -> Content
 
     @Environment(Session.self) private var session
-    @State private var latest: PhotoGroup?
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
-        let group = session.group(latest?.id ?? id)
+        let group = group
         Group {
-            if let group, session.present(in: group).count > 1 {
-                content(group)
-            } else {
-                ChangedGroup().onChange(of: session.queue.groups, initial: true) { follow() }
-            }
+            if let group, session.present(in: group).count > 1 { content(group) } else { ChangedGroup() }
         }
-        .onChange(of: group, initial: true) { if let group { latest = group } }
+        .onChange(of: group, initial: true) {
+            guard let group else { return }
+            let last = navigator.groupNow[id]
+            navigator.groupNow[id] = group
+            if let last, last.id != group.id { session.say("This group has changed. These are its photos now.") }
+        }
     }
 
-    /// Opens the group that holds most of the photos, if there is one.
-    private func follow() {
-        guard let latest, session.group(latest.id) == nil else { return }
-        let members = Set(latest.members)
-        let next = session.queue.groups.first { $0.members.count(where: members.contains) * 2 > members.count }
-        if let next {
-            self.latest = next
-            session.say("This group has changed. These are its photos now.")
-        } else {
-            // Said by the screen itself, and no longer true of an earlier line.
-            session.message = nil
-            AccessibilityNotification.Announcement(String(localized: "This group has changed")).post()
-        }
+    /// Once its photos are grouped again, the group that holds most of them.
+    private var group: PhotoGroup? {
+        let last = navigator.groupNow[id]
+        let members = Set(last?.members ?? photos)
+        return session.group(last?.id ?? id)
+            ?? session.queue.groups.first { $0.members.count(where: members.contains) * 2 > members.count }
     }
 }
 
 private struct ChangedGroup: View {
+    @Environment(Session.self) private var session
     @Environment(Navigator.self) private var navigator
+    @State private var isSaid = false
 
     var body: some View {
         ContentUnavailableView {
@@ -50,6 +49,14 @@ private struct ChangedGroup: View {
             Button("Back to similar photos") { navigator.go(to: .similar) }
                 .buttonStyle(.roomy)
                 .controlSize(.large)
+        }
+        .onAppear {
+            // Once, and not whenever the user comes back to its tab. A line there is about something else by then.
+            guard !isSaid else { return }
+            isSaid = true
+            // An earlier line about the group is no longer true.
+            session.message = nil
+            AccessibilityNotification.Announcement(String(localized: "This group has changed")).post()
         }
     }
 }

@@ -40,10 +40,17 @@ final class Navigator {
         didSet {
             // A group or comparison that was opened or closed, in whichever way, starts where its step says.
             for place in Set(steps.keys).union(oldValue.keys) {
-                for step in Set(steps[place] ?? []).symmetricDifference(oldValue[place] ?? []) {
+                let before = Set(oldValue[place] ?? [])
+                for step in before.symmetricDifference(steps[place] ?? []) {
+                    // One that was closed is on screen until it has slid away, and shows its group until then.
+                    let isOpened = !before.contains(step)
                     switch step {
-                    case .group(let id, _): photoInGroup[id] = nil
-                    case .compare(let id, _, _): photosInCompare[id] = nil
+                    case .group(let id, _):
+                        photoInGroup[id] = nil
+                        if isOpened { groupNow[id] = nil }
+                    case .compare(let id, _, _):
+                        photosInCompare[id] = nil
+                        if isOpened { groupNow[id] = nil }
                     default: break
                     }
                 }
@@ -55,6 +62,8 @@ final class Navigator {
     /// The photo on screen in an open group. The two layouts have no view in common, so a view alone would forget it
     /// when a window is resized.
     var photoInGroup: [PhotoGroup.ID: ItemID] = [:]
+    /// An open group as it is now, under the name it was opened with. Grouped again, it has another one.
+    var groupNow: [PhotoGroup.ID: PhotoGroup] = [:]
     /// The two photos on screen in an open comparison.
     var photosInCompare: [PhotoGroup.ID: [ItemID]] = [:]
     /// Whether Similar shows the groups that were kept whole.

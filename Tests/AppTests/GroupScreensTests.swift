@@ -62,6 +62,66 @@ import Testing
         #expect(album.navigator.photosInCompare[group] == ["d", "c"])
     }
 
+    /// The cards are a moment behind the groups, and a tap can come in that moment.
+    @Test func aCardOpensTheGroupThatItsPhotoIsInByNow() async throws {
+        let album = try await Album(["a", "b", "c"])
+        let card = album.groups[0].id
+        album.navigator.go(to: .similar)
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        album.library.remove(["a"])
+        try await screen.until { album.session.group(card) == nil }
+        album.navigator.open(.group(card, at: "b"))
+        try await screen.untilDrawn()
+        #expect(screen.takes("\u{8}"))
+        #expect(album.navigator.photoInGroup[card] == "b")
+    }
+
+    @Test func aGroupThatWasPutTogetherAnewStaysOpenInTheOtherLayout() async throws {
+        let album = try await Album(["a", "b", "c", "d"])
+        let group = album.groups[0].id
+        // At its keeper, and not at a photo that would find the group again.
+        album.navigator.go(to: .similar, [.group(group)])
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        try await screen.press(UIKeyCommand.inputLeftArrow)
+        try await screen.until { album.navigator.photoInGroup[group] == "c" }
+        album.library.remove(["a"])
+        try await screen.until { album.session.message != nil }
+        album.session.message = nil
+        screen.window.traitOverrides.horizontalSizeClass = .regular
+        try await screen.untilDrawn()
+        #expect(screen.takes("\u{8}"))
+        #expect(album.navigator.photoInGroup[group] == "c")
+        // Turning a phone changes nothing about the group.
+        #expect(album.session.message == nil)
+    }
+
+    /// The screen says once that its group is gone. A line that comes after that is about something else.
+    @Test func aGroupThatIsGoneTakesNoLaterLineAway() async throws {
+        let album = try await Album(["a", "b"], ["c", "d"])
+        album.navigator.go(to: .similar, [.group(album.groups[0].id)])
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        try await screen.until { screen.takes("\u{8}") }
+        album.library.remove(["a"])
+        try await screen.until { album.session.queue.groups.count == 1 }
+        try await screen.untilDrawn()
+        // A long one, because a line leaves by itself once there was time to read it.
+        let line = Message(text: String(repeating: "Something else. ", count: 500))
+        album.session.message = line
+        album.add(["e", "f"], hour: 1)
+        try await screen.until { album.session.queue.groups.count == 2 }
+        try await screen.untilDrawn()
+        #expect(album.session.message == line)
+        // In a tab the screen appears again each time the user comes back.
+        for tab in [Place.queue, .similar] {
+            album.navigator.tab = tab
+            try await screen.untilDrawn()
+        }
+        #expect(album.session.message == line)
+    }
+
     /// A list builds all of its sections at once. With one for each card, a large library took seconds to open.
     @Test func thousandsOfGroupsOpenAsFastAsAFew() async throws {
         func opening(_ count: Int) async throws -> UInt64 {
