@@ -100,6 +100,14 @@ class SeedTests(unittest.TestCase):
             self.assertTrue(seed.add("UDID", ["a.heic"]))
         self.assertIsNone(run.call_args[1].get("timeout"))
 
+    def testWhatFinderLeavesInAFolderStaysOut(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.object(seed, "add", return_value=True) as add:
+            for name in (".DS_Store", "a.heic"):
+                scratch.write(folder, name, "")
+            self.assertEqual(seed.main("UDID", folder), 0)
+            add.assert_called_once_with("UDID", [os.path.join(folder, "a.heic")])
+
     def testAnItemThatDoesNotGoInIsTriedAgainAndThenNamed(self):
         for answers, result, said in (([False, True], 0, "added a.heic"), ([False] * seed.TRIES, 1, "::error")):
             with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as output, \

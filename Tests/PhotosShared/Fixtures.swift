@@ -55,7 +55,8 @@ enum Fixtures {
             try Test.cancel("FIXTURE_FOLDER does not say where the files are that this library was filled from.")
         }
         let files = try FileManager.default.contentsOfDirectory(
-            at: URL(filePath: folder, directoryHint: .isDirectory), includingPropertiesForKeys: nil)
+            at: URL(filePath: folder, directoryHint: .isDirectory), includingPropertiesForKeys: nil,
+            options: .skipsHiddenFiles)
         return Dictionary(uniqueKeysWithValues: files.map { ($0.lastPathComponent, $0) })
     }
 }

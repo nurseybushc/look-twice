@@ -34,7 +34,8 @@ def add(simulator, files):
 
 
 def main(simulator, folder):
-    for names in items(os.listdir(folder)):
+    # Without what Finder leaves in a folder.
+    for names in items(name for name in os.listdir(folder) if not name.startswith(".")):
         files = [os.path.join(folder, name) for name in names]
         for attempt in range(TRIES):
             if add(simulator, files):
