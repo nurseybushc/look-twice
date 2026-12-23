@@ -128,15 +128,6 @@ private struct ReviewBar: ViewModifier {
     }
 }
 
-extension View {
-    /// An action bar that comes and goes. What it belongs to stays the same view, and so keeps its place.
-    func actionBar(isShown: Bool, @ViewBuilder _ buttons: () -> some View) -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) {
-            if isShown { Color.clear.frame(height: 0).actionBar(buttons) }
-        }
-    }
-}
-
 /// What the user has to know about the queue as a whole, in the order of its weight.
 private struct QueueNotices: View {
     @Environment(Session.self) private var session

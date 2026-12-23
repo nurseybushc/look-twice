@@ -3,15 +3,24 @@ import SwiftUI
 extension View {
     /// The main actions of a screen, always in reach at its foot. Side by side, or one above the other
     /// when their words need the room.
-    /// - Parameter isSolid: false in a sheet that lets what is behind it shine through. A solid bar would be a block of
-    ///   another color there.
+    /// - Parameters:
+    ///   - isShown: false while there is nothing to do. The bar comes and goes, and what it belongs to stays the same
+    ///     view, which keeps its place in a list.
+    ///   - isSolid: false in a sheet that lets what is behind it shine through. A solid bar would be a block of
+    ///     another color there.
     @ViewBuilder
-    func actionBar(isSolid: Bool = true, @ViewBuilder _ buttons: () -> some View) -> some View {
+    func actionBar(
+        isShown: Bool = true, isSolid: Bool = true, @ViewBuilder _ buttons: () -> some View
+    ) -> some View {
         if #available(iOS 26, *), !isSolid {
             // The system fades what scrolls under this one, and draws nothing where nothing does.
-            safeAreaBar(edge: .bottom, spacing: 0) { ActionBar(isSolid: false, buttons: buttons()) }
+            safeAreaBar(edge: .bottom, spacing: 0) {
+                if isShown { ActionBar(isSolid: false, buttons: buttons()) }
+            }
         } else {
-            safeAreaInset(edge: .bottom, spacing: 0) { ActionBar(isSolid: true, buttons: buttons()) }
+            safeAreaInset(edge: .bottom, spacing: 0) {
+                if isShown { ActionBar(isSolid: true, buttons: buttons()) }
+            }
         }
     }
 }

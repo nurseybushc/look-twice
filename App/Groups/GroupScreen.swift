@@ -50,6 +50,7 @@ private struct GroupView: View {
             let row = session.index.rows[current]
         {
             let viewer = ItemViewer(row: row, original: original, zoom: $zoom)
+            let groupButtons = GroupButtons(group: group, hasKeys: true)
             let details = VStack(alignment: .leading, spacing: 12) {
                 MemberStrip(group: group, photos: photos, current: Binding { current } set: { item = $0 })
                 MemberDetails(row: row, group: group, source: .groups)
@@ -57,7 +58,7 @@ private struct GroupView: View {
                 if let line = session.others(of: group).line, line != session.locks(on: row).line {
                     Text(line).font(.footnote)
                 }
-                if isShort { FlowLayout(spacing: 8) { GroupButtons(group: group, hasKeys: true) }.buttonStyle(.roomy) }
+                if isShort { FlowLayout(spacing: 8) { groupButtons }.buttonStyle(.roomy) }
                 if group.isReviewed {
                     FlowLayout(spacing: 12) {
                         Text("This group is under Reviewed.").font(.footnote).frame(minHeight: 44)
@@ -77,7 +78,7 @@ private struct GroupView: View {
                     HStack(spacing: 0) {
                         viewer
                         // A stack of its own, or the line above the bar would stand upright.
-                        VStack { ScrollView { details }.modifier(GroupBar(group: group, isShown: !isShort)) }
+                        VStack { ScrollView { details }.actionBar(isShown: !isShort) { groupButtons } }
                             .frame(width: min(Self.panel, space.width / 2))
                     }
                 } else {
@@ -91,7 +92,7 @@ private struct GroupView: View {
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
-                    .modifier(GroupBar(group: group, isShown: !isShort))
+                    .actionBar(isShown: !isShort) { groupButtons }
                 }
             }
             .onGeometryChange(for: CGSize.self) { $0.size } action: { space = $0 }
@@ -119,15 +120,6 @@ private struct GroupView: View {
         let beside = min(space.width - min(Self.panel, space.width / 2), space.height * keeper.ratio)
         let stacked = min(space.width, max(Self.leastPicture, space.height - wordsHeight) * keeper.ratio)
         return beside > stacked
-    }
-}
-
-private struct GroupBar: ViewModifier {
-    let group: PhotoGroup
-    let isShown: Bool
-
-    func body(content: Content) -> some View {
-        if isShown { content.actionBar { GroupButtons(group: group, hasKeys: true) } } else { content }
     }
 }
 
