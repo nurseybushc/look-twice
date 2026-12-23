@@ -28,12 +28,9 @@ final class Album {
         var gates = Gates()
         // The fake analyzer says how far apart two photos are, so any threshold does.
         gates.levels = [.standard: 1]
-        let parts = ReviewEngine.Parts(
-            library: library, deleter: library, saver: library, exporter: FakeExporter(library), files: library,
-            analyzer: analyzer, store: MemoryStore(), attemptJournal: MemoryJournal(), copyJournal: MemoryJournal(),
-            gates: gates, workspace: .temporaryDirectory.appending(component: UUID().uuidString))
+        let parts = ReviewEngine.Parts(inMemory: library, analyzer: analyzer, gates: gates)
         let session = Session(engine: try await ReviewEngine(parts), media: pictures)
-        model = AppModel(own: OwnLibrary { session } askForAccess: {} chooseMore: {}, container: nil)
+        model = AppModel(session)
         for (number, photos) in groups.enumerated() { add(photos, hour: -number) }
         await model.start()
         await session.engine.finishWork()

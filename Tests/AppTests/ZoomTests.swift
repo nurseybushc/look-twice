@@ -41,7 +41,7 @@ import Testing
     }
 
     /// The arrows by themselves go on to another photo.
-    @Test(.enabled { await OnScreen.isPossible }) func keysMoveAZoomedPicture() async throws {
+    @Test func keysMoveAZoomedPicture() async throws {
         let shown = Shown()
         let screen = try await OnScreen(Screen(shown: shown))
         defer { screen.close() }

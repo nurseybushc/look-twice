@@ -281,14 +281,7 @@ import Testing
         let run = try open(9)
         try await tap(.keep, in: run)
         try await tap(.delete, in: run)
-        library.onPrompt { _ in .noAnswer(removing: false) }
-        guard case .opened(let list, _) = await session.engine.openReview(of: ["recording"]) else {
-            Issue.record("There is no final review.")
-            return
-        }
-        let request = Task { await session.engine.queue.confirm(list.id) }
-        defer { request.cancel() }
-        try await until { !session.queue.locks.unresolved.isEmpty }
+        try await session.send("recording", from: library)
         library.edit("recording")
         try await until { session.queue.decisions["recording"]?.stale != nil }
         #expect(run.result(in: session) == .init(kept: 1, queued: 1))

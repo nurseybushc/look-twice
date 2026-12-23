@@ -61,9 +61,7 @@ import Testing
         // As the cover does that it comes up in.
         album.navigator.isCovered = true
         let screen = try await OnScreen(
-            ReviewScreen(review: review)
-                .environment(album.model).environment(album.navigator).environment(album.session)
-                .frame(width: 375, height: height))
+            ReviewScreen(review: review).frame(width: 375, height: height), in: album.model)
         try await screen.until("The list") { screen.lists.first.map { $0.contentSize.height > 0 } ?? false }
         return (album.session, screen)
     }
@@ -86,14 +84,14 @@ import Testing
         }
     }
 
-    @Test(.enabled { await OnScreen.isPossible }) func whatIsAllInViewIsReadWithoutATap() async throws {
+    @Test func whatIsAllInViewIsReadWithoutATap() async throws {
         let (session, screen) = try await open(1, height: 1200)
         defer { screen.close() }
         try await screen.until("The end of the wait") { session.review?.hasRead == true }
     }
 
     /// The last statements would lie under it and count as read.
-    @Test(.enabled { await OnScreen.isPossible }) func noLineAboutAnotherScreenLiesOverTheList() async throws {
+    @Test func noLineAboutAnotherScreenLiesOverTheList() async throws {
         let (session, screen) = try await open(1, height: 600)
         defer { screen.close() }
         session.say("3 sizes are exact now.")
@@ -104,7 +102,7 @@ import Testing
     }
 
     /// It takes a moment until lines count, and that is over before a finger is at the statements.
-    @Test(.enabled { await OnScreen.isPossible }) func whoScrollsAtOnceReadsToo() async throws {
+    @Test func whoScrollsAtOnceReadsToo() async throws {
         let (session, screen) = try await open(40, height: 560)
         defer { screen.close() }
         let list = screen.lists[0]
@@ -113,7 +111,7 @@ import Testing
     }
 
     /// The notice about emptied days and months only adds a reason to keep something.
-    @Test(.enabled { await OnScreen.isPossible }) func confirmWaitsForNoSecondLook() async throws {
+    @Test func confirmWaitsForNoSecondLook() async throws {
         let photos = (0..<40).map { ItemID("photo-\($0)") }
         let album = try await Album(photos.map { [$0] })
         for photo in photos { await album.session.delete(photo, from: .months) }
@@ -128,7 +126,7 @@ import Testing
         try await read(list, in: session)
     }
 
-    @Test(.enabled { await OnScreen.isPossible }) func theTickHasAKeyOnlyOnceItsStatementWasRead() async throws {
+    @Test func theTickHasAKeyOnlyOnceItsStatementWasRead() async throws {
         let album = try await Album(["a"])
         await album.session.engine.setSharesLibrary(true)
         await album.session.delete("a", from: .months)
@@ -146,12 +144,12 @@ import Testing
 
     /// The statements alone are several screens long there, as they are in the largest text on any phone. A list that
     /// forgets the height of its pictures on the way throws the finger back to them.
-    @Test(.enabled { await OnScreen.isPossible }) func theEndIsInReachOnTheSmallestScreen() async throws {
+    @Test func theEndIsInReachOnTheSmallestScreen() async throws {
         let (session, screen) = try await open(4, height: 300)
         defer { screen.close() }
+        let list = screen.lists[0], usual = list.contentSize.height
         screen.window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
-        try await screen.untilDrawn()
-        let list = screen.lists[0]
+        try await screen.until("The large words") { list.contentSize.height > 2 * usual }
         try await read(list, in: session)
         // Confirm has no bar here. Read on, above the pictures, now leads to it, and it can come up under the finger.
         list.contentOffset.y = 0

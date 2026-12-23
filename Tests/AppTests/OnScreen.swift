@@ -5,9 +5,6 @@ import Testing
 
 /// A screen in a window of its own, for what shows only once it is drawn: what a key does, and which picture is there.
 final class OnScreen {
-    /// Tests that run from a command line have no application around them, and no window to draw in.
-    static let isPossible = UIApplication.shared.isKind(of: UIApplication.self)
-
     let window: UIWindow
     private let drawings = Drawings()
 
@@ -23,10 +20,9 @@ final class OnScreen {
         window.isHidden = false
     }
 
-    /// The app's own screens on these photos.
-    convenience init(_ album: Album) async throws {
-        try await self.init(
-            RootView().environment(album.model).environment(album.navigator).environment(album.session))
+    /// A screen of the app, or all of them, on the user's own library.
+    convenience init(_ view: some View = RootView(), in model: AppModel) async throws {
+        try await self.init(view.environment(model).environment(model.navigator).environment(model.library))
     }
 
     func close() {
@@ -36,17 +32,13 @@ final class OnScreen {
 
     // MARK: Waiting
 
-    /// Gives up when the time limit cancels the test, and says what was still to come.
+    /// Says what was on screen instead.
     func until(
         _ what: String = "What the test waited for", sourceLocation: SourceLocation = #_sourceLocation,
         _ isSo: () -> Bool
     ) async throws {
-        while !isSo() {
-            do { try await Task.sleep(for: .milliseconds(10)) } catch {
-                Issue.record("\(what) did not come. On screen: \(paints())", sourceLocation: sourceLocation)
-                throw error
-            }
-        }
+        try #require(
+            await comes(isSo), "\(what) did not come. On screen: \(paints())", sourceLocation: sourceLocation)
     }
 
     /// Until what has changed is drawn. That takes more than one drawing, because one change leads to the next, and the
@@ -66,6 +58,40 @@ final class OnScreen {
             controller.transitionCoordinator != nil || controller.children.contains(where: moves)
         }
         return window.rootViewController.map(moves) ?? false
+    }
+
+    // MARK: Lists
+
+    /// Everything that scrolls.
+    var lists: [UIScrollView] {
+        func lists(in view: UIView) -> [UIScrollView] {
+            [view as? UIScrollView].compactMap(\.self) + view.subviews.flatMap(lists)
+        }
+        return lists(in: window)
+    }
+
+    /// Waits until a tap gets to the list, and sees that none does right after a change. A slow machine can miss that
+    /// moment, so each change begins another one.
+    func untilSettled(
+        sourceLocation: SourceLocation = #_sourceLocation, after change: () async -> Void
+    ) async throws {
+        try await until("A list that takes a tap", sourceLocation: sourceLocation) { reachesList }
+        var changes = 0
+        repeat {
+            changes += 1
+            try #require(
+                changes <= 100, "A tap got to the list after every change.", sourceLocation: sourceLocation)
+            await change()
+            for _ in 0..<20 where reachesList { try await Task.sleep(for: .milliseconds(10)) }
+        } while reachesList
+        try await until("The end of the moment", sourceLocation: sourceLocation) { reachesList }
+    }
+
+    /// Whether a tap gets to the list, or to the words of a group. In a wide window those stand on the right.
+    var reachesList: Bool {
+        var view = window.hitTest(CGPoint(x: window.bounds.width * 0.8, y: window.bounds.midY), with: nil)
+        while let now = view, !(now is UIScrollView) { view = now.superview }
+        return view != nil
     }
 
     // MARK: Keys

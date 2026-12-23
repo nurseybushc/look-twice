@@ -4,7 +4,7 @@ import Testing
 @testable import LookTwice
 
 /// The buttons of the app with Increase Contrast.
-@Suite(.enabled { await OnScreen.isPossible }, .timeLimit(.minutes(5))) struct RoomyButtonTests {
+@Suite(.timeLimit(.minutes(5))) struct RoomyButtonTests {
     /// Apple asks for 4.5 to 1.
     @Test(arguments: [UIUserInterfaceStyle.light, .dark], [ButtonRole?.none, .destructive])
     func aLabelStandsOutFromWhatIsBehindIt(style: UIUserInterfaceStyle, role: ButtonRole?) async throws {

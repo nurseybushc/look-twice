@@ -32,13 +32,9 @@ import Testing
         gates.rawQueueing = true
         gates.copyJobs = true
         gates.realDeletes = canDelete
-        let parts = ReviewEngine.Parts(
-            library: library, deleter: canDelete ? library : nil, saver: library, exporter: FakeExporter(library),
-            files: library, analyzer: analyzer, store: MemoryStore(), attemptJournal: MemoryJournal(),
-            copyJournal: MemoryJournal(), gates: gates,
-            workspace: .temporaryDirectory.appending(component: UUID().uuidString))
-        let media = SampleMedia(library: library, manifest: try SampleManifest.load())
-        let session = Session(engine: try await ReviewEngine(parts), media: media)
+        var parts = ReviewEngine.Parts(inMemory: library, analyzer: analyzer, gates: gates)
+        if !canDelete { parts.deleter = nil }
+        let session = try await Session(parts, on: library)
         await session.start()
         await session.engine.finishWork()
         try await until { session.index.rows.count == 8 && session.queue.groups.count == 1 }
@@ -336,7 +332,7 @@ import Testing
 
     /// The answer can come while an item from the queue is open, and Done goes back to it. Only an empty queue has
     /// nothing more to offer.
-    @Test(.enabled { await OnScreen.isPossible }, arguments: [true, false])
+    @Test(arguments: [true, false])
     func doneGoesHomeFromAnEmptyQueueAndNowhereElse(isItemOpen: Bool) async throws {
         let session = try await open()
         try await queue("bench", in: session)
@@ -355,7 +351,7 @@ import Testing
     }
 
     /// The bar comes up with the first photo that can be sent. Whoever goes through the others is far down by then.
-    @Test(.enabled { await OnScreen.isPossible }) func theListKeepsItsPlaceWhenItsBarComesUp() async throws {
+    @Test func theListKeepsItsPlaceWhenItsBarComesUp() async throws {
         let album = try await Album([(0..<10).map { ItemID("photo-\($0)") }])
         let session = album.session
         let group = try #require(album.groups.first)
@@ -363,9 +359,7 @@ import Testing
         await session.delete(group.keeper, from: .groups)
         try await until { session.queue.needingAnotherLook.count == group.members.count }
         let screen = try await OnScreen(
-            NavigationStack { QueueScreen() }
-                .environment(album.model).environment(album.navigator).environment(session)
-                .frame(width: 393, height: 640))
+            NavigationStack { QueueScreen() }.frame(width: 393, height: 640), in: album.model)
         defer { screen.close() }
         try await screen.untilDrawn()
         try #require(!screen.takes("\r", .command))

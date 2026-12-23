@@ -5,21 +5,21 @@ import Testing
 @testable import LookTwiceCore
 
 /// Similar and the screens of one group, while photos come and go and the user moves around.
-@Suite(.enabled { await OnScreen.isPossible }, .timeLimit(.minutes(5))) struct GroupScreensTests {
+@Suite(.timeLimit(.minutes(5))) struct GroupScreensTests {
     /// As when they are deleted in Photos, or access to them is taken away. The groups hear of it last.
     @Test(arguments: [false, true])
     func allPhotosOfAnOpenGroupCanGoAtOnce(isComparing: Bool) async throws {
         let album = try await Album(["a", "b", "c"])
         let group = album.groups[0].id
         album.navigator.go(to: .similar, [isComparing ? .compare(group, "c", "a") : .group(group)])
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
-        try await screen.until { screen.takes("\u{8}") }
+        try await screen.until { screen.takes(UIKeyCommand.inputDelete) }
         try await screen.untilDrawn()
         album.changeIndex { $0.rows = [:] }
         try await screen.until { album.session.index.rows.isEmpty }
         try await screen.untilDrawn()
-        #expect(!screen.takes("\u{8}"))
+        #expect(!screen.takes(UIKeyCommand.inputDelete))
     }
 
     /// At two qualities the better picture would look like the better photo.
@@ -28,7 +28,7 @@ import Testing
         album.pictures.paints = ["a": .magenta, "b": .green, "c": .yellow]
         let group = album.groups[0].id
         album.navigator.go(to: .similar, [.compare(group, "c", "a")])
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         try await screen.until { Set(screen.paints()) == [.yellow, .magenta] }
 
@@ -52,7 +52,7 @@ import Testing
         let album = try await Album(["a", "b", "c", "d"])
         let group = album.groups[0].id
         album.navigator.go(to: .similar, [.compare(group, "d", "a")])
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         try await screen.press(UIKeyCommand.inputRightArrow)
         try await screen.until { album.shown == ["d", "b"] }
@@ -72,7 +72,7 @@ import Testing
             album.navigator.go(to: place, [isComparing ? .compare(group, "d", photo) : .group(group, at: photo)])
         }
         open(at: "a", in: .similar)
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         screen.window.traitOverrides.horizontalSizeClass = .regular
         try await screen.press(UIKeyCommand.inputRightArrow)
@@ -80,7 +80,7 @@ import Testing
         open(at: "c", in: .queue)
         try await screen.untilDrawn()
         album.navigator.chosen = .similar
-        try await screen.press("\u{8}")
+        try await screen.press(UIKeyCommand.inputDelete)
         try await screen.until { !album.session.queue.decisions.isEmpty }
         #expect(Set(album.session.queue.decisions.keys) == ["b"])
     }
@@ -94,7 +94,7 @@ import Testing
         var pair = [group.keeper, group.keeper]
         pair[side] = gone
         album.navigator.go(to: .similar, [.compare(group.id, pair[0], pair[1])])
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         func isRepaired() -> Bool {
             let now = album.shown ?? []
@@ -115,7 +115,7 @@ import Testing
         let album = try await Album(["a", "b", "c", "d"])
         let group = album.groups[0]
         album.navigator.go(to: .similar, [.compare(group.id, "b", group.keeper)])
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         try await screen.until { album.shown == ["b", group.keeper] }
         album.library.remove(["b"])
@@ -132,7 +132,7 @@ import Testing
         let album = try await Album(["a", "b", "c", "d"])
         let group = album.groups[0]
         album.navigator.go(to: .similar, [.group(group.id, at: "b")])
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         try await screen.until { album.shown == ["b"] }
         album.library.remove(["b"])
@@ -148,7 +148,7 @@ import Testing
     func aPictureIsStillZoomedForSomebodyWhoComesBack(from place: String) async throws {
         let album = try await Album(["a", "b"])
         album.navigator.go(to: .similar, [.group(album.groups[0].id)])
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         func isZoomed() -> Bool { screen.takes(UIKeyCommand.inputLeftArrow, .alternate) }
         try await screen.press("+", .command)
@@ -166,13 +166,13 @@ import Testing
         let album = try await Album(["a", "b", "c"])
         let card = album.groups[0].id
         album.navigator.go(to: .similar)
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         album.library.remove(["a"])
         try await screen.until { album.session.group(card) == nil }
         album.navigator.open(.group(card, at: "b"))
         try await screen.untilDrawn()
-        #expect(screen.takes("\u{8}"))
+        #expect(screen.takes(UIKeyCommand.inputDelete))
         #expect(album.shown == ["b"])
     }
 
@@ -181,7 +181,7 @@ import Testing
         let group = album.groups[0].id
         // At its keeper, and not at a photo that would find the group again.
         album.navigator.go(to: .similar, [.group(group)])
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         try await screen.press(UIKeyCommand.inputLeftArrow)
         try await screen.until { album.shown == ["c"] }
@@ -190,7 +190,7 @@ import Testing
         album.session.message = nil
         screen.window.traitOverrides.horizontalSizeClass = .regular
         try await screen.untilDrawn()
-        #expect(screen.takes("\u{8}"))
+        #expect(screen.takes(UIKeyCommand.inputDelete))
         #expect(album.shown == ["c"])
         // Turning a phone changes nothing about the group.
         #expect(album.session.message == nil)
@@ -200,9 +200,9 @@ import Testing
     @Test func aGroupThatIsGoneTakesNoLaterLineAway() async throws {
         let album = try await Album(["a", "b"], ["c", "d"])
         album.navigator.go(to: .similar, [.group(album.groups[0].id)])
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
-        try await screen.until { screen.takes("\u{8}") }
+        try await screen.until { screen.takes(UIKeyCommand.inputDelete) }
         album.library.remove(["a"])
         try await screen.until { album.session.queue.groups.count == 1 }
         try await screen.untilDrawn()
@@ -232,10 +232,9 @@ import Testing
                 let first = album.session.queue.groups[0].id
                 album.changeQueue { $0.groups.append($0.groups.removeFirst()) }
                 try await until { album.session.queue.groups[0].id != first }
-                let similar = SimilarScreen().environment(album.navigator).environment(album.session)
                 // The time this thread has worked. The one on the clock says how busy the machine is.
                 let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
-                let screen = try await OnScreen(similar)
+                let screen = try await OnScreen(SimilarScreen(), in: album.model)
                 screen.window.layoutIfNeeded()
                 best = min(best, clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start)
                 try await screen.untilDrawn()
@@ -251,7 +250,7 @@ import Testing
     @Test func similarIsStillLookingWhileTheLibraryIsRead() async throws {
         let album = try await Album(["a"])
         album.navigator.go(to: .similar)
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         try await screen.untilDrawn()
         #expect(!screen.isSpinning)
@@ -267,7 +266,7 @@ import Testing
         let groups = album.groups
         album.pictures.paints = [groups[0].keeper: .green, groups[1].keeper: .yellow]
         let cards = List(groups) { GroupCard(id: $0.id, isWide: true).frame(width: 320) }
-        let screen = try await OnScreen(cards.environment(album.navigator).environment(album.session))
+        let screen = try await OnScreen(cards, in: album.model)
         defer { screen.close() }
         func areAlike() -> Bool {
             let spots = screen.spots()
@@ -289,7 +288,7 @@ import Testing
         let album = try await Album(["a", "b", "c"], ["d", "e"])
         album.pictures.paints = ["a": .green, "b": .green, "c": .green, "d": .yellow, "e": .yellow]
         album.navigator.go(to: .similar)
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         try await screen.until { screen.paints().first == .green }
         album.library.remove(["a"])
@@ -304,7 +303,7 @@ import Testing
         album.pictures.paints = ["a": .green, "b": .green, "c": .green, "d": .yellow, "e": .yellow]
         album.pictures.paints.merge(["f": .magenta, "g": .magenta]) { $1 }
         album.navigator.go(to: .similar)
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         try await screen.until { screen.paints().first == .green }
 

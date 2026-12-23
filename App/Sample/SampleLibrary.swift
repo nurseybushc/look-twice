@@ -29,11 +29,8 @@ enum SampleLibrary {
         }
 
         if let prompt { library.onPrompt { await prompt.ask($0.count) } }
-        let parts = ReviewEngine.Parts(
-            library: library, deleter: library, saver: library, exporter: exporter, files: library, analyzer: analyzer,
-            store: MemoryStore(), attemptJournal: MemoryJournal(), copyJournal: MemoryJournal(),
-            gates: gates(for: manifest),
-            workspace: FileManager.default.temporaryDirectory.appending(component: UUID().uuidString))
+        var parts = ReviewEngine.Parts(inMemory: library, analyzer: analyzer, gates: gates(for: manifest))
+        parts.exporter = exporter
         return Session(
             engine: try await ReviewEngine(parts), media: SampleMedia(library: library, manifest: manifest),
             samplePrompt: prompt)

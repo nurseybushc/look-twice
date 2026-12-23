@@ -22,16 +22,11 @@ final class CopyDesk {
         for item in items { library.add(item, content: Data(repeating: 7, count: 1000)) }
         var gates = Gates.allClosed
         gates.copyJobs = true
-        let parts = ReviewEngine.Parts(
-            library: library, deleter: library, saver: files, exporter: files, files: files, analyzer: FakeAnalyzer(),
-            store: MemoryStore(), attemptJournal: MemoryJournal(), copyJournal: MemoryJournal(), gates: gates,
-            workspace: .temporaryDirectory.appending(component: UUID().uuidString))
-        let session = Session(
-            engine: try await ReviewEngine(parts), media: SampleMedia(library: library, manifest: try .load()))
-        model = AppModel(own: OwnLibrary { session } askForAccess: {} chooseMore: {}, container: nil)
-        // As if the user had closed the welcome, and nothing is stored of that.
-        model.showsWelcome = false
-        UserDefaults.standard.removeObject(forKey: "hasSeenWelcome")
+        var parts = ReviewEngine.Parts(inMemory: library, gates: gates)
+        (parts.saver, parts.exporter, parts.files) = (files, files, files)
+        let session = try await Session(parts, on: library)
+        model = AppModel(session)
+        model.skipWelcome()
         await model.start()
         await session.engine.finishWork()
         try await until { session.hasWholeLibrary }

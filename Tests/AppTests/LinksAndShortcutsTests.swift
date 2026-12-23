@@ -141,17 +141,9 @@ import Testing
     }
 
     @Test func utilityImagesOpenWhileTheirGateIsOpen() async throws {
-        let library = FakeLibrary()
-        var gates = Gates.allClosed
-        gates.utilityList = true
-        let parts = ReviewEngine.Parts(
-            library: library, deleter: library, saver: library, exporter: FakeExporter(library), files: library,
-            analyzer: FakeAnalyzer(), store: MemoryStore(), attemptJournal: MemoryJournal(),
-            copyJournal: MemoryJournal(), gates: gates,
-            workspace: .temporaryDirectory.appending(component: UUID().uuidString))
-        let session = Session(
-            engine: try await ReviewEngine(parts), media: SampleMedia(library: library, manifest: try .load()))
-        let model = AppModel(own: OwnLibrary { session } askForAccess: {} chooseMore: {}, container: nil)
+        var photos = try await OwnPhotos()
+        photos.gates.utilityList = true
+        let model = photos.app()
         try await openLargest(.utility, in: model)
         #expect(model.navigator.place == .utility)
     }
@@ -208,13 +200,9 @@ import Testing
     @Test func anOpenFinalReviewStaysWithItsList() async throws {
         let model = try await app(.full)
         let session = try #require(model.session)
-        guard case .opened(let list, let held) = await session.engine.openReview(of: ["bench"]) else {
-            Issue.record("The review did not open.")
-            return
-        }
-        let rows = session.engine.index.state.value.rows
-        let review = FinalReview(list, held: held, gaps: await .left(by: list.items, in: rows), in: session)
-        session.review = review
+        model.navigator.go(to: .queue)
+        await session.openReview(over: model.navigator)
+        let review = try #require(session.review)
         let before = try Kept(model)
 
         for (link, place, _) in links {
@@ -223,7 +211,7 @@ import Testing
         }
         try await openLargest(.videos, in: model)
         #expect(session.review === review)
-        #expect(session.engine.queue.updates.value.openReview == list.id)
+        #expect(session.engine.queue.updates.value.openReview == review.list.id)
         #expect(try Kept(model) == before)
     }
 }

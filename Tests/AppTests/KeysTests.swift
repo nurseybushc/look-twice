@@ -6,8 +6,8 @@ import Testing
 
 /// A key does what a tap on its button does at that moment. SwiftUI keeps the action that a key was given first, and
 /// with it the photo that was on screen then.
-@Suite(.enabled { await OnScreen.isPossible }, .timeLimit(.minutes(5))) struct KeysTests {
-    private static let delete = "\u{8}"
+@Suite(.timeLimit(.minutes(5))) struct KeysTests {
+    private static let delete = UIKeyCommand.inputDelete
 
     @Observable final class Shown {
         var number = 0
@@ -39,7 +39,7 @@ import Testing
     @Test func aKeyLeavesWithItsScreen() async throws {
         let album = try await Album(["a", "b"])
         album.navigator.go(to: .similar, [.group(album.groups[0].id)])
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         try await screen.until { screen.takes(Self.delete) }
         try await screen.untilDrawn()
@@ -59,7 +59,7 @@ import Testing
         let album = try await Album(["a", "b", "c", "d"])
         let group = album.groups[0].id
         album.navigator.go(to: .similar, [.group(group, at: "a")])
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         for _ in 0..<2 { try await screen.press(UIKeyCommand.inputRightArrow) }
         try await screen.press(Self.delete)
@@ -72,7 +72,7 @@ import Testing
         let album = try await Album(["a", "b", "c", "d"])
         let month = try #require(album.session.overview.months.months.first)
         album.navigator.go(to: .months, [.month(month.month, start: month.start)])
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         let run = album.session.run(of: month)
         func isUp(_ item: ItemID) -> Bool { run.upcoming(in: album.session).first == item }
@@ -90,7 +90,7 @@ import Testing
     @Test func oneKeyChangesBetweenToReviewAndReviewed() async throws {
         let album = try await Album(["a", "b"])
         album.navigator.go(to: .similar)
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         for showsReviewed in [true, false] {
             try await screen.press("r")
@@ -102,7 +102,7 @@ import Testing
     func theQuestionAboutASharedLibraryIsAnsweredWithAKey(key: String, answer: Bool) async throws {
         let album = try await Album(["a", "b"])
         let engine = album.session.engine
-        let screen = try await OnScreen(SharedLibrarySheet(engine: engine).environment(album.navigator))
+        let screen = try await OnScreen(SharedLibrarySheet(engine: engine), in: album.model)
         defer { screen.close() }
         try await screen.press(key)
         try await screen.press("\r")
@@ -113,7 +113,7 @@ import Testing
     @Test func inSettingsNoKeyChangesThatAnswer() async throws {
         let album = try await Album(["a", "b"])
         album.navigator.go(to: .settings)
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         for _ in 0..<5 { try await screen.untilDrawn() }
         #expect(!screen.takes("y") && !screen.takes("n"))
@@ -123,7 +123,7 @@ import Testing
         let album = try await Album(["a", "b", "c", "d"])
         let group = album.groups[0].id
         album.navigator.go(to: .similar, [.compare(group, "d", "a")])
-        let screen = try await OnScreen(album)
+        let screen = try await OnScreen(in: album.model)
         defer { screen.close() }
         for _ in 0..<2 { try await screen.press(UIKeyCommand.inputRightArrow) }
         try await screen.press(Self.delete)

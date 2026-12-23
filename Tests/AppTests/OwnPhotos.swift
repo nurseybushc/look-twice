@@ -28,12 +28,10 @@ struct OwnPhotos {
         let manifest = try SampleManifest.load()
         let looks = FakeAnalyzer()
         for item in manifest.items { if let look = item.look { looks.set(look: look, for: item.id) } }
-        let parts = ReviewEngine.Parts(
-            library: reader ?? library, deleter: library, saver: library, exporter: FakeExporter(library),
-            files: library, analyzer: analyzer ?? looks, store: store, attemptJournal: attempts, copyJournal: copies,
-            gates: gates, workspace: .temporaryDirectory.appending(component: UUID().uuidString))
-        return Session(
-            engine: try await ReviewEngine(parts), media: SampleMedia(library: library, manifest: manifest))
+        var parts = ReviewEngine.Parts(inMemory: library, analyzer: analyzer ?? looks, gates: gates)
+        if let reader { parts.library = reader }
+        (parts.store, parts.attemptJournal, parts.copyJournal) = (store, attempts, copies)
+        return try await Session(parts, on: library)
     }
 
     /// The whole app at its next launch.

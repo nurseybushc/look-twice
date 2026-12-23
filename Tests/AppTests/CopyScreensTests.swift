@@ -6,8 +6,8 @@ import Testing
 @testable import LookTwiceCore
 
 /// The screens of the smaller copies, drawn: what a key does there, what a tap reaches, and what the app looks at.
-@Suite(.enabled { await OnScreen.isPossible }, .timeLimit(.minutes(5))) struct CopyScreensTests {
-    private static let delete = "\u{8}"
+@Suite(.timeLimit(.minutes(5))) struct CopyScreensTests {
+    private static let delete = UIKeyCommand.inputDelete
     private static let enter = "\r"
 
     // MARK: Before a copy is made
@@ -16,7 +16,7 @@ import Testing
     @Test func makeWaitsUntilEveryChosenItemWasLookedAt() async throws {
         let desk = try await CopyDesk(.video("a"), .video("b"))
         desk.files.hold(.look, after: 1)
-        let window = try await OnScreen(MakeCopySheet(items: ["a", "b"]), on: desk)
+        let window = try await OnScreen(MakeCopySheet(items: ["a", "b"]), in: desk.model)
         defer { window.close() }
         try await until { desk.files.items(.look) == ["a", "b"] }
         try await window.untilDrawn()
@@ -31,7 +31,7 @@ import Testing
         let offers = Offers()
         // A sheet that takes its time to go.
         let window = try await OnScreen(
-            NavigationStack { CopyChoices(items: ["a"], offers: offers) {} }, on: desk)
+            NavigationStack { CopyChoices(items: ["a"], offers: offers) {} }, in: desk.model)
         defer { window.close() }
         try await window.press(Self.enter)
         try await until { !window.takes(Self.enter) }
@@ -43,7 +43,7 @@ import Testing
         let desk = try await CopyDesk(.video("a", isLarge: false))
         desk.library.setOnDevice(false, "a")
         let app = Phase()
-        let window = try await OnScreen(Sheet(app: app), on: desk)
+        let window = try await OnScreen(Sheet(app: app), in: desk.model)
         defer { window.close() }
         try await until { desk.files.items(.look) == ["a"] }
 
@@ -66,7 +66,7 @@ import Testing
 
     @Test func thePickerLooksOnlyAtWhatIsOnScreen() async throws {
         let desk = try await CopyDesk((0..<500).map { .video(ItemID("\($0)")) })
-        let window = try await OnScreen(MakeCopySheet(items: []), on: desk)
+        let window = try await OnScreen(MakeCopySheet(items: []), in: desk.model)
         defer { window.close() }
         try await until { !desk.files.items(.look).isEmpty }
         for _ in 0..<10 { try await window.untilDrawn() }
@@ -80,7 +80,7 @@ import Testing
             (AnyView(ItemScreen(item: "a", source: .videos)), ["a"]), (AnyView(CopiesScreen()), []),
         ]
         for (screen, items) in screens {
-            let window = try await OnScreen(NavigationStack { screen }, on: desk)
+            let window = try await OnScreen(NavigationStack { screen }, in: desk.model)
             defer { window.close() }
             try await window.press("n", .command)
             try await until { desk.navigator.asking?.items == items }
@@ -94,7 +94,7 @@ import Testing
     @Test func aCopyIsOfferedASmallerOneOnlyWithoutItsOriginal() async throws {
         let desk = try await CopyDesk(.video("a"))
         let copy = try await desk.copy("a")
-        let window = try await OnScreen(NavigationStack { ItemScreen(item: copy, source: .videos) }, on: desk)
+        let window = try await OnScreen(NavigationStack { ItemScreen(item: copy, source: .videos) }, in: desk.model)
         defer { window.close() }
         try await until { window.takes(Self.delete) }
         #expect(!window.takes("n", .command))
@@ -108,9 +108,9 @@ import Testing
     @Test func aSheetThatHasJustComeUpTakesNoTap() async throws {
         let desk = try await CopyDesk(.video("a"))
         let start = ContinuousClock.now
-        let window = try await OnScreen(MakeCopySheet(items: ["a"]), on: desk)
+        let window = try await OnScreen(MakeCopySheet(items: ["a"]), in: desk.model)
         defer { window.close() }
-        try await until { window.reachesRow }
+        try await until { window.reachesList }
         #expect(ContinuousClock.now - start >= Taps.pause)
     }
 
@@ -119,15 +119,11 @@ import Testing
         let desk = try await CopyDesk(.video("a"), .video("b"))
         try await desk.startCopy(of: "a")
         desk.navigator.go(to: .copies)
-        let window = try await OnScreen(RootView(), on: desk)
+        let window = try await OnScreen(in: desk.model)
         defer { window.close() }
-        try await until { window.reachesRow }
-        // Each change begins another moment, so a slow machine sees one too.
-        try await until {
+        try await window.untilSettled {
             if desk.runner.holds("b") { desk.runner.takeOut("b") } else { desk.ask(for: "b") }
-            return !window.reachesRow
         }
-        try await until { window.reachesRow }
     }
 
     /// The reason why a copy could not be checked makes its row higher. Without its original it has no Check again.
@@ -139,21 +135,16 @@ import Testing
             desk.library.setOnDevice(false, item)
         }
         desk.navigator.go(to: .copies)
-        let window = try await OnScreen(RootView(), on: desk)
+        let window = try await OnScreen(in: desk.model)
         defer { window.close() }
-        try await until { window.reachesRow }
-        // Each change begins another moment, so a slow machine sees one too.
-        try await until {
-            if desk.runner.checking.isEmpty, let next = copies.popLast() {
-                if hasOriginal {
-                    desk.runner.checkAgain(next, in: desk.session)
-                } else {
-                    desk.library.remove(Set(next.originals))
-                }
+        try await window.untilSettled {
+            guard desk.runner.checking.isEmpty, let next = copies.popLast() else { return }
+            if hasOriginal {
+                desk.runner.checkAgain(next, in: desk.session)
+            } else {
+                desk.library.remove(Set(next.originals))
             }
-            return !window.reachesRow
         }
-        try await until { window.reachesRow }
     }
 
     // MARK: The list of copies
@@ -162,7 +153,7 @@ import Testing
         let desk = try await CopyDesk(.video("a"))
         try await desk.startCopy(of: "a")
         desk.navigator.go(to: .copies)
-        let window = try await OnScreen(RootView(), on: desk)
+        let window = try await OnScreen(in: desk.model)
         defer { window.close() }
         try await window.press(".", .command)
         try await until { desk.session.locks(on: desk.row("a")).isEmpty }
@@ -173,7 +164,7 @@ import Testing
         try await desk.uncheckedCopy(of: "a")
         desk.files.hold(.check)
         desk.navigator.go(to: .copies)
-        let window = try await OnScreen(RootView(), on: desk)
+        let window = try await OnScreen(in: desk.model)
         defer { window.close() }
         try await window.press("r", .command)
         try await until { !desk.files.items(.check).isEmpty }
@@ -195,7 +186,7 @@ import Testing
         try await desk.uncheckedCopy(of: "a")
         desk.files.hold(.check)
         desk.navigator.go(to: .copies)
-        let window = try await OnScreen(RootView(), on: desk)
+        let window = try await OnScreen(in: desk.model)
         defer { window.close() }
         try await window.press("r", .command)
         try await until { !desk.files.items(.check).isEmpty }
@@ -216,7 +207,7 @@ import Testing
         try await desk.uncheckedCopy(of: "a")
         desk.library.setOnDevice(false, "a")
         desk.navigator.go(to: .copies)
-        let window = try await OnScreen(RootView(), on: desk)
+        let window = try await OnScreen(in: desk.model)
         defer { window.close() }
         try await window.press("r", .command)
         try await until { desk.session.message != nil }
@@ -233,7 +224,7 @@ import Testing
         let desk = try await CopyDesk(.video("a"), .video("b"))
         let copies = [try await desk.copy("a"), try await desk.copy("b")]
         desk.navigator.go(to: .copies, [.copyCompare(copies[0])])
-        let window = try await OnScreen(RootView(), on: desk)
+        let window = try await OnScreen(in: desk.model)
         defer { window.close() }
         try await until { window.takes(Self.delete, .command) }
         desk.navigator.go(to: .copies, [.copyCompare(copies[1])])
@@ -254,7 +245,7 @@ import Testing
         let desk = try await CopyDesk(.video("a"), .video("b"))
         let copies = [try await desk.copy("a"), try await desk.copy("b")]
         desk.navigator.go(to: .copies, [.copyCompare(copies[0])])
-        let window = try await OnScreen(RootView(), on: desk)
+        let window = try await OnScreen(in: desk.model)
         defer { window.close() }
         try await window.press("+", .command)
         try await until { window.takes("-", .command) }
@@ -270,7 +261,7 @@ import Testing
         (video.pixelWidth, video.pixelHeight) = (1320, 2868)
         let desk = try await CopyDesk(video)
         desk.navigator.go(to: .copies, [.copyCompare(try await desk.copy("a"))])
-        let screen = try await OnScreen(RootView(), on: desk)
+        let screen = try await OnScreen(in: desk.model)
         defer { screen.close() }
         screen.window.frame.size = phone
         // Room for the clock and for the home indicator.
@@ -288,7 +279,7 @@ import Testing
     @Test func oneLongPressOnKeepBothDoesNotAlsoLeave() async throws {
         let desk = try await CopyDesk(.video("a"))
         let copy = try await desk.copy("a")
-        let window = try await OnScreen(RootView(), on: desk)
+        let window = try await OnScreen(in: desk.model)
         defer { window.close() }
         // Two presses that a busy machine has put far apart are not one long press, so this tries again then.
         var isOne = false
@@ -315,7 +306,7 @@ import Testing
         // The job has read it once, for itself.
         let reads = desk.files.items(.measure).count
         desk.navigator.go(to: .copies, [.copyCompare(copy)])
-        let window = try await OnScreen(RootView(), on: desk)
+        let window = try await OnScreen(in: desk.model)
         defer { window.close() }
 
         desk.files.hold(.measure, after: reads)
@@ -334,7 +325,7 @@ import Testing
     @Test(.enabled { await DevicePower.now.pause == nil })
     func theScreenStaysOnWhileACopyOfTheUsersOwnIsWritten() async throws {
         let desk = try await CopyDesk(.video("a"))
-        let window = try await OnScreen(LaunchView(), on: desk)
+        let window = try await OnScreen(LaunchView(), in: desk.model)
         defer { window.close() }
         func isOn() -> Bool { UIApplication.shared.isIdleTimerDisabled }
         try await window.untilDrawn()
@@ -347,22 +338,5 @@ import Testing
 
         desk.runner.cancel()
         try await until { !isOn() }
-    }
-}
-
-extension OnScreen {
-    /// A screen on the library of a desk.
-    fileprivate convenience init(_ view: some View, on desk: CopyDesk) async throws {
-        try await self.init(view.environment(desk.model).environment(desk.navigator).environment(desk.session))
-    }
-
-    /// Whether a tap on the first row of the list gets there.
-    fileprivate var reachesRow: Bool {
-        func list(in view: UIView) -> UICollectionView? {
-            view as? UICollectionView ?? view.subviews.lazy.compactMap(list).first
-        }
-        guard let row = list(in: window)?.cellForItem(at: [0, 0]) else { return false }
-        let middle = row.convert(CGPoint(x: row.bounds.midX, y: row.bounds.midY), to: window)
-        return window.hitTest(middle, with: nil)?.isDescendant(of: row) == true
     }
 }

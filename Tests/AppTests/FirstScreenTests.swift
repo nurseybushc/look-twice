@@ -136,17 +136,11 @@ import Testing
     /// The app was killed while iOS asked, and by now the user lets it see less than before.
     @Test func whatWasLeftUnfinishedIsSettledBeforeIt() async throws {
         let photos = try await OwnPhotos()
-        photos.library.onPrompt { _ in .noAnswer(removing: false) }
         let killed = try await photos.session()
         await killed.start()
         await killed.engine.finishWork()
         await killed.delete("bench", from: .months)
-        guard case .opened(let list, _) = await killed.engine.openReview(of: ["bench"]) else {
-            Issue.record("The review did not open.")
-            return
-        }
-        Task { _ = await killed.engine.queue.confirm(list.id) }
-        try await until { killed.engine.queue.updates.value.unresolved != nil }
+        try await killed.send("bench", from: photos.library)
         photos.library.holdNotices()
         photos.library.setSelected(false, "cabin")
         photos.library.setAccess(.limited)

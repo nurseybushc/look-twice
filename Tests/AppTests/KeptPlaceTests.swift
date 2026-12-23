@@ -11,8 +11,10 @@ import Testing
 
     @Test func aComparisonIsKeptUntilItIsClosed() {
         let comparison = Step.compare(group, "a", "b")
-        navigator.go(to: .similar, [.group(group), comparison])
-        navigator.photosShown = [.group(group): ["c"], comparison: ["a", "c"]]
+        navigator.go(to: .similar, [.group(group)])
+        navigator.photosShown[.group(group)] = ["c"]
+        navigator.open(comparison)
+        navigator.photosShown[comparison] = ["a", "c"]
         navigator.tab = .queue
         navigator.tab = .similar
         #expect(navigator.photosShown[comparison] == ["a", "c"])

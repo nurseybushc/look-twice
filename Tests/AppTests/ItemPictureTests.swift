@@ -5,7 +5,7 @@ import Testing
 @testable import LookTwice
 
 /// A picture never stands under the name of another photo, and in the end it is there.
-@Suite(.enabled { await OnScreen.isPossible }, .timeLimit(.minutes(5))) struct ItemPictureTests {
+@Suite(.timeLimit(.minutes(5))) struct ItemPictureTests {
     @Observable final class Shown {
         var item: ItemID = "a"
     }

@@ -10,18 +10,12 @@ import Testing
     /// It was sent, whatever has become of it since, so there is nothing for the user to look at before the answer.
     @Test func whatPhotosIsBeingAskedAboutNeedsNoOtherLook() async throws {
         let photos = try await OwnPhotos()
-        photos.library.onPrompt { _ in .noAnswer(removing: false) }
         let session = try await photos.session()
         await session.start()
         await session.engine.finishWork()
         await session.delete("bench", from: .months)
         await session.delete("cabin", from: .months)
-        guard case .opened(let list, _) = await session.engine.openReview(of: ["bench"]) else {
-            Issue.record("The review did not open.")
-            return
-        }
-        Task { _ = await session.engine.queue.confirm(list.id) }
-        try await until { session.queue.unresolved != nil }
+        try await session.send("bench", from: photos.library)
         photos.library.edit("bench")
         photos.library.edit("cabin")
         try await until { session.queue.stale.count == 2 }

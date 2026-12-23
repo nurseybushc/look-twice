@@ -72,7 +72,7 @@ import UIKit
     // MARK: A tap
 
     /// It would turn the whole row gray, and open the item when the row leaves the list in that moment.
-    @Test(.enabled { await OnScreen.isPossible }, arguments: [Place.videos, .queue])
+    @Test(arguments: [Place.videos, .queue])
     func aTapOnAButtonIsNoTapOnItsRow(place: Place) async throws {
         let model = try await OwnPhotos().app()
         await model.start()
@@ -80,8 +80,7 @@ import UIKit
         await session.delete("waves", from: .videos)
         try await until { session.hasWholeLibrary && session.isQueued("waves") }
         model.navigator.go(to: place)
-        let screen = try await OnScreen(
-            RootView().environment(model).environment(model.navigator).environment(session))
+        let screen = try await OnScreen(in: model)
         defer { screen.close() }
         func list() -> UICollectionView? {
             screen.lists.lazy.compactMap { $0 as? UICollectionView }.first { !$0.visibleCells.isEmpty }

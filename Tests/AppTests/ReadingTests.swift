@@ -5,7 +5,7 @@ import Testing
 @testable import LookTwice
 
 /// What the final review takes for read. It is drawn, because what counts is what was on the screen.
-@Suite(.enabled { await OnScreen.isPossible }, .timeLimit(.minutes(5))) struct ReadingTests {
+@Suite(.timeLimit(.minutes(5))) struct ReadingTests {
     /// The list is laid out in steps, and in between the statements can lie where the pictures will be.
     @Test(arguments: [4, 7, 10]) func confirmWaitsUntilEveryLineHasStoodOnTheScreen(count: Int) async throws {
         let album = try await Album([(0...count).map { ItemID("photo-\($0)") }])
@@ -15,10 +15,8 @@ import Testing
         await album.session.openReview(over: album.navigator)
         let review = try #require(album.session.review)
         let screen = try await OnScreen(
-            ReviewScreen(review: review)
-                .environment(album.model).environment(album.navigator).environment(album.session)
-                // Too low for all of the statements at once.
-                .frame(width: 393, height: 560))
+            // Too low for all of the statements at once.
+            ReviewScreen(review: review).frame(width: 393, height: 560), in: album.model)
         defer { screen.close() }
 
         try await screen.until("The list") { !screen.lists.isEmpty }
@@ -56,14 +54,6 @@ private struct Statements: View {
 }
 
 extension OnScreen {
-    /// Everything that scrolls.
-    var lists: [UIScrollView] {
-        func lists(in view: UIView) -> [UIScrollView] {
-            [view as? UIScrollView].compactMap(\.self) + view.subviews.flatMap(lists)
-        }
-        return lists(in: window)
-    }
-
     /// Until nothing scrolls by itself any more, and no list gets another length.
     fileprivate func untilAtRest() async throws {
         var last: [CGRect] = []
