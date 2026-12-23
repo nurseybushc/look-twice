@@ -145,6 +145,20 @@ import Testing
         #expect(desk.navigator.place == .queue)
     }
 
+    /// A film or a full picture of the last pair would stand under the name of the next one. The zoom would stay as well,
+    /// and a key shows that.
+    @Test func nothingOfOnePairIsLeftOnTheNext() async throws {
+        let desk = try await CopyDesk(.video("a"), .video("b"))
+        let copies = [try await desk.copy("a"), try await desk.copy("b")]
+        desk.navigator.go(to: .copies, [.copyCompare(copies[0])])
+        let window = try await CopyWindow(RootView(), on: desk)
+        defer { window.close() }
+        try await window.press("+", .command)
+        try await desk.until { window.takes("-", .command) }
+        desk.navigator.go(to: .copies, [.copyCompare(copies[1])])
+        try await desk.until { window.takes("+", .command) && !window.takes("-", .command) }
+    }
+
     /// iOS repeats a key that is held down.
     @Test func oneLongPressOnKeepBothDoesNotAlsoLeave() async throws {
         let desk = try await CopyDesk(.video("a"))

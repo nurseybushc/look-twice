@@ -18,6 +18,8 @@ struct CopyCompareScreen: View {
                 let original = session.index.rows[entry.originals[0]]
             {
                 CopyComparison(original: original, copy: row, copySize: entry.copySize ?? row.size)
+                    // Another pair begins anew. A film of the last one would stand under the name of the next.
+                    .id(copy)
             } else {
                 gone(entry)
             }
