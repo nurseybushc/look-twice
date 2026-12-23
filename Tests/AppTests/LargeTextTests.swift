@@ -62,4 +62,24 @@ import Testing
         try await screen.press("k")
         try await screen.until("The next photo") { screen.paints() == [.green] }
     }
+
+    /// Delete and Keep one above the other would leave it a strip.
+    @Test func aPhotoOfAMonthStaysLargeOnAPhoneOnItsSide() async throws {
+        let album = try await Album(["a"])
+        album.pictures.paints = ["a": .magenta]
+        let month = try #require(album.session.overview.months.months.first)
+        album.navigator.go(to: .months, [.month(month.month, start: month.start)])
+        let screen = try await OnScreen(in: album.model)
+        defer { screen.close() }
+        try await screen.resize(to: OnScreen.phoneOnItsSide)
+        func spots() async throws -> Int {
+            try await screen.until("The photo") { screen.paints() == [.magenta] }
+            try await screen.untilDrawn()
+            return screen.spots().count
+        }
+        let usual = try await spots()
+        screen.window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
+        // At least half as high as with words of the usual size.
+        #expect(try await spots() > usual / 4)
+    }
 }

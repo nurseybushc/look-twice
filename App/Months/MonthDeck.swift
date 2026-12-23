@@ -59,7 +59,7 @@ struct MonthDeck: View {
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .accessibilityShowsLargeContentViewer()
                 // Each item has buttons of its own. A press that began on those of the last one does nothing.
-                BesideOrBelow(room: .shared) {
+                answers {
                     Button("Delete", systemImage: MonthAnswer.delete.symbol, role: .destructive) { answer(.delete) }
                         .key(.delete)
                         .id(row.id)
@@ -90,6 +90,11 @@ struct MonthDeck: View {
     private var total: Int { run.order?.count ?? 0 }
 
     private func answer(_ answer: MonthAnswer) { Task { await run.take(answer, on: row.id, in: session) } }
+
+    /// On a phone on its side always side by side. One above the other they would take the height from the picture.
+    private var answers: AnyLayout {
+        height == .compact ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(BesideOrBelow(room: .shared))
+    }
 
     private var place: some View {
         // The card says it too.

@@ -60,6 +60,35 @@ final class OnScreen {
         return window.rootViewController.map(moves) ?? false
     }
 
+    // MARK: Phones
+
+    /// From the smallest one with a home indicator to the largest.
+    nonisolated static let phones = [
+        CGSize(width: 375, height: 812), CGSize(width: 393, height: 852), CGSize(width: 440, height: 956),
+    ]
+    nonisolated static let phoneOnItsSide = CGSize(width: 852, height: 393)
+
+    /// Makes the window as large as this phone, with the room that iOS leaves for the camera and the home indicator.
+    func resize(to phone: CGSize, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        let isUpright = phone.height > phone.width
+        window.frame.size = phone
+        window.traitOverrides.verticalSizeClass = isUpright ? .regular : .compact
+        // The window’s own margins follow its size.
+        try await untilDrawn(sourceLocation: sourceLocation)
+        let own = window.safeAreaInsets, side: Double = isUpright ? 0 : 59
+        window.rootViewController?.additionalSafeAreaInsets = UIEdgeInsets(
+            top: (isUpright ? 59 : 0) - own.top, left: side - own.left,
+            bottom: (isUpright ? 34 : 21) - own.bottom, right: side - own.right)
+        try await untilDrawn(sourceLocation: sourceLocation)
+    }
+
+    /// How many points of the page do not fit on the screen.
+    func overflow(sourceLocation: SourceLocation = #_sourceLocation) throws -> Double {
+        let page = try #require(lists.first, sourceLocation: sourceLocation)
+        let bars = page.adjustedContentInset
+        return page.contentSize.height + bars.top + bars.bottom - page.bounds.height
+    }
+
     // MARK: Lists
 
     /// Everything that scrolls.

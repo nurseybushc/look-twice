@@ -47,6 +47,19 @@ import Testing
         #expect(!screen.paints().contains(album.pictures.original))
     }
 
+    /// The words under both pictures stay clear of the tab bar, also where iOS reports no size and “Estimated” takes a
+    /// line of its own.
+    @Test(arguments: OnScreen.phones) func aComparisonIsWhollyInViewOnThisPhone(_ phone: CGSize) async throws {
+        let album = try await Album(["a", "b", "c"])
+        #expect(album.session.index.rows["a"]?.size.isEstimate == true)
+        album.navigator.go(to: .similar, [.compare(album.groups[0].id, "a", "b")])
+        let screen = try await OnScreen(in: album.model)
+        defer { screen.close() }
+        try await screen.until { screen.takes(UIKeyCommand.inputDelete) }
+        try await screen.resize(to: phone)
+        #expect(try screen.overflow() <= 0)
+    }
+
     /// As when a window is resized. The two layouts have no view in common.
     @Test func aComparisonGoesOnInTheOtherLayout() async throws {
         let album = try await Album(["a", "b", "c", "d"])

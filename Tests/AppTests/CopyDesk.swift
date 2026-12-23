@@ -10,6 +10,7 @@ import Testing
 final class CopyDesk {
     let library = FakeLibrary()
     let files: HeldFiles
+    let pictures = PaintedPictures()
     let model: AppModel
     var navigator: Navigator { model.navigator }
     var session: Session { model.library! }
@@ -24,7 +25,7 @@ final class CopyDesk {
         gates.copyJobs = true
         var parts = ReviewEngine.Parts(inMemory: library, gates: gates)
         (parts.saver, parts.exporter, parts.files) = (files, files, files)
-        let session = try await Session(parts, on: library)
+        let session = Session(engine: try await ReviewEngine(parts), media: pictures)
         model = AppModel(session)
         model.skipWelcome()
         await model.start()

@@ -253,26 +253,32 @@ import Testing
         try await until { window.takes("+", .command) && !window.takes("-", .command) }
     }
 
-    /// Play and what there is to know about it stand below the pictures.
-    @Test(arguments: [CGSize(width: 375, height: 812), CGSize(width: 393, height: 852), CGSize(width: 440, height: 956)])
-    func anUprightPairIsWhollyInViewOnThisPhone(_ phone: CGSize) async throws {
-        // A screen recording, the narrowest there is.
+    /// Play and what there is to know about it stand below the pictures. A screen recording is the narrowest video.
+    @Test(arguments: OnScreen.phones, [CGSize(width: 1320, height: 2868), CGSize(width: 3840, height: 2160)])
+    func aPairIsWhollyInViewOnThisPhone(_ phone: CGSize, pixels: CGSize) async throws {
         var video = LibraryItem.video("a")
-        (video.pixelWidth, video.pixelHeight) = (1320, 2868)
+        (video.pixelWidth, video.pixelHeight) = (Int(pixels.width), Int(pixels.height))
         let desk = try await CopyDesk(video)
         desk.navigator.go(to: .copies, [.copyCompare(try await desk.copy("a"))])
         let screen = try await OnScreen(in: desk.model)
         defer { screen.close() }
-        screen.window.frame.size = phone
-        // Room for the clock and for the home indicator.
-        let margins = screen.window.safeAreaInsets
-        screen.window.rootViewController?.additionalSafeAreaInsets = UIEdgeInsets(
-            top: 59 - margins.top, left: 0, bottom: 34 - margins.bottom, right: 0)
         try await until { screen.takes("k", .command) }
+        try await screen.resize(to: phone)
+        #expect(try screen.overflow() <= 0)
+    }
+
+    /// One above the other, the copy would be out of view.
+    @Test func bothPicturesAreInViewOnAPhoneOnItsSide() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        let copy = try await desk.copy("a")
+        desk.pictures.paints = ["a": .magenta, copy: .green]
+        desk.navigator.go(to: .copies, [.copyCompare(copy)])
+        let screen = try await OnScreen(in: desk.model)
+        defer { screen.close() }
+        try await screen.resize(to: OnScreen.phoneOnItsSide)
+        screen.window.traitOverrides.preferredContentSizeCategory = .accessibilityMedium
         try await screen.untilDrawn()
-        let page = try #require(screen.lists.first)
-        let bars = page.adjustedContentInset
-        #expect(page.contentSize.height <= page.bounds.height - bars.top - bars.bottom)
+        try await screen.until("Both pictures") { screen.paints().count == 2 }
     }
 
     /// iOS repeats a key that is held down.

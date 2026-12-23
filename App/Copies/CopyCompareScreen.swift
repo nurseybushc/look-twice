@@ -60,12 +60,15 @@ private struct CopyComparison: View {
     @ScaledMetric private var wordsHeight = 66.0
     /// The same for the note about reading the original, with the space above it.
     @ScaledMetric(relativeTo: .footnote) private var noteHeight = 26.0
-    /// The three lines and Play beside them need about this width.
-    @ScaledMetric private var playWidth = 230.0
+    /// The three lines and Play beside them need about this width. The space around them does not grow with the text.
+    private var playWidth: Double { 45 + textWidth }
+    @ScaledMetric private var textWidth = 185.0
     /// With less Play stands below the lines, and the note takes a second line.
     @ScaledMetric private var narrowHeight = 70.0
     /// Leaves room for the facts beside it.
     @ScaledMetric(relativeTo: .footnote) private var stillWidth = 160.0
+    /// What a picture gets when less than half of it is left. There would be nothing to see, so the screen scrolls then.
+    private let leastHeight = 140.0
 
     var body: some View {
         ScrollView {
@@ -161,6 +164,8 @@ private struct CopyComparison: View {
             }
             note()
         }
+        // The taller half would press the words of the other one together.
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
         // One half is read to its end before the other begins.
         .accessibilityElement(children: .contain)
@@ -189,18 +194,23 @@ private struct CopyComparison: View {
     /// Whichever makes the pictures larger. Large text needs the whole width for itself.
     private var isSideBySide: Bool {
         if textSize.isAccessibilitySize, space.width < 700 { return false }
-        return pictureHeight(sideBySide: true) > pictureHeight(sideBySide: false)
+        return pictureHeight(sideBySide: true) >= pictureHeight(sideBySide: false)
     }
 
-    /// Never so low that there is nothing left to see. The screen scrolls then.
-    private var pictureHeight: Double { max(140, pictureHeight(sideBySide: isSideBySide)) }
+    private var pictureHeight: Double {
+        let height = pictureHeight(sideBySide: isSideBySide)
+        return height < leastHeight / 2 ? leastHeight : height
+    }
 
-    /// As high as the width allows, while both pictures and the words under them fit on the screen at once.
+    /// As high as the width allows, while both pictures and the words under them fit on the screen at once. Side by
+    /// side, both pictures are in view also when the words are not.
     private func pictureHeight(sideBySide: Bool) -> Double {
         let width = width(sideBySide: sideBySide)
         let words = wordsHeight + (width < playWidth ? narrowHeight : 0)
-        let others = noteHeight + (sideBySide ? words + 80 : 2 * words + 100)
-        let height = (space.height - others) / (sideBySide ? 1 : 2)
+        let height =
+            sideBySide
+            ? max(leastHeight, space.height - noteHeight - words - 80)
+            : (space.height - noteHeight - 2 * words - 104) / 2
         return min(width / original.ratio, height)
     }
 
