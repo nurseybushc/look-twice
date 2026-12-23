@@ -160,33 +160,18 @@ You need a Mac with Xcode 27.
 2. Open `LookTwice.xcodeproj`. Choose the scheme LookTwice and an iPhone or iPad simulator, and run it.
 3. Tap "Try with sample photos". The samples need no access to a photo library.
 
-To run the app on a device of your own, make the file `Config/Signing.local.xcconfig`, which git ignores, with this
-line:
+To run the app on a device of your own, make the file `Config/Signing.local.xcconfig`, which git ignores, with these
+two lines:
 
 ```
 DEVELOPMENT_TEAM = <your team ID>
+LOOKTWICE_ID = <an identifier of your own>
 ```
 
-Also change `LOOKTWICE_ID` in `Config/Shared.xcconfig`, because an identifier belongs to one team. On a device of your
-own the app works with your real library as soon as you allow it. The same goes for your Mac, which Xcode offers as a
-destination too.
+The second one is there because an identifier belongs to one team. On a device of your own the app works with your real
+library as soon as you allow it. The same goes for your Mac, which Xcode offers as a destination too.
 
-These commands build and test from the command line:
-
-```sh
-# Core, and its tests on the imitation of the library
-(cd Core && swift build)
-(cd Tests && swift test)
-
-# The gates, the rules a script can check, and the tests of that script
-python3 Gates/gates.py check
-python3 .github/rules/rules.py
-python3 -m unittest discover -s .github/rules
-
-# The app, the widget and the tests that run inside the app
-xcodebuild build-for-testing -project LookTwice.xcodeproj -scheme LookTwice \
-    -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/dd CODE_SIGNING_ALLOWED=NO
-```
+[CONTRIBUTING.md](CONTRIBUTING.md#build-and-test) has the commands that build and test from the command line.
 
 ## Where things are
 
@@ -200,7 +185,7 @@ xcodebuild build-for-testing -project LookTwice.xcodeproj -scheme LookTwice \
 | `Core/Sources/LookTwiceStore/` | The database |
 | `Widget/`, `Intents/` | The widget and the Shortcuts. Neither can queue, copy or delete anything. |
 | `SampleLibrary/` | The sample photos and films |
-| `Tests/` | The tests. Those of the two contracts are in `ContractTests/`. [Tests/Driver](Tests/Driver/README.md) plays scripts on the app's core, so that a checker can compare it with a model of the rules. |
+| `Tests/` | The tests. Those of the two contracts are in `ContractTests/`, and [CONTRIBUTING.md](CONTRIBUTING.md#where-the-tests-are) says what is in the other folders. |
 | `Evaluation/` | How well the grouping does on labeled photos. [Its README](Evaluation/README.md) says how it is measured. |
 | `Gates/` | The gates, and the script that judges them |
 | `Config/` | Build settings |

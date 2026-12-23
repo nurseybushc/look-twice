@@ -20,26 +20,76 @@ albums. If a screenshot helps, take it with the sample photos.
 
 ## Build and test
 
-The [README](README.md#build-and-run) says how to build and run the app. Before you open a pull request, run this:
+The [README](README.md#build-and-run) says how to run the app. Before you open a pull request, run this, with the name
+of a simulator you have in the last command:
 
 ```sh
+# Core, and its tests on the imitation of the library
 (cd Tests && swift test)
+
+# The gates, the rules a script can check, and the tests of these scripts
+python3 Gates/gates.py check
 python3 .github/rules/rules.py
 python3 -m unittest discover -s .github/rules
+
+# The app, and the tests inside it
+xcodebuild test -project LookTwice.xcodeproj -scheme LookTwice -only-testing:LookTwiceTests \
+    -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath .build/dd CODE_SIGNING_ALLOWED=NO
 ```
 
-Core Data prints a few errors on the way. They come from tests that hand the app a damaged file.
-
-Also run the tests of the app in Xcode: choose the scheme LookTwice and a simulator, then Product and Test.
-
-The schemes LookTwice Photos Tests and LookTwice Device Tests work on the photo library of the simulator or device
-they run on. Use them only where that library holds nothing but test photos. Never run them where your own photos are.
-
-To work on a part that is switched off, open its gate for the sample photos. In a debug build the environment variable
-`SAMPLE_GATES` does that, for example with `onlyHere utility raw burst copies`. It has no effect on a real library.
+- `swift test` ends with "3 known issues". They are the [gaps in the rules](README.md#gaps-in-the-rules-themselves).
+  Core Data prints a few errors on the way, from tests that hand the app a damaged file.
+- The tests inside the app share one main thread. If waits run out of time on a slow Mac, add
+  `-parallel-testing-enabled NO`, as the CI does.
+- The UI tests are in the same scheme, and all of them take more than half an hour. Run the class that goes with your
+  change, for example with `-only-testing:LookTwiceUITests/GroupTests`, and leave the others to the CI.
 
 The CI runs the same tests and takes every warning for an error. Its job `reference` fails until `Reference/` exists,
 so that failure has nothing to do with your change.
+
+To work on a part that is switched off, open its gate for the sample photos. In a debug build the environment variable
+`SAMPLE_GATES` does that, for example with `standard onlyHere utility raw burst copies`. It has no effect on a real
+library.
+
+### Where the tests are
+
+| Folder in `Tests/` | What it tests | What runs it |
+| --- | --- | --- |
+| `ContractTests/` | Each rule of the two contracts, the fixed cases, and what goes wrong with a rule switched off | `swift test` |
+| `CoreTests/`, `StoreTests/` | Each part of Core by itself, and what it keeps on disk | `swift test` |
+| `PropertyTests/` | Both contracts on random sequences. The [driver](Tests/Driver/README.md) plays them, and it can play others for a checker outside. | `swift test` |
+| `Evaluation/` | The program that measures the grouping on [labeled photos](Evaluation/README.md) | `swift test` |
+| `AppTests/` | The app from the inside, on a library in memory | the scheme LookTwice |
+| `UITests/` | The app from the outside, on the sample photos | the scheme LookTwice |
+| `PhotosTests/`, `PhotosUITests/` | What reads a photo library and saves copies, a first launch, and a copy job that is ended midway | the scheme LookTwice Photos Tests |
+| `DeviceTests/` | What only a device can show. A person goes through [its list](Tests/DeviceTests/README.md) before a gate opens. | the scheme LookTwice Device Tests |
+
+`Bench/`, `UIShared/` and `PhotosShared/` hold what several of these need. `Fixtures/` makes the test photos.
+
+### Tests on a photo library
+
+The schemes LookTwice Photos Tests and LookTwice Device Tests work on the photo library of the simulator or device they
+run on. Use them only where that library holds nothing but test photos. Never run them where your own photos are.
+
+For the first of them, make a simulator that you use for nothing else, and start it. Fill it once, because a second time
+adds everything again:
+
+```sh
+# With the identifier that `xcrun simctl list` shows
+export IPHONE='platform=iOS Simulator,id=IDENTIFIER'
+export TEST_RUNNER_FIXTURE_FOLDER="$PWD/.build/fixtures"
+swift Tests/Fixtures/MakeFixtures.swift SampleLibrary .build/fixtures
+python3 .github/rules/seed.py "${IPHONE##*id=}" .build/fixtures
+```
+
+Then build the tests and run those that go with your change. The first lines of `photos_tests.sh` say how it is called,
+and the job `photos` in the [CI](.github/workflows/ci.yml) calls it for each of them:
+
+```sh
+xcodebuild build-for-testing -project LookTwice.xcodeproj -scheme 'LookTwice Photos Tests' \
+    -destination "$IPHONE" -derivedDataPath .build/dd CODE_SIGNING_ALLOWED=NO
+bash .github/rules/photos_tests.sh library full LookTwicePhotosTests
+```
 
 ## What every change needs
 
@@ -128,9 +178,9 @@ Then, for every release:
 - The texts are in `App/Localizable.xcstrings`, and those of the widget in `Widget/Localizable.xcstrings`. Write a new
   one where the code uses it and build once in Xcode, which adds it to the catalog. A text with a number needs its forms
   for one and for several.
-- What the app says about the consequences of a delete is in `App/Safety.xcstrings`. Before a release a person approves
-  every text in it word for word. Those that are approved stand in `.github/rules/approved-statements.json`, and a pull
-  request leaves them as they are.
+- What the final review says about the consequences of a delete is in `App/Safety.xcstrings`, with the lines about a
+  kept photo that is gone. Before a release a person approves every text in it word for word. Those that are approved
+  stand in `.github/rules/approved-statements.json`, and a pull request leaves them as they are.
 - No other text says "freed", "recover" or "30 days", and a check looks for that. No text promises that a photo or
   space comes back, calls two photos identical, or claims that nothing would be lost.
 - A new language needs somebody who speaks it fluently and has checked every safety statement in it. That person
