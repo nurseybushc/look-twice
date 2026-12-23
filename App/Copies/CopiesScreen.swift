@@ -5,15 +5,12 @@ import SwiftUI
 struct CopiesScreen: View {
     @Environment(Session.self) private var session
     @Environment(Navigator.self) private var navigator
-    @State private var asking: Asking?
 
     var body: some View {
         Group {
             if session.status.access == .full { list } else { NeedsFullAccess() }
         }
         .title(of: .copies)
-        // Handed over by name: in the wide layout a sheet gets nothing from the screen it belongs to.
-        .sheet(item: $asking) { MakeCopySheet(items: $0.items).environment(session).environment(navigator) }
     }
 
     private var list: some View {
@@ -67,7 +64,7 @@ struct CopiesScreen: View {
             }
         }
         .actionBar {
-            Button("Make smaller copies") { asking = Asking(items: []) }
+            Button("Make smaller copies") { navigator.asking = CopyQuestion(items: []) }
                 .key(.makeCopy)
                 .buttonStyle(.roomy(prominent: true, wide: true))
         }
@@ -82,13 +79,7 @@ struct CopiesScreen: View {
     }
 
     /// Asks everything again, because the item may have changed since.
-    private func tryAgain(_ item: ItemID) { asking = Asking(items: [item]) }
-
-    /// What the sheet is about: these items, or none when the user picks them there.
-    private struct Asking: Identifiable {
-        let items: [ItemID]
-        let id = UUID()
-    }
+    private func tryAgain(_ item: ItemID) { navigator.asking = CopyQuestion(items: [item]) }
 }
 
 /// Copies take part in the original's albums, and iOS shows those only at full access.

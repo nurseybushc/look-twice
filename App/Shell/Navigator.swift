@@ -66,6 +66,9 @@ final class Navigator {
     /// The question about the Shared Library is open. It is a sheet too, but nobody opens it: it waits until nothing
     /// else is on top, and must not wait for itself.
     var hasQuestion = false
+    /// What the sheet about smaller copies is open for. The screen that asked is drawn anew when a phone is turned or a
+    /// window gets wider, and a sheet of its own would go with it.
+    var asking: CopyQuestion?
     /// Nothing is on top of the screens.
     var isClear: Bool { !isCovered && !hasSheet && !hasQuestion }
 
@@ -91,6 +94,7 @@ final class Navigator {
         steps = [:]
         photoInGroup = [:]
         showsReviewed = false
+        asking = nil
         go(to: .home)
     }
 

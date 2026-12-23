@@ -1,6 +1,12 @@
 import LookTwiceCore
 import SwiftUI
 
+/// What the sheet is about: these items, or none when the user picks them there.
+struct CopyQuestion: Identifiable {
+    let items: [ItemID]
+    let id = UUID()
+}
+
 /// Everything the user should know before a copy is made. Nothing starts until they agree to it here.
 struct MakeCopySheet: View {
     /// Empty when the user has yet to pick.

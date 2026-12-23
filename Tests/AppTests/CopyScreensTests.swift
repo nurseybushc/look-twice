@@ -73,6 +73,23 @@ import Testing
         #expect(desk.files.items(.look).count < 50)
     }
 
+    /// A screen is drawn anew when a phone is turned or a window gets wider, and a sheet of its own would go with it.
+    @Test func noScreenHoldsTheSheetItself() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        let screens: [(AnyView, items: [ItemID])] = [
+            (AnyView(ItemScreen(item: "a", source: .videos)), ["a"]), (AnyView(CopiesScreen()), []),
+        ]
+        for (screen, items) in screens {
+            let window = try await CopyWindow(NavigationStack { screen }, on: desk)
+            defer { window.close() }
+            try await window.press("n", .command)
+            try await desk.until { desk.navigator.asking?.items == items }
+            // The items may not be in the library that is on screen next.
+            desk.navigator.startOver()
+            #expect(desk.navigator.asking == nil)
+        }
+    }
+
     // MARK: Under the finger
 
     /// The second half of a double tap on Continue would else start the copies of the next screen.

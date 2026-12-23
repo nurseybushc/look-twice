@@ -7,7 +7,11 @@ struct RootView: View {
     @Environment(Navigator.self) private var navigator
 
     var body: some View {
-        if Self.hasTabs(width) { TabLayout() } else { SidebarLayout(isFull: navigator.needsFullWidth) }
+        @Bindable var navigator = navigator
+        Group {
+            if Self.hasTabs(width) { TabLayout() } else { SidebarLayout(isFull: navigator.needsFullWidth) }
+        }
+        .sheet(item: $navigator.asking) { MakeCopySheet(items: $0.items) }
     }
 
     /// A phone has tabs whichever way it is held. A large one on its side counts as wide, and would change from one
