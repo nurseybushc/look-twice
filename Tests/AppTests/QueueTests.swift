@@ -1,6 +1,7 @@
 import Foundation
 import LookTwiceCore
 import LookTwiceFake
+import SwiftUI
 import Testing
 
 @testable import LookTwice
@@ -337,5 +338,30 @@ import Testing
         #expect(session.queue.groups.first.flatMap(session.heldBack) == next)
         await session.delete(group.keeper, from: .groups)
         try await until { session.isQueued(group.keeper) }
+    }
+
+    // MARK: The screen
+
+    /// The bar comes up with the first photo that can be sent. Whoever goes through the others is far down by then.
+    @Test(.enabled { await OnScreen.isPossible }) func theListKeepsItsPlaceWhenItsBarComesUp() async throws {
+        let album = try await Album([(0..<10).map { ItemID("photo-\($0)") }])
+        let session = album.session
+        let group = try #require(album.groups.first)
+        await session.queueOthers(in: group)
+        await session.delete(group.keeper, from: .groups)
+        try await until { session.queue.needingAnotherLook.count == group.members.count }
+        let screen = try await OnScreen(
+            NavigationStack { QueueScreen() }
+                .environment(album.model).environment(album.navigator).environment(session)
+                .frame(width: 393, height: 640))
+        defer { screen.close() }
+        try await screen.untilDrawn()
+        try #require(!screen.takes("\r", .command))
+        try #require(screen.lists.first).contentOffset.y = 600
+        try await screen.untilDrawn()
+        await session.delete(try #require(group.members.last { $0 != group.keeper }), from: .groups)
+        try await screen.until("The bar") { screen.takes("\r", .command) }
+        try await screen.untilDrawn()
+        #expect(try #require(screen.lists.first).contentOffset.y >= 600)
     }
 }

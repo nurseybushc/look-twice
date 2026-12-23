@@ -56,7 +56,8 @@ private struct Statements: View {
 }
 
 extension OnScreen {
-    fileprivate var lists: [UIScrollView] {
+    /// Everything that scrolls.
+    var lists: [UIScrollView] {
         func lists(in view: UIView) -> [UIScrollView] {
             [view as? UIScrollView].compactMap(\.self) + view.subviews.flatMap(lists)
         }

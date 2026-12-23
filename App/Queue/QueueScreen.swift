@@ -112,22 +112,27 @@ private struct ReviewBar: ViewModifier {
 
     func body(content: Content) -> some View {
         let isOpening = session.isOpeningReview
-        if batch.isEmpty {
-            content
-        } else {
-            content.actionBar {
-                Button(action: open) {
-                    Text(batch.chosen.isEmpty ? "Everything is left out" : batch.noun.review(batch.chosen.count))
-                        // The words keep their room, so the bar keeps its height.
-                        .opacity(isOpening ? 0 : 1)
-                        .overlay { if isOpening { ProgressView().accessibilityHidden(true) } }
-                }
-                .buttonStyle(.roomy(prominent: true, wide: true))
-                .accessibilityIdentifier("review")
-                .accessibilityLabel(Text("Opening the final review"), isEnabled: isOpening)
-                .key(.review)
-                .disabled(batch.chosen.isEmpty || isOpening)
+        content.actionBar(isShown: !batch.isEmpty) {
+            Button(action: open) {
+                Text(batch.chosen.isEmpty ? "Everything is left out" : batch.noun.review(batch.chosen.count))
+                    // The words keep their room, so the bar keeps its height.
+                    .opacity(isOpening ? 0 : 1)
+                    .overlay { if isOpening { ProgressView().accessibilityHidden(true) } }
             }
+            .buttonStyle(.roomy(prominent: true, wide: true))
+            .accessibilityIdentifier("review")
+            .accessibilityLabel(Text("Opening the final review"), isEnabled: isOpening)
+            .key(.review)
+            .disabled(batch.chosen.isEmpty || isOpening)
+        }
+    }
+}
+
+extension View {
+    /// An action bar that comes and goes. What it belongs to stays the same view, and so keeps its place.
+    func actionBar(isShown: Bool, @ViewBuilder _ buttons: () -> some View) -> some View {
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            if isShown { Color.clear.frame(height: 0).actionBar(buttons) }
         }
     }
 }
