@@ -42,7 +42,7 @@ struct MemberStrip: View {
     }
 }
 
-private struct StripTile: View {
+private struct StripTile: View, Equatable {
     let item: ItemID
     let group: PhotoGroup
     let isCurrent: Bool
@@ -79,6 +79,11 @@ private struct StripTile: View {
             .member(row, of: group, from: .groups, MemberLine.all(for: row, in: group, session), open: show)
             .accessibilityAddTraits(isCurrent ? .isSelected : [])
         }
+    }
+
+    /// A long burst has a hundred tiles, and a step changes two of them. What a tap does never changes.
+    static func == (one: Self, other: Self) -> Bool {
+        (one.item, one.group, one.isCurrent) == (other.item, other.group, other.isCurrent)
     }
 
     private func marks(_ row: AssetRow) -> [Mark] {
