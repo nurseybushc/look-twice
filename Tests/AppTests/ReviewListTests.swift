@@ -6,6 +6,45 @@ import Testing
 
 /// How the final review is read to its last line, which Confirm waits for.
 @Suite(.timeLimit(.minutes(5))) struct ReviewListTests {
+    // MARK: Which lines count
+
+    /// Shows a part from this line on and waits until that counts.
+    private func show(_ line: Double, of height: Double, in reading: inout Reading) async throws {
+        reading.place = .init(height: height, sight: CGRect(x: 0, y: line, width: 400, height: 500))
+        try await Task.sleep(until: reading.start)
+        reading.look()
+    }
+
+    @Test func theLastLineCountsOnlyAfterAllTheOthers() async throws {
+        var reading = Reading()
+        try await show(-200, of: 1000, in: &reading)
+        try await show(500, of: 1000, in: &reading)
+        #expect(!reading.isDone)
+        try await show(250, of: 1000, in: &reading)
+        try await show(500, of: 1000, in: &reading)
+        #expect(reading.isDone)
+        // In another text size it has other lines.
+        try await show(100, of: 600, in: &reading)
+        #expect(!reading.isDone)
+    }
+
+    /// While the phone is turned, the screen can be as wide as it will be and still as high as it was.
+    @Test(arguments: [(300.0, 400.0, 500.0), (400, 800, 500), (400, 400, 600)])
+    func whatOnlyOneStepOfTheLayoutShowsIsNotRead(height: Double, width: Double, sight: Double) async throws {
+        var reading = Reading()
+        try await show(-600, of: 400, in: &reading)
+        reading.place = .init(height: height, sight: CGRect(x: 0, y: 0, width: width, height: sight))
+        reading.place.sight.origin.y = -700
+        try await Task.sleep(until: reading.start)
+        reading.look()
+        #expect(!reading.isDone)
+        // From then on a finger can go as fast as it likes.
+        for line in [-200.0, 0, 100] { reading.place.sight.origin.y = line }
+        #expect(reading.isDone)
+    }
+
+    // MARK: On the screen
+
     /// The final review of this many photos on a screen as wide as a phone.
     private func open(_ count: Int, height: Double) async throws -> (Session, OnScreen) {
         let album = try await Album((0..<count).map { [ItemID("photo-\($0)"), ItemID("keeper-\($0)")] })
@@ -36,6 +75,22 @@ import Testing
             // Once all is read, the line that asks for it goes, and the list is shorter.
             try #require(list.contentOffset.y > next - 50 || rest(of: list) <= 0, "The list was thrown back.")
         }
+    }
+
+    @Test(.enabled { await OnScreen.isPossible }) func whatIsAllInViewIsReadWithoutATap() async throws {
+        let (session, screen) = try await open(1, height: 1200)
+        defer { screen.close() }
+        try await screen.until("The end of the wait") { session.review?.hasRead == true }
+    }
+
+    /// It takes a moment until lines count, and that is over before a finger is at the statements.
+    @Test(.enabled { await OnScreen.isPossible }) func whoScrollsAtOnceReadsToo() async throws {
+        let (session, screen) = try await open(40, height: 560)
+        defer { screen.close() }
+        let list = screen.lists[0]
+        try await screen.until("The room of the pictures") { list.contentSize.height > 1000 }
+        try await scrollToTheEnd(of: list)
+        try await screen.until("The end of the statements") { session.review?.hasRead == true }
     }
 
     /// The statements alone are several screens long there, as they are in the largest text on any phone. A list that

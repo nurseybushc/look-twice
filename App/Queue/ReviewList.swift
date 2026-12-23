@@ -151,27 +151,21 @@ struct ReviewList: View {
 /// Keeps a part of the list measured while it scrolls.
 private struct Follow: ViewModifier {
     @Binding var reading: Reading
-    /// Until the part has stood still for a moment.
-    @State private var settling: Task<Void, Never>?
 
     func body(content: Content) -> some View {
         content.onGeometryChange(for: Reading.Place.self) {
             Reading.Place(height: $0.size.height, sight: $0.bounds(of: .named("sight")) ?? .zero)
         } action: {
             reading.place = $0
-            guard !reading.isInPlace else { return }
             // Not in a `task`. SwiftUI leaves out the third start within one frame, and Confirm might never come on.
-            settling?.cancel()
-            settling = Task {
-                if (try? await Task.sleep(for: .milliseconds(100))) != nil { reading.isInPlace = true }
-            }
+            if .now < reading.start { Task { try? await Task.sleep(until: reading.start); reading.look() } }
         }
     }
 }
 
 /// How far down a part of the list has been on screen, with nothing skipped. Text can be larger than the
 /// screen, so what counts is its lines and not a whole paragraph.
-nonisolated private struct Reading {
+nonisolated struct Reading {
     struct Place: Equatable {
         /// How high the part is.
         var height = 0.0
@@ -182,16 +176,16 @@ nonisolated private struct Reading {
     var place = Place() {
         didSet {
             // Another width or text size sets the lines anew.
-            if place.height != oldValue.height {
-                seen = 0
-                isInPlace = false
+            if place.height != oldValue.height { seen = 0 }
+            if (place.height, place.sight.size) != (oldValue.height, oldValue.sight.size) {
+                start = .now + .milliseconds(100)
             }
             look()
         }
     }
-    /// The part has stood still for a moment. The list is laid out in steps, and until the pictures have their room
-    /// this part can lie where they will be. Nobody has read it there.
-    var isInPlace = false { didSet { look() } }
+    /// From when on it counts what the screen shows. The list is laid out in steps, and until the pictures have their
+    /// room this part can lie where they will be. Nobody has read it there.
+    private(set) var start = ContinuousClock.now
     private var seen = 0.0
 
     var isDone: Bool { place.height > 0 && seen >= place.height - 1 }
@@ -201,8 +195,8 @@ nonisolated private struct Reading {
         return UnitPoint(x: 0.5, y: rest > 0 ? min(max(0, seen - 40) / rest, 1) : 0)
     }
 
-    private mutating func look() {
-        guard isInPlace, place.sight.minY <= seen, place.sight.maxY > seen else { return }
+    mutating func look() {
+        guard .now >= start, place.sight.minY <= seen, place.sight.maxY > seen else { return }
         seen = min(place.sight.maxY, place.height)
     }
 }
