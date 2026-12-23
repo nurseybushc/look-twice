@@ -50,16 +50,7 @@ private struct GroupView: View {
             let viewer = ItemViewer(row: row, original: original, zoom: $zoom)
             let details = VStack(alignment: .leading, spacing: 12) {
                 MemberStrip(group: group, photos: photos, current: Binding { current } set: { item = $0 })
-                MemberDetails(row: row, group: group)
-                FlowLayout(spacing: 8) {
-                    DecisionButton(row: row, source: .groups, hasKeys: true)
-                    KeeperButton(row: row, group: group, hasKeys: true)
-                    if let step = Step.compare(row.id, in: group) {
-                        Button("Compare") { navigator.open(step) }.key(.compare)
-                    }
-                }
-                .labelStyle(.titleOnly)
-                .buttonStyle(.roomy)
+                MemberDetails(row: row, group: group, source: .groups)
                 // A locked burst has one reason for the photo and the group. It is said once.
                 if let line = session.others(of: group).line, line != session.locks(on: row).line {
                     Text(line).font(.footnote)
@@ -137,16 +128,41 @@ private struct GroupBar: ViewModifier {
     }
 }
 
-/// What a photo is, where it stands and how it compares with its keeper.
+/// Every action on one photo of a group, and what there is to know about it. It is as high as any photo of the group
+/// needs, so no button moves when another photo comes up, and none comes up where another one was.
 struct MemberDetails: View {
     let row: AssetRow
     let group: PhotoGroup
+    let source: DecisionSource
+    /// Which of two pictures on the screen it belongs to.
+    var side: LocalizedStringResource?
 
     @Environment(Session.self) private var session
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(kinds) { details(of: $0).environment(\.takesKeys, false).hidden() }
+            details(of: row)
+        }
+    }
+
+    private func details(of row: AssetRow) -> some View {
         let lines = MemberLine.all(for: row, in: group, session)
-        VStack(alignment: .leading, spacing: 6) {
+        return VStack(alignment: .leading, spacing: 6) {
+            FlowLayout(spacing: 8) {
+                Button("Make keeper") { Task { await session.changeKeeper(to: row.id, in: group) } }
+                    .disabled(row.id == group.keeper)
+                    .key(.makeKeeper)
+                    .inputLabel("Make keeper", on: side)
+                if source != .compare, let step = Step.compare(row.id, in: group) {
+                    Button("Compare") { navigator.open(step) }.key(.compare)
+                }
+                // Last, because a locked photo has none.
+                DecisionButton(row: row, source: source, side: side, hasKeys: true)
+            }
+            .labelStyle(.titleOnly)
+            .buttonStyle(.roomy)
             FlowLayout(spacing: 6) {
                 if row.id == group.keeper { Mark.keeper }
                 ItemMarks(row: row)
@@ -160,23 +176,16 @@ struct MemberDetails: View {
             MemberLines(lines: lines.filter { $0.id != .pixels })
         }
     }
-}
 
-/// Makes one photo of a group its keeper.
-struct KeeperButton: View {
-    let row: AssetRow
-    let group: PhotoGroup
-    /// Which of two pictures on the screen it belongs to.
-    var side: LocalizedStringResource?
-    /// Only for one photo on the screen, so that the keys say which one they mean.
-    var hasKeys = false
-
-    @Environment(Session.self) private var session
-
-    var body: some View {
-        Button("Make keeper") { Task { await session.changeKeeper(to: row.id, in: group) } }
-            .disabled(row.id == group.keeper)
-            .key(hasKeys ? .makeKeeper : nil)
-            .inputLabel("Make keeper", on: side)
+    /// One photo for everything that can be said here. In a long burst most of them say the same.
+    private var kinds: [AssetRow] {
+        var seen: Set<String> = []
+        return session.present(in: group).compactMap { session.index.rows[$0] }.filter { row in
+            let words = Mark.all(for: row, in: session).map(\.name)
+                + MemberLine.all(for: row, in: group, session).map(\.text) + [row.size.mark]
+            // Two sizes are about as wide when they are as long.
+            let size = String(localized: row.size.text).count
+            return seen.insert("\(size) \(words.map { String(localized: $0) })").inserted
+        }
     }
 }

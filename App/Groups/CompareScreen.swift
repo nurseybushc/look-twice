@@ -52,11 +52,11 @@ private struct CompareView: View {
             let isBeside = isBeside(photos.compactMap { session.index.rows[$0]?.ratio })
             let pictures = isBeside ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
             let isLarge = textSize.isAccessibilitySize
-            let kinds = kinds(photos)
-            let firstPane = Pane(
-                side: .first, row: firstRow, group: group, photos: photos, kinds: kinds, other: two, item: $first)
+            // The keys mean the second picture.
+            let firstPane = Pane(side: .first, row: firstRow, group: group, photos: photos, other: two, item: $first)
+                .environment(\.takesKeys, false)
             let secondPane = Pane(
-                side: .second, row: secondRow, group: group, photos: photos, kinds: kinds, other: one, item: $second)
+                side: .second, row: secondRow, group: group, photos: photos, other: one, item: $second)
             ScrollView {
                 VStack(spacing: 12) {
                     pictures {
@@ -93,18 +93,6 @@ private struct CompareView: View {
             // it: at two qualities the better picture would look like the better photo.
             .onChange(of: [firstRow, secondRow].map(Original.Subject.init)) { closeOriginals() }
             .onDisappear { closeOriginals() }
-        }
-    }
-
-    /// One photo for everything that the words below a picture can say. In a long burst most of them say the same.
-    private func kinds(_ photos: [ItemID]) -> [AssetRow] {
-        var seen: Set<String> = []
-        return photos.compactMap { session.index.rows[$0] }.filter { row in
-            let words = Mark.all(for: row, in: session).map(\.name)
-                + MemberLine.all(for: row, in: group, session).map(\.text) + [row.size.mark]
-            // Two sizes are about as wide when they are as long.
-            let size = String(localized: row.size.text).count
-            return seen.insert("\(size) \(words.map { String(localized: $0) })").inserted
         }
     }
 
@@ -160,7 +148,6 @@ private struct Pane: View {
     let row: AssetRow
     let group: PhotoGroup
     let photos: [ItemID]
-    let kinds: [AssetRow]
     let other: ItemID
     @Binding var item: ItemID
 
@@ -184,11 +171,7 @@ private struct Pane: View {
                     step(by: 1)
                 }
             }
-            ZStack(alignment: .topLeading) {
-                // As high as any photo of the group needs, so that nothing below moves when another one comes up.
-                ForEach(kinds) { words($0, hasKeys: false).hidden() }
-                words(row, hasKeys: side == .second)
-            }
+            MemberDetails(row: row, group: group, source: .compare, side: side.name)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
@@ -199,19 +182,6 @@ private struct Pane: View {
         .accessibilityLabel(Text(side.name))
     }
 
-    private func words(_ row: AssetRow, hasKeys: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            FlowLayout(spacing: 8) {
-                // First, because every photo has it. Delete would come up in its place after one that is locked.
-                KeeperButton(row: row, group: group, side: side.name, hasKeys: hasKeys)
-                DecisionButton(row: row, source: .compare, side: side.name, hasKeys: hasKeys)
-            }
-            .labelStyle(.titleOnly)
-            .buttonStyle(.roomy)
-            MemberDetails(row: row, group: group)
-        }
-    }
-
     private func step(by distance: Int) -> some View {
         let next = next(by: distance)
         return Button { if let next { item = next } } label: {
@@ -220,7 +190,7 @@ private struct Pane: View {
         }
         .accessibilityLabel(Text(name(by: distance)))
         .disabled(next == nil)
-        .key(side == .first ? nil : distance < 0 ? .previous : .next)
+        .key(distance < 0 ? .previous : .next)
     }
 
     /// The photo beside this one in the group, passing over the one on the other side.
