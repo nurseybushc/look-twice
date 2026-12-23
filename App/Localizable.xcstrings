@@ -2875,7 +2875,7 @@
     "Your library, or this app’s access to it, changed before Photos answered. Look in Photos, under Recently Deleted and Hidden, to see what became of these items." : {
 
     },
-    "Your own photos are not shown. A restriction on this device, such as Screen Time, blocks access to Photos, and this app can’t change that." : {
+    "Your own photos are not shown. A restriction on this device, such as Screen Time, blocks access to Photos, and this app can’t change that. Whoever set it up can lift it. For Screen Time that is in the Settings app, under Screen Time, Content & Privacy Restrictions." : {
 
     },
     "Your own photos are not shown. To change that, open the Settings app, go to Apps, Look Twice, Photos, and choose Limited Access or Full Access." : {

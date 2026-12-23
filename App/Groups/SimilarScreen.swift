@@ -104,6 +104,7 @@ private struct EndOfList: View {
                 if isEmpty {
                     if session.queue.groups.isEmpty {
                         Text("No groups were found.")
+                        if session.status.access == .limited { Text("This app sees only the photos you choose.") }
                     } else {
                         Text("Every group is reviewed.")
                     }

@@ -98,7 +98,7 @@ nonisolated extension PhotosAccess {
         case .declined:
             "Your own photos are not shown. To change that, open the Settings app, go to Apps, Look Twice, Photos, and choose Limited Access or Full Access."
         case .restricted:
-            "Your own photos are not shown. A restriction on this device, such as Screen Time, blocks access to Photos, and this app can’t change that."
+            "Your own photos are not shown. A restriction on this device, such as Screen Time, blocks access to Photos, and this app can’t change that. Whoever set it up can lift it. For Screen Time that is in the Settings app, under Screen Time, Content & Privacy Restrictions."
         case .limited:
             offersCopies
                 ? "Everything here covers those photos and no others. Smaller copies are off, because iOS hides albums from this app."
