@@ -423,7 +423,8 @@ import Testing
         if isItemOpen { navigator.open(.item("tree", .months)) }
         let screen = try await OnScreen(ReviewScreen(review: review).environment(navigator).environment(session))
         defer { screen.close() }
-        // Until then it takes the key for one that was meant for Close.
+        // For a moment after it has come up it takes the key for one that was meant for Close.
+        try await screen.untilDrawn()
         try await Task.sleep(for: Taps.pause)
         try await screen.press(UIKeyCommand.inputEscape)
         try await until { session.review == nil }
