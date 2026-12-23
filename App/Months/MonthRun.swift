@@ -39,7 +39,7 @@ final class MonthRun {
         let passed = passed(in: session)
         return Array((order[place...] + order[..<place]).lazy.filter { item in
             guard let row = session.index.rows[item], !passed.contains(item) else { return false }
-            return !session.isQueued(item) && session.locks(on: row).isEmpty
+            return session.canDelete(row)
         }.prefix(2))
     }
 

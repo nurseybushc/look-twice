@@ -98,6 +98,7 @@ import Testing
                 #expect(list.isRankedByEstimate == rows.contains { [.estimate, .tracks].contains($0.size.source) })
                 #expect(Set(list.items) == Set(rows.map(\.id)))
                 #expect(list.items.count == rows.count)
+                #expect(list.total == SizeTotal(rows.map(\.size)))
                 for (a, b) in zip(list.items, list.items.dropFirst()) {
                     let (a, b) = (library.rows[a]!, library.rows[b]!)
                     let dates = (a.capturedAt ?? .distantPast, b.capturedAt ?? .distantPast)

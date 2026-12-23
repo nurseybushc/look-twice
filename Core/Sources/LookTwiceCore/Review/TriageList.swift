@@ -31,10 +31,11 @@ public struct TriageList: Identifiable, Hashable, Sendable {
     public let kind: Kind
     /// Items of one size go by the later capture, then by identifier.
     public let items: [ItemID]
-    /// At least one of the sizes is an estimate, so the title must not promise an exact order.
-    public let isRankedByEstimate: Bool
+    public let total: SizeTotal
 
     public var id: Kind { kind }
+    /// At least one of the sizes is an estimate, so the title must not promise an exact order.
+    public var isRankedByEstimate: Bool { total.hasEstimates }
 
     /// Every list the app offers. With its gate closed there is no utility list.
     public static func all(rows: [ItemID: AssetRow], gates: Gates) -> [TriageList] {
@@ -65,6 +66,6 @@ public struct TriageList: Identifiable, Hashable, Sendable {
             if a.size.bytes != b.size.bytes { return a.size.bytes > b.size.bytes }
             return a.capturedAt == b.capturedAt ? a.id < b.id : a.capturedAt > b.capturedAt
         }.map(\.id)
-        isRankedByEstimate = entries.contains(where: \.size.isEstimate)
+        total = SizeTotal(entries.map(\.size))
     }
 }

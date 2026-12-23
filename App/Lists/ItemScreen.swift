@@ -95,9 +95,8 @@ private struct ItemPage: View {
 
     @ViewBuilder private var buttons: some View {
         DecisionButton(row: row, source: source, hasKeys: true)
-        let locks = session.locks(on: row)
-        // Without any button the bar would be an empty line. An item in an open request can't be kept either.
-        if locks.contains(.unresolvedAttempt) || (session.queue.decisions[row.id] == nil && !locks.isEmpty) {
+        // Without any button the bar would be an empty line.
+        if !session.canDelete(row), !session.canKeep(row) {
             Label("Locked", systemImage: "lock.fill").foregroundStyle(.secondary).frame(minHeight: 44)
         }
     }

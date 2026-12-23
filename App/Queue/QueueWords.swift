@@ -89,12 +89,3 @@ nonisolated extension ReviewStatement {
         }
     }
 }
-
-extension Mark {
-    /// The marks of an item on a screen where every item is queued, which leaves out the one that says so.
-    /// The files of a RAW photo get a line of their own there, because a delete takes them all.
-    static func besidesQueued(for row: AssetRow, in session: Session) -> [Mark] {
-        let marks = all(for: row, in: session).dropFirst(session.queue.decisions[row.id] == nil ? 0 : 1)
-        return marks.map { $0.symbol == Protection.raw.symbol ? .protected(.raw) : $0 }
-    }
-}

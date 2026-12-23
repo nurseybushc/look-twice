@@ -206,6 +206,12 @@ final class Session {
 
     func isQueued(_ item: ItemID) -> Bool { queue.decisions[item].map { $0.stale == nil } ?? false }
     func locks(on row: AssetRow) -> Set<Lock> { queue.locks.on(row) }
+    /// A locked item has a mark that says why there is no Delete.
+    func canDelete(_ row: AssetRow) -> Bool { locks(on: row).isEmpty && !isQueued(row.id) }
+    /// An item in an open request may be gone already, so it can't be kept.
+    func canKeep(_ row: AssetRow) -> Bool {
+        queue.decisions[row.id] != nil && !locks(on: row).contains(.unresolvedAttempt)
+    }
 
     /// Queues one item. A protected one is asked about first.
     func delete(_ item: ItemID, from source: DecisionSource, overriding shown: Set<Protection> = []) async {

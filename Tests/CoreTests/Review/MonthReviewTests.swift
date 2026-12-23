@@ -74,7 +74,8 @@ import Testing
         library.queue.locks.allowsRAW = false
         library.queue.locks.allowsBursts = false
         library.queue.locks.copying = "copying"
-        library.queue.locks.otherHalves = ["other half", "passed"]
+        library.queue.locks.otherHalves = ["other half"]
+        library.queue.locks.unresolved = ["passed"]
         let day = library.calendar.time(2026, 3, 1)
         library.add("raw", at: day) { $0.files = [LibraryFile(role: .photo, name: nil, type: "raw", isRAW: true)] }
         library.add("burst", at: day) { $0.burst = "burst" }
@@ -83,6 +84,7 @@ import Testing
         library.progress[YearMonth(year: 2026, month: 3)] = MonthProgress(reviewed: ["passed"])
         #expect(review.months.map(\.left) == [["free"]])
         #expect(review.months.map(\.locked) == [4])
+        #expect(review.months.map(\.locks) == [[.rawUntested, .burstUntested, .copyJob, .otherHalfUnresolved]])
         #expect(review.months.map(\.reviewed) == [1])
     }
 

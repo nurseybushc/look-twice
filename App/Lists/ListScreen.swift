@@ -41,7 +41,7 @@ struct ListScreen: View {
         }
     }
 
-    private var kind: TriageList.Kind? { TriageList.Kind(place) }
+    private var kind: TriageList.Kind? { TriageList.Kind.allCases.first { $0.place == place } }
     private var list: TriageList? { kind.flatMap { session.overview.lists[$0] } }
     private var items: [ItemID] { (rows.order?.ids ?? []).filter { session.index.rows[$0] != nil } }
 

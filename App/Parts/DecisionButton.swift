@@ -2,7 +2,7 @@ import LookTwiceCore
 import SwiftUI
 
 /// Delete, or Keep once the item is in the queue, or both when it needs another look. Every screen uses this one,
-/// so the two words mean the same everywhere. A locked item has a mark that says why there is no button.
+/// so the two words mean the same everywhere.
 struct DecisionButton: View {
     let row: AssetRow
     let source: DecisionSource
@@ -15,16 +15,14 @@ struct DecisionButton: View {
     @State private var taps = Taps()
 
     var body: some View {
-        let locks = session.locks(on: row)
-        if locks.isEmpty, !session.isQueued(row.id) {
+        if session.canDelete(row) {
             Button("Delete", systemImage: "trash", role: .destructive) {
                 taps.take { Task { await session.delete(row.id, from: source) } }
             }
             .key(hasKeys ? .delete : nil)
             .inputLabel("Delete", on: side)
         }
-        // An item in an open request may be gone already, so it can't be kept.
-        if session.queue.decisions[row.id] != nil, !locks.contains(.unresolvedAttempt) {
+        if session.canKeep(row) {
             Button("Keep", systemImage: "arrow.uturn.backward") {
                 taps.take { Task { await session.keep(row.id) } }
             }
@@ -76,10 +74,10 @@ private struct ItemAccess: ViewModifier {
             .accessibilityValue(value)
             .accessibilityInputLabels([Text(row.spokenName), Text(row.typeName)])
             .accessibilityActions {
-                if session.queue.decisions[row.id] != nil, !session.locks(on: row).contains(.unresolvedAttempt) {
+                if session.canKeep(row) {
                     Button("Keep") { Task { await session.keep(row.id) } }
                 }
-                if !session.isQueued(row.id), session.locks(on: row).isEmpty {
+                if session.canDelete(row) {
                     Button("Delete") { Task { await session.delete(row.id, from: source) } }
                 }
             }

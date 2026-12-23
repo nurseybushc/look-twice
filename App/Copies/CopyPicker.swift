@@ -38,7 +38,7 @@ struct CopyPicker: View {
                 ])
         } else {
             List {
-                ForEach(Array(zip(PickList.kinds, list.order ?? [])), id: \.0.place) { kind, items in
+                ForEach(Array(zip(PickList.kinds, list.order ?? [])), id: \.0) { kind, items in
                     if !items.isEmpty {
                         Section {
                             ForEach(items, id: \.self) { item in
@@ -60,9 +60,7 @@ struct CopyPicker: View {
 /// What can be picked, largest first. What comes in while the sheet is open is listed when it opens again. It would
 /// move the rows below it, and a tap that was meant for one of them would pick another.
 struct PickList {
-    static let kinds: [(place: Place, kind: TriageList.Kind)] = [
-        (.videos, .videos), (.screenRecordings, .screenRecordings), (.livePhotos, .livePhotos),
-    ]
+    static let kinds: [TriageList.Kind] = [.videos, .screenRecordings, .livePhotos]
 
     /// What it is made of. Comparing that is quick, and filtering a large library is not.
     struct Source: Equatable {
@@ -73,7 +71,7 @@ struct PickList {
         /// nil until the whole library was read.
         init?(_ session: Session) {
             guard session.hasWholeLibrary else { return nil }
-            items = PickList.kinds.map { session.overview.lists[$0.kind]?.items ?? [] }
+            items = PickList.kinds.map { session.overview.lists[$0]?.items ?? [] }
             let withCopy = session.overview.copies.filter(\.hasPassed).flatMap(\.originals)
             done = Set(withCopy).union(session.copyRunner.items)
         }

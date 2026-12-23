@@ -14,6 +14,8 @@ public struct MonthReview: Hashable, Sendable {
         public let reviewed: Int
         /// Items left out because they cannot be queued now.
         public let locked: Int
+        /// Why, for all of them together.
+        public let locks: Set<Lock>
 
         public var id: Date { start }
     }
@@ -38,16 +40,18 @@ public struct MonthReview: Hashable, Sendable {
             var left: [ItemID] = []
             var reviewed = 0
             var locked = 0
+            var locks: Set<Lock> = []
             for item in inMonth.items {
                 if passed.contains(item.id) || queue.decisions[item.id].map({ $0.stale == nil }) == true {
                     reviewed += 1
-                } else if let row = rows[item.id], !queue.locks.on(row).isEmpty {
+                } else if let row = rows[item.id], case let itsLocks = queue.locks.on(row), !itsLocks.isEmpty {
                     locked += 1
+                    locks.formUnion(itsLocks)
                 } else {
                     left.append(item.id)
                 }
             }
-            return Month(month: month, start: start, left: left, reviewed: reviewed, locked: locked)
+            return Month(month: month, start: start, left: left, reviewed: reviewed, locked: locked, locks: locks)
         }
     }
 }

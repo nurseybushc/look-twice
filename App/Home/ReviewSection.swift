@@ -17,7 +17,7 @@ struct ReviewSection: View {
             }
             PlaceLink(place: .months, count: months, spokenCount: "\(months) months") { Text("Left to review") }
             ForEach(TriageList.Kind.allCases, id: \.self) { kind in
-                if let total = overview.total(of: kind, in: session.index.rows), total.count > 0 {
+                if let total = overview.lists[kind]?.total, total.count > 0 {
                     PlaceLink(place: kind.place, count: total.count, spokenCount: kind.spoken(total.count)) {
                         SizeText(size: total.size)
                     }
@@ -102,38 +102,10 @@ private struct PlaceLink<Lines: View>: View {
 }
 
 extension TriageList.Kind {
-    fileprivate var place: Place {
-        switch self {
-        case .videos: .videos
-        case .screenRecordings: .screenRecordings
-        case .screenshots: .screenshots
-        case .livePhotos: .livePhotos
-        case .utility: .utility
-        }
-    }
-
     fileprivate func spoken(_ count: Int) -> LocalizedStringResource {
         switch self {
         case .videos, .screenRecordings: "\(count) videos"
         case .screenshots, .livePhotos, .utility: "\(count) photos"
         }
-    }
-}
-
-nonisolated extension Overview {
-    /// The report has the total of every list but the utility images, which count under other kinds there.
-    fileprivate func total(
-        of kind: TriageList.Kind, in rows: [ItemID: AssetRow]
-    ) -> (count: Int, size: ItemSize)? {
-        let category: ItemCategory
-        switch kind {
-        case .videos: category = .videos
-        case .screenRecordings: category = .screenRecordings
-        case .screenshots: category = .screenshots
-        case .livePhotos: category = .livePhotos
-        case .utility:
-            return lists[.utility].map { ($0.items.count, SizeTotal($0.items.compactMap { rows[$0]?.size }).size) }
-        }
-        return report.categories[category].map { ($0.count, $0.size) }
     }
 }

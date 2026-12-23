@@ -2,14 +2,13 @@ import LookTwiceCore
 import SwiftUI
 
 extension TriageList.Kind {
-    init?(_ place: Place) {
-        switch place {
-        case .videos: self = .videos
-        case .screenRecordings: self = .screenRecordings
-        case .screenshots: self = .screenshots
-        case .livePhotos: self = .livePhotos
-        case .utility: self = .utility
-        default: return nil
+    var place: Place {
+        switch self {
+        case .videos: .videos
+        case .screenRecordings: .screenRecordings
+        case .screenshots: .screenshots
+        case .livePhotos: .livePhotos
+        case .utility: .utility
         }
     }
 

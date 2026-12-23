@@ -45,12 +45,15 @@ extension Mark {
     /// Where one item stands: queued, waiting for another look or locked first, then what protects it and
     /// what a delete takes along.
     static func all(for row: AssetRow, in session: Session) -> [Mark] {
-        var marks: [Mark] = []
-        if let decision = session.queue.decisions[row.id] { marks.append(decision.stale == nil ? .queued : .needsLook) }
-        if !session.locks(on: row).isEmpty { marks.append(.locked) }
-        for protection in row.state.protections.sorted() {
-            marks.append(protection == .raw ? .raw(session.filesInRAW[row.id] ?? []) : .protected(protection))
-        }
+        let standing: [Mark] = session.queue.decisions[row.id].map { [$0.stale == nil ? .queued : .needsLook] } ?? []
+        return standing + besidesQueued(for: row, in: session, files: session.filesInRAW[row.id] ?? [])
+    }
+
+    /// For a screen where every item is queued, so that no mark has to say it.
+    /// - Parameter files: those of a RAW photo, where they have no line of their own.
+    static func besidesQueued(for row: AssetRow, in session: Session, files: [String] = []) -> [Mark] {
+        var marks: [Mark] = session.locks(on: row).isEmpty ? [] : [.locked]
+        marks += row.state.protections.sorted().map { $0 == .raw ? .raw(files) : .protected($0) }
         if row.traits.contains(.live) { marks.append(.live) }
         if row.markedName != nil { marks.append(.copy) }
         return marks

@@ -55,12 +55,22 @@ final class CountsWriter {
         let index = engine.index.state.value
         let queue = engine.queue.updates.value
         guard status.app.historyToken != nil, index.reading == nil else { return false }
-        let counts = await Overview.of(index, queue, status, [], gates: engine.gates).counts
+        let counts = await Self.count(index, queue, status)
         if round > settled {
             settled = round
             write(counts)
         }
         return true
+    }
+
+    /// In a large library this takes longer than a frame, so it happens away from the screen.
+    @concurrent private static func count(
+        _ index: IndexState, _ queue: QueueState, _ status: EngineStatus
+    ) async -> SharedCounts {
+        SharedCounts(
+            queue: queue,
+            months: MonthReview(rows: index.rows, queue: queue, progress: status.app.months, calendar: .current),
+            report: StorageReport(rows: index.rows, queue: queue))
     }
 
     /// Every round under way is about what was there before, so none of them writes any more.

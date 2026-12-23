@@ -8,7 +8,7 @@ enum Place: String, Hashable, CaseIterable {
     case copies, queue, settings
 
     static let tabs: [Place] = [.home, .similar, .months, .queue]
-    static let lists: [Place] = [.videos, .screenRecordings, .screenshots, .livePhotos, .utility]
+    static let lists = TriageList.Kind.allCases.map(\.place)
 }
 
 /// A screen that opens on top of another. `NavigationLink(value:)` takes one in either layout.
