@@ -91,6 +91,9 @@ xcodebuild build-for-testing -project LookTwice.xcodeproj -scheme 'LookTwice Pho
 bash .github/rules/photos_tests.sh library full LookTwicePhotosTests
 ```
 
+If `CopyKillTests` is among them, run it first, because it takes every smaller copy in the library for one of its own.
+Before another run of it, delete the app and all smaller copies.
+
 ## What every change needs
 
 - A test for what is new or was broken. Its name says what must hold.
@@ -154,13 +157,17 @@ yet, and add those you approve. Then, in App Store Connect:
   [device tests](Tests/DeviceTests/README.md), and no others. Sufficient Contrast is not among them, because iOS draws
   its own buttons and small gray words with less contrast than Apple asks for.
 
+Once the first release is in the App Store, take out of `README.md`, `PRIVACY.md` and `docs/` that nothing has been
+released.
+
 Then, for every release:
 
-1. Raise `CURRENT_PROJECT_VERSION` in `Config/Shared.xcconfig`, and `MARKETING_VERSION` with every new version.
-2. When that is merged and every check has passed, tag the commit with both numbers, as in `v1.0-7`.
-3. Compare the reasons in `App/PrivacyInfo.xcprivacy` and `Widget/PrivacyInfo.xcprivacy` with the list that Apple has
+1. Compare the reasons in `App/PrivacyInfo.xcprivacy` and `Widget/PrivacyInfo.xcprivacy` with the list that Apple has
    on that day.
-4. Check out the tag and archive it. Nothing else goes to the App Store, so anybody can see what a build was made from.
+2. Raise `CURRENT_PROJECT_VERSION` in `Config/Shared.xcconfig`, and `MARKETING_VERSION` with every new version.
+3. When that is merged and every check has passed, tag the commit with both numbers, as in `v1.0-7`.
+4. Take `LOOKTWICE_ID` out of `Config/Signing.local.xcconfig`, where it would win over the one in the tag. Then check
+   out the tag and archive it. Nothing else goes to the App Store, so anybody can see what a build was made from.
 
 ## Code and photos from elsewhere
 

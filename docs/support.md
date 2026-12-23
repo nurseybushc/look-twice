@@ -72,8 +72,8 @@ Smaller copies go to your Personal Library only.
 **It is protected.** That goes for favorites, edited photos, RAW photos and the photos you picked in a burst. The app
 never suggests deleting one, and it asks you before it queues one.
 
-**It is not there at all.** Hidden photos and shared albums do not appear in the app. If you have allowed only some
-photos, the others do not appear either.
+**It is not there at all.** Hidden photos and shared albums do not appear in the app, and neither do photos that the
+Finder or iTunes put on the device. If you have allowed only some photos, the others do not appear either.
 
 A copy and its original are never in the queue together. When you queue one, the other one leaves the queue.
 

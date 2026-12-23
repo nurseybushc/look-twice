@@ -1,7 +1,8 @@
 # Tests on a device
 
 A person runs these before a gate opens, on an iPhone or iPad that is used for nothing else. The tests add copies to its
-library, and some of them delete from it. They refuse a Mac, and any library with an item in it that is no fixture.
+library, and some of them delete from it. Those refuse a Mac, and any library with an item in it that is no fixture. The
+first launches change nothing. They run on any library, and keep pictures of what the app shows.
 
 Go through the list on an iPhone, once on each version of iOS the app supports. On an iPad do the first launches, the
 deletes and the look at access once more. Commit first, because a gate names the commit.
@@ -36,7 +37,7 @@ The rest no program can make. Each round of deletes takes one of a kind away, so
 | Burst | Hold the shutter for ten photos. Make four, two for each round, and pick no favorites in them |
 | Edited photo, edited video | Edit one of the others in Photos: a filter, and a video cut shorter |
 | RAW photo | `fixture-raw.dng`, and ProRAW from an iPhone Pro |
-| RAW and JPEG pair | Put both `fixture-summit` files into `DCIM/100TEST` on a memory card, and import them in Photos |
+| RAW and JPEG pair | Put both `fixture-summit` files into `DCIM/100TEST` on a memory card, and import them in Photos. If Photos does not offer them, import a pair from a camera that writes both |
 | HDR, 60 fps, slow-motion and Cinematic video | Record half a minute of each |
 | Spatial video, video with spatial sound | The same, on an iPhone 16 or later |
 | Only in iCloud | Turn on Optimize iPhone Storage, upload a video and a Live Photo at iCloud.com, and do not open them |
@@ -47,9 +48,9 @@ does not know, twenty at a time. Look at each of these in Photos. If it is a fix
 ## 3. Run
 
 ```sh
-export TEST_RUNNER_COMMIT=$(git rev-parse --short HEAD)
 export TEST_RUNNER_FIXTURES='IMG_0012.HEIC, IMG_0013.MOV'
 run() {
+    export TEST_RUNNER_COMMIT=$(git rev-parse --short HEAD)
     xcodebuild test -project LookTwice.xcodeproj -scheme 'LookTwice Device Tests' \
         -destination "platform=iOS,name=NAME OF THE DEVICE" -allowProvisioningUpdates \
         -resultBundlePath ".build/device/$1.xcresult" "-only-testing:$2"
@@ -127,8 +128,8 @@ After the deletes, with the reports beside you:
       is left.
 - [ ] The rest of each burst is still on show, here and on another device with the same account.
 
-To see copies on the app's own screens while their gate is closed, set `LOOK_TWICE_COPY_JOBS` to `whole` in the
-scheme, and leave that change out of your commit.
+To see copies on the app's own screens while their gate is closed, set two variables in the scheme:
+`LOOK_TWICE_COPY_JOBS` to `whole`, and `FIXTURES` to the names from section 3. Leave that change out of your commit.
 
 - [ ] A copy looks and sounds like its original: upright, with its HDR, its edits and all of its sound. Spatial sound
       still plays as such, and Photos still offers Audio Mix for it.
@@ -186,7 +187,7 @@ account made for it and never in your own.
       that its library holds nothing but fixtures.
 - [ ] As that user, run the scheme LookTwice in Xcode on My Mac (Designed for iPad).
 - [ ] Start with each answer to the question for access. `tccutil reset Photos` with the identifier from
-      `Config/Shared.xcconfig` makes the Mac ask again. Every screen opens each time.
+      `Config/Signing.local.xcconfig` makes the Mac ask again. Every screen opens each time.
 - [ ] Do the common tasks with the keyboard alone, and again with the pointer alone. `App/Parts/Keys.swift` lists the
       keys.
 - [ ] Make the window as narrow as it gets, and as wide. A narrow one has the tabs of an iPhone, a wide one the sidebar

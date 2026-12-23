@@ -43,15 +43,18 @@ A closed gate holds `{"state": "closed"}` and nothing else.
    }
    ```
 
-   For a test that CI ran, `device` names the runner and `iOS` the version of its SDK. Some tests also set a number, and
-   it lives nowhere but here. A level adds its `threshold`, Standard its `usefulnessFloor` as well, and the face band
-   its `bandWidth`.
+   For a test that CI ran, `device` names the runner and `iOS` the version of its SDK. `iOS` takes one version. When the
+   test ran on several, name the newest there, and in `result` say what came out on each. Some tests also set a number,
+   and it lives nowhere but here. A level adds its `threshold`, Standard its `usefulnessFloor` as well, and the face
+   band its `bandWidth`.
 3. Run `python3 Gates/gates.py check`. It lists the code this gate has to cover at least. Put those paths into `covers`,
    and add any other code your test relied on. A path can be a file or a folder in `App`, `Core/Sources`, `Evaluation`,
    `Intents` or `Widget`, a file in `Config`, or `Core/Package.swift`. Tests cannot be covered. `test` names the commit
    they ran on.
 4. Run `python3 Gates/gates.py hash` followed by the same paths, and put what it prints into `hash`.
-5. Run `check` again. Once it passes, open a pull request. Its check `protected` fails on purpose. Overriding it is how
+5. Change what `README.md`, `PRIVACY.md` and `docs/` say about this part. They call it switched off, and no check reads
+   them.
+6. Run `check` again. Once it passes, open a pull request. Its check `protected` fails on purpose. Overriding it is how
    a person signs for the gate.
 
 ## Real deletes

@@ -98,7 +98,8 @@ that file would hold, so Check again can find that it passes.
 | `["copy_begin", id, kind]`, `["copy_end"]` | The same job in two halves. In between it stands still while its file is written. |
 | `["check_again", copy]` | Check again |
 
-`"override"` at the end of `delete`, `queue_original` or a copy job overrides every protection the item has.
+`"override"` at the end of `delete`, `queue_original` or a copy job overrides every protection the item has. In
+`copy_killed` it stands before the moment.
 
 `success` removes the items and `refuse`, `error` and `never` remove nothing. After `never` the request stays open for
 good and cannot be answered any more. A cut in access and a replaced library close an attempt for the app, while iOS

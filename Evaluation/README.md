@@ -75,7 +75,7 @@ SET=tuning
 rm -rf .build/$SET .build/$SET.xcresult
 cp Evaluation/$SET/labels.csv Tests/DeviceTests/
 xcodebuild test -project LookTwice.xcodeproj -scheme 'LookTwice Device Tests' \
-    -destination 'platform=iOS,name=THE NAME OF YOUR TEST DEVICE' \
+    -destination 'platform=iOS,name=THE NAME OF YOUR TEST DEVICE' -allowProvisioningUpdates \
     -only-testing:LookTwiceDeviceTests/MeasurePhotoSet -derivedDataPath .build/dd -resultBundlePath .build/$SET.xcresult
 rm Tests/DeviceTests/labels.csv
 xcrun xcresulttool export attachments --path .build/$SET.xcresult --output-path .build/$SET
