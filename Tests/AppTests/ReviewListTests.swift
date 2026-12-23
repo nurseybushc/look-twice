@@ -68,14 +68,16 @@ import Testing
         list.contentSize.height + list.adjustedContentInset.bottom - list.bounds.height - list.contentOffset.y
     }
 
-    /// As a finger does it, a little with every frame.
-    private func scrollToTheEnd(of list: UIScrollView) async throws {
-        while rest(of: list) > 0 {
+    /// Scrolls until all is read, a little with every frame, as a finger does it.
+    private func read(_ list: UIScrollView, in session: Session) async throws {
+        while true {
             let next = list.contentOffset.y + min(50, rest(of: list))
             list.contentOffset.y = next
             try await Task.sleep(for: .milliseconds(16))
-            // Once all is read, the line that asks for it goes, and the list is shorter.
-            try #require(list.contentOffset.y > next - 50 || rest(of: list) <= 0, "The list was thrown back.")
+            // The bar is lower from then on, and the end of the list comes down with it.
+            if session.review?.hasRead == true { return }
+            let now = list.contentOffset.y
+            try #require(now > next - 50, "The list was thrown back from \(next) to \(now).")
         }
     }
 
@@ -102,8 +104,7 @@ import Testing
         defer { screen.close() }
         let list = screen.lists[0]
         try await screen.until("The room of the pictures") { list.contentSize.height > 1000 }
-        try await scrollToTheEnd(of: list)
-        try await screen.until("The end of the statements") { session.review?.hasRead == true }
+        try await read(list, in: session)
     }
 
     /// The statements alone are several screens long there, as they are in the largest text on any phone. A list that
@@ -114,8 +115,7 @@ import Testing
         screen.window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
         try await screen.untilDrawn()
         let list = screen.lists[0]
-        try await scrollToTheEnd(of: list)
-        try await screen.until("The end of the statements") { session.review?.hasRead == true }
+        try await read(list, in: session)
         // Confirm has no bar here. Read on, above the pictures, now leads to it, and it can come up under the finger.
         list.contentOffset.y = 0
         try await screen.press("\r", .command)
