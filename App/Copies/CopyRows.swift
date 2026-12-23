@@ -172,13 +172,11 @@ struct OtherCopyRow: View {
         Task {
             do throws(CheckAgainRefusal) {
                 let record = try await session.engine.copies.checkAgain(copy)
-                session.say(
-                    record.check == .passed
-                        ? "It passed. You can compare it with its original now."
-                        : "It did not pass. It stays in your library.")
+                session.say(record.outcome(await runner.standing(of: record, in: session)))
             } catch {
                 refusal = error
-                session.say(error.line)
+                // The user can be on another screen by now.
+                session.say(["A smaller copy could not be checked.", error.line])
             }
             runner.checking.remove(copy)
         }

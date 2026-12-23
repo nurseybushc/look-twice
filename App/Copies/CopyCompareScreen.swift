@@ -231,29 +231,36 @@ private struct CopyDecisionNote: View {
             Banner(title: "The original is locked", line: lock, symbol: "lock.fill")
         } else if let decision = session.queue.decisions[original.id] {
             if let reason = decision.stale {
-                Banner(
-                    title: "The original needs another look", line: reason.line, symbol: Mark.needsLook.symbol,
-                    tint: .orange)
+                needsLook("The original needs another look", reason)
             } else if decision.replacedBy?.item == copy.id {
-                Banner(
-                    title: "The original is in the delete queue",
-                    line:
-                        "It is deleted only while this copy stays. Queueing the copy instead takes the original out of the queue.",
-                    symbol: Mark.queued.symbol, tint: .red)
+                queued(
+                    "The original is in the delete queue",
+                    "It is deleted only while this copy stays. Queueing the copy instead takes the original out of the queue."
+                )
             } else {
-                Banner(
-                    title: "The original is in the delete queue",
-                    line:
-                        "It is queued, but not as replaced by this copy. To tie it to the copy, choose Keep both and then Queue the original.",
-                    symbol: Mark.queued.symbol, tint: .red)
+                queued(
+                    "The original is in the delete queue",
+                    "It is queued, but not as replaced by this copy. To tie it to the copy, choose Keep both and then Queue the original."
+                )
             }
-        } else if session.queue.decisions[copy.id] != nil {
-            Banner(
-                title: "The copy is in the delete queue",
-                line:
-                    "A copy and its original are never deleted together. Queueing the original takes the copy out of the queue.",
-                symbol: Mark.queued.symbol, tint: .red)
+        } else if let decision = session.queue.decisions[copy.id] {
+            if let reason = decision.stale {
+                needsLook("The copy needs another look", reason)
+            } else {
+                queued(
+                    "The copy is in the delete queue",
+                    "A copy and its original are never deleted together. Queueing the original takes the copy out of the queue."
+                )
+            }
         }
+    }
+
+    private func queued(_ title: LocalizedStringResource, _ line: LocalizedStringResource) -> some View {
+        Banner(title: title, line: line, symbol: Mark.queued.symbol, tint: .red)
+    }
+
+    private func needsLook(_ title: LocalizedStringResource, _ reason: StaleReason) -> some View {
+        Banner(title: title, line: reason.line, symbol: Mark.needsLook.symbol, tint: .orange)
     }
 }
 

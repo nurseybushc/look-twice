@@ -122,6 +122,7 @@ import Testing
         desk.files.letGo(.check)
         try await desk.until { desk.session.overview.copies.contains(where: \.isReplacement) }
         try await desk.until { desk.runner.checking.isEmpty }
+        #expect(desk.session.message?.text == "A smaller copy is ready to compare with its original.")
     }
 
     /// The list is a moment behind. A key that is held down would else have the copy checked once more.
@@ -146,6 +147,24 @@ import Testing
         }
     }
 
+    /// The user can be on another screen by then, and would take “its original” for that of what they see there.
+    @Test func aCheckThatCouldNotBeMadeSaysWhatOf() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        desk.library.addUncheckedCopy(of: "a")
+        try await desk.until { desk.session.overview.copies.contains(where: \.offersCheckAgain) }
+        desk.library.setOnDevice(false, "a")
+        desk.navigator.go(to: .copies)
+        let window = try await CopyWindow(RootView(), on: desk)
+        defer { window.close() }
+        try await window.press("r", .command)
+        try await desk.until { desk.session.message != nil }
+        #expect(
+            desk.session.message?.text == "A smaller copy could not be checked. "
+                + String(localized: CheckAgainRefusal.notOnDevice.line))
+        // It can be checked once more.
+        try await desk.until { window.takes("r", .command) }
+    }
+
     // MARK: A pair
 
     @Test func theKeysMeanThePairOnScreen() async throws {
@@ -167,7 +186,7 @@ import Testing
         #expect(desk.navigator.place == .queue)
     }
 
-    /// A film or a full picture of the last pair would stand under the name of the next one. The zoom would stay as well,
+    /// A film or a full picture of the last pair would stand under the name of the next one. The zoom would stay too,
     /// and a key shows that.
     @Test func nothingOfOnePairIsLeftOnTheNext() async throws {
         let desk = try await CopyDesk(.video("a"), .video("b"))

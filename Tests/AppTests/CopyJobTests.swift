@@ -100,6 +100,18 @@ import Testing
         try await desk.until { desk.runner.isEmpty }
     }
 
+    /// The user can be on another screen by then, and would take “this” for what they see there.
+    @Test func aJobThatNeverBeganSaysWhatWasNotMade() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        desk.library.remove(["a"])
+        desk.ask(for: "a")
+        try await desk.until { desk.session.message != nil }
+        #expect(
+            desk.session.message?.text
+                == "No smaller copy was made. This can’t be found in your library any more.")
+        #expect(desk.runner.refused.map(\.id) == ["a"])
+    }
+
     @Test func aCopyIsReadyToCompareOnlyWhileItIsAReplacement() async throws {
         let desk = try await CopyDesk(.video("a"))
         desk.ask(for: "a")

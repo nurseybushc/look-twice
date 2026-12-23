@@ -99,7 +99,7 @@ final class CopyRunner {
             } catch {
                 let reason = error as? CopyRefusal ?? .unavailable
                 refused.append(Refused(job: job, reason: reason))
-                session.say(reason.line)
+                session.say(["No smaller copy was made.", reason.line])
             }
             self.making = nil
             startNext(in: session)
@@ -108,7 +108,7 @@ final class CopyRunner {
     }
 
     /// How a copy stands toward its original now. nil when one of them can't be found.
-    private func standing(of record: CopyRecord, in session: Session) async -> CopyStanding? {
+    func standing(of record: CopyRecord, in session: Session) async -> CopyStanding? {
         guard let copy = record.copy, let saved = await session.engine.item(copy),
             let original = await session.engine.item(record.original)
         else { return nil }
@@ -117,12 +117,12 @@ final class CopyRunner {
 }
 
 nonisolated extension CopyRecord {
-    /// What came of a job, for the moment it ends. The copies screen says more.
+    /// What came of a job or of Check again, for the moment it ends. The copies screen says more.
     /// - Parameter standing: how the copy stands by then. Photos can touch a new item at once, and one that passed its
     ///   check can't be compared until its file was read again.
     func outcome(_ standing: CopyStanding?) -> [LocalizedStringResource] {
         switch (end, check) {
-        // The copy or its original left the library, or access was cut, and Photos may have been saving the copy at that
+        // The copy or its original left the library, or access was cut. Photos may have been saving the copy at that
         // moment.
         case (.interrupted, _) where copy != nil, (nil, nil):
             ["The copy could not be checked. If it was saved, you will find it in Photos."]
