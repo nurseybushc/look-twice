@@ -29,6 +29,8 @@ final class Offers {
     /// must not take the question of the other with it.
     @ObservationIgnored private var waiting: [(item: ItemID, asker: UUID)] = []
     @ObservationIgnored private var isLooking = false
+    /// When a row last got a reason or lost it. That has moved the rows below it.
+    @ObservationIgnored private(set) var lastMove: ContinuousClock.Instant?
 
     /// The last answer, also while a newer one is on its way.
     subscript(item: ItemID) -> Answer? { known[item]?.answer }
@@ -67,12 +69,13 @@ final class Offers {
 
     private func look(at item: ItemID, in session: Session) async {
         guard let row = session.index.rows[item] else { return }
-        let subject = Subject(row, in: session)
+        let subject = Subject(row, in: session), before = reason(for: row, in: session)
         do throws(CopyRefusal) {
             known[item] = (.success(try await session.engine.copies.offer(for: item)), subject)
         } catch {
             known[item] = (.failure(error), subject)
         }
+        if reason(for: row, in: session) != before { lastMove = .now }
     }
 }
 

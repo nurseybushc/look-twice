@@ -65,6 +65,18 @@ import Testing
         #expect(desk.files.items(.look) == ["a", "b"])
     }
 
+    /// A tap that comes right after was meant for another row.
+    @Test func aReasonThatComesInHasMovedTheRowsBelow() async throws {
+        let desk = try await CopyDesk(.video("a"), .video("b", isLarge: false))
+        desk.library.setOnDevice(false, "b")
+        offers.ask(about: [desk.row("a")], for: sheet, in: desk.session)
+        try await settle(desk, "a")
+        #expect(offers.lastMove == nil)
+        offers.ask(about: [desk.row("b")], for: sheet, in: desk.session)
+        try await settle(desk, "b")
+        #expect(offers.lastMove != nil)
+    }
+
     // MARK: Asking again
 
     @Test func anItemIsLookedAtAgainOnlyOnceItHasChanged() async throws {

@@ -10,18 +10,17 @@ struct CopyPicker: View {
     @State private var list = PickList()
 
     var body: some View {
-        let picked = list.picked, source = PickList.Source(session)
+        let chosen = list.chosen(offers, in: session), source = PickList.Source(session)
         content
             .navigationTitle("Choose items")
             .navigationBarTitleDisplayMode(.inline)
             .actionBar {
                 NavigationLink {
-                    // In the order they were listed, largest first.
-                    CopyChoices(items: list.all.filter(picked.contains), offers: offers, finish: finish)
+                    CopyChoices(items: chosen, offers: offers, finish: finish)
                 } label: {
-                    if picked.isEmpty { Text("Continue") } else { Text("Continue with \(picked.count) items") }
+                    if chosen.isEmpty { Text("Continue") } else { Text("Continue with \(chosen.count) items") }
                 }
-                .disabled(picked.isEmpty)
+                .disabled(chosen.isEmpty)
                 .buttonStyle(.roomy(prominent: true, wide: true))
                 .accessibilityIdentifier("continue")
             }
@@ -40,11 +39,11 @@ struct CopyPicker: View {
         } else {
             List {
                 ForEach(Array(zip(PickList.kinds, list.order ?? [])), id: \.0.place) { kind, items in
-                    if !items.ids.isEmpty {
+                    if !items.isEmpty {
                         Section {
-                            ForEach(items.ids, id: \.self) { item in
+                            ForEach(items, id: \.self) { item in
                                 PickRow(item: item, isPicked: list.picked.contains(item), offers: offers) {
-                                    list.picked.formSymmetricDifference([item])
+                                    list.tap(item, offers)
                                 }
                             }
                         } header: {
@@ -53,12 +52,13 @@ struct CopyPicker: View {
                     }
                 }
             }
+            .settles(after: list.order)
         }
     }
 }
 
-/// What can be picked, largest first. A row stays where it was when the sheet opened: a job can end meanwhile, and other
-/// items come in.
+/// What can be picked, largest first. What comes in while the sheet is open is listed when it opens again. It would
+/// move the rows below it, and a tap that was meant for one of them would pick another.
 struct PickList {
     static let kinds: [(place: Place, kind: TriageList.Kind)] = [
         (.videos, .videos), (.screenRecordings, .screenRecordings), (.livePhotos, .livePhotos),
@@ -80,17 +80,36 @@ struct PickList {
     }
 
     /// The items of each kind. nil until there is a source.
-    private(set) var order: [HeldOrder<ItemID>]?
-    var picked: Set<ItemID> = []
-    var all: [ItemID] { (order ?? []).flatMap(\.ids) }
+    private(set) var order: [[ItemID]]?
+    private(set) var picked: Set<ItemID> = []
+    var all: [ItemID] { (order ?? []).flatMap(\.self) }
+
+    /// What the user goes on with, as it is listed. A quick tap can come before the file of an item was looked at, and
+    /// then there may turn out to be a reason against it.
+    func chosen(_ offers: Offers, in session: Session) -> [ItemID] {
+        all.filter { item in
+            guard picked.contains(item), let row = session.index.rows[item] else { return false }
+            return offers.reason(for: row, in: session) == nil
+        }
+    }
+
+    /// Picks an item, or picks it no more.
+    mutating func tap(_ item: ItemID, _ offers: Offers) {
+        // The tap was meant for the row that was here before a reason came in above.
+        if let moved = offers.lastMove, .now - moved < Taps.pause { return }
+        picked.formSymmetricDifference([item])
+    }
 
     mutating func take(_ source: Source, in session: Session) {
-        var order = order ?? source.items.map { _ in HeldOrder() }
-        for (place, items) in source.items.enumerated() {
-            order[place].take(
-                items.filter { !source.done.contains($0) && session.index.rows[$0]?.markedName == nil })
+        let now = source.items.map { items in
+            items.filter { !source.done.contains($0) && session.index.rows[$0]?.markedName == nil }
         }
-        self.order = order
+        if all.isEmpty {
+            order = now
+        } else {
+            let left = Set(now.joined())
+            order = order?.map { $0.filter(left.contains) }
+        }
         picked.formIntersection(all)
     }
 }
@@ -100,7 +119,7 @@ private struct PickRow: View {
     let item: ItemID
     let isPicked: Bool
     let offers: Offers
-    let toggle: () -> Void
+    let tap: () -> Void
 
     @Environment(Session.self) private var session
 
@@ -114,14 +133,12 @@ private struct PickRow: View {
                 // Not a button that is switched off. It would be pale, and this is there to be read.
                 subject(row, reason).accessibilityElement(children: .combine)
             } else if let row {
-                Button(action: toggle) { subject(row) }
+                Button(action: tap) { subject(row) }
                     .foregroundStyle(.primary)
                     .accessibilityAddTraits(isPicked ? .isSelected : [])
             }
         }
         .asks(offers, about: [row].compactMap(\.self))
-        // A quick tap can come before the file was looked at.
-        .onChange(of: reason == nil) { if reason != nil, isPicked { toggle() } }
     }
 
     private func subject(_ row: AssetRow, _ reason: LocalizedStringResource? = nil) -> some View {
