@@ -1,5 +1,6 @@
 import LookTwiceFake
 import Testing
+import UIKit
 
 @testable import LookTwice
 @testable import LookTwiceCore
@@ -54,6 +55,21 @@ import Testing
         try await screen.until("The queue again") { screen.layers.isEmpty && navigator.isClear }
         await session.delete("lake", from: .months)
         try await screen.until("The next question") { screen.layers == [.question] }
+    }
+
+    /// A window can be made narrower or wider at any time, also while the question is still on its way.
+    @Test(arguments: [200, 1000], [UIUserInterfaceSizeClass.compact, .regular])
+    func aQuestionStaysWhenTheLayoutsSwap(delay: Int, to width: UIUserInterfaceSizeClass) async throws {
+        let (album, screen) = try await open()
+        defer { screen.close() }
+        screen.window.traitOverrides.horizontalSizeClass = width == .compact ? .regular : .compact
+        try await screen.untilDrawn()
+        await album.session.delete("tree", from: .months)
+        try await Task.sleep(for: .milliseconds(delay))
+        screen.window.traitOverrides.horizontalSizeClass = width
+        try await Task.sleep(for: .milliseconds(500))
+        try await screen.until("The question") { screen.layers == [.question] }
+        #expect(album.session.override?.item == "tree")
     }
 
     /// Each stage of a review has its button where the last one had its own, and Photos can answer just as the user taps

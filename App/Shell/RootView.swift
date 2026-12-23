@@ -8,7 +8,9 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var navigator = navigator
-        Group {
+        // A stack stays when the layouts swap. Without it SwiftUI takes a question that is up for that of the old layout,
+        // and tells the app that it is over.
+        ZStack {
             if Self.hasTabs(width) { TabLayout() } else { SidebarLayout(isFull: navigator.needsFullWidth) }
         }
         .sheet(item: $navigator.asking) { MakeCopySheet(items: $0.items) }
