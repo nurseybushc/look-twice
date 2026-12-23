@@ -3,20 +3,16 @@ import SwiftUI
 extension View {
     /// Shows what the last tap did at the foot of this screen, clear of the screen’s own actions. Each screen of
     /// a stack has this, so the line stays in its column of a wide window.
-    func messages(isOnCover: Bool = false) -> some View { modifier(Messages(isOnCover: isOnCover)) }
+    func messages() -> some View { modifier(Messages()) }
 }
 
 private struct Messages: ViewModifier {
-    /// On the final review, which covers everything else.
-    let isOnCover: Bool
-
     @Environment(Session.self) private var session
-    @Environment(Navigator.self) private var navigator
 
     func body(content: Content) -> some View {
         content
             .overlayPreferenceValue(ActionBarHeight.self, alignment: .bottom) { barHeight in
-                if navigator.isCovered == isOnCover, let message = session.message {
+                if let message = session.message {
                     MessageLine(message: message) { if session.message == message { session.message = nil } }
                         .padding(.bottom, 8 + barHeight)
                         .id(message.id)

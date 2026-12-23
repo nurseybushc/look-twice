@@ -53,6 +53,8 @@ import Testing
         album.navigator.go(to: .queue)
         await album.session.openReview(over: album.navigator)
         let review = try #require(album.session.review)
+        // As the cover does that it comes up in.
+        album.navigator.isCovered = true
         let screen = try await OnScreen(
             ReviewScreen(review: review)
                 .environment(album.model).environment(album.navigator).environment(album.session)
@@ -81,6 +83,17 @@ import Testing
         let (session, screen) = try await open(1, height: 1200)
         defer { screen.close() }
         try await screen.until("The end of the wait") { session.review?.hasRead == true }
+    }
+
+    /// The last statements would lie under it and count as read.
+    @Test(.enabled { await OnScreen.isPossible }) func noLineAboutAnotherScreenLiesOverTheList() async throws {
+        let (session, screen) = try await open(1, height: 600)
+        defer { screen.close() }
+        session.say("3 sizes are exact now.")
+        try await screen.untilDrawn()
+        let list = screen.lists[0]
+        let foot = CGPoint(x: list.bounds.midX, y: list.bounds.maxY - list.adjustedContentInset.bottom - 30)
+        #expect(screen.window.hitTest(list.convert(foot, to: nil), with: nil)?.isDescendant(of: list) == true)
     }
 
     /// It takes a moment until lines count, and that is over before a finger is at the statements.

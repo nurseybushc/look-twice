@@ -8,6 +8,9 @@ enum ReviewStep: Hashable {
 }
 
 /// The final review: the list, the wait for Photos, and what came of it.
+///
+/// It shows no `messages`. A line about something that ended elsewhere, such as a copy job, would lie over the last
+/// statements, and they would count as read under it.
 struct ReviewScreen: View {
     let review: FinalReview
     @State private var path: [ReviewStep] = []
@@ -16,11 +19,8 @@ struct ReviewScreen: View {
         NavigationStack(path: Binding { path } set: { path = $0.openedOnce }) {
             stage
                 .environment(\.takesKeys, path.isEmpty)
-                .messages(isOnCover: true)
                 .navigationDestination(for: ReviewStep.self) { step in
-                    screen(for: step)
-                        .environment(\.takesKeys, path.last == step)
-                        .messages(isOnCover: true)
+                    screen(for: step).environment(\.takesKeys, path.last == step)
                 }
         }
         .background {
