@@ -159,6 +159,48 @@ import Testing
         let reason = fault == .fileName ? CopyExclusion.unnamed.line : fault.line
         #expect(lines.last == String(localized: reason))
     }
+
+    // MARK: Check again
+
+    /// The second half of a double tap can come before the button is switched off.
+    @Test func twoTapsOnCheckAgainReadTheCopyOnce() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        let entry = try await desk.uncheckedCopy(of: "a")
+        for _ in 0..<2 { desk.runner.checkAgain(entry, in: desk.session) }
+        try await desk.until { desk.runner.checking.isEmpty }
+        #expect(desk.files.items(.check) == ["copy-of-a"])
+    }
+
+    /// The message is gone within seconds, and the user is on their way to Photos and back.
+    @Test func theReasonWhyACopyCouldNotBeCheckedStaysUntilItIs() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        let entry = try await desk.uncheckedCopy(of: "a")
+        desk.library.setOnDevice(false, "a")
+        desk.runner.checkAgain(entry, in: desk.session)
+        try await desk.until { desk.runner.checking.isEmpty }
+        #expect(desk.runner.checkRefusals == [entry: CheckAgainRefusal.notOnDevice])
+
+        desk.library.setOnDevice(true, "a")
+        desk.runner.checkAgain(entry, in: desk.session)
+        // Without it the row is lower. So it goes with its row, or the ones below would move once more.
+        try await desk.until {
+            let isListed = desk.session.overview.copies.contains(entry)
+            try #require(desk.runner.checkRefusals.isEmpty != isListed)
+            return !isListed
+        }
+    }
+
+    /// Without its original there are no “two files” any more.
+    @Test func theReasonDoesNotOutliveTheOriginal() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        let entry = try await desk.uncheckedCopy(of: "a")
+        desk.library.setOnDevice(false, "a")
+        desk.runner.checkAgain(entry, in: desk.session)
+        try await desk.until { desk.runner.checking.isEmpty }
+        desk.library.remove(["a"])
+        try await desk.until { desk.session.overview.copies.contains { $0.status == .onlyVersion } }
+        #expect(desk.runner.checkRefusals.isEmpty)
+    }
 }
 
 extension [String] {

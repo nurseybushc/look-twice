@@ -46,6 +46,19 @@ final class CopyDesk {
         return copy
     }
 
+    /// Adds a copy that is known only from its file name, as after the app was installed anew.
+    @discardableResult func uncheckedCopy(of item: ItemID) async throws -> CopyListEntry {
+        var copy = LibraryItem.video(ItemID("copy-of-\(item)"), isLarge: false)
+        copy.files[0].name = CopyName.make(for: library[item]!.item)
+        library.add(copy, content: Data(repeating: 7, count: 400))
+        var entry: CopyListEntry?
+        try await until {
+            entry = session.overview.copies.first { $0.copy == copy.id && $0.offersCheckAgain }
+            return entry != nil
+        }
+        return entry!
+    }
+
     /// Has a copy under way that is never done.
     func startCopy(of item: ItemID, _ kind: CopyKind = .video1080) async throws {
         files.exporter.onWrite { $0.pace = .seconds(10_000) }
@@ -77,16 +90,6 @@ extension LibraryItem {
             files: [
                 LibraryFile(role: .video, name: "\(id).MOV", type: "com.apple.quicktime-movie", byteCount: bytes)
             ])
-    }
-}
-
-extension FakeLibrary {
-    /// A copy of a video that is known only from its file name, as after the app was installed anew.
-    func addUncheckedCopy(of item: ItemID) {
-        let original = self[item]!.item
-        var copy = LibraryItem.video(ItemID("copy-of-\(item)"), isLarge: false)
-        copy.files[0].name = CopyName.make(for: original)
-        add(copy, content: Data(repeating: 7, count: 400))
     }
 }
 

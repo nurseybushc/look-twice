@@ -101,12 +101,37 @@ import Testing
         try await desk.until { window.reachesRow }
     }
 
+    /// The reason why a copy could not be checked makes its row higher. Without its original it has no Check again.
+    @Test(arguments: [true, false]) func aRowThatHasJustGrownOrShrunkTakesNoTap(hasOriginal: Bool) async throws {
+        let desk = try await CopyDesk(.video("a"), .video("b"), .video("c"))
+        var copies: [CopyListEntry] = []
+        for item: ItemID in ["a", "b", "c"] {
+            copies.append(try await desk.uncheckedCopy(of: item))
+            desk.library.setOnDevice(false, item)
+        }
+        desk.navigator.go(to: .copies)
+        let window = try await CopyWindow(RootView(), on: desk)
+        defer { window.close() }
+        try await desk.until { window.reachesRow }
+        // Each change begins another moment, so a slow machine sees one too.
+        try await desk.until {
+            if desk.runner.checking.isEmpty, let next = copies.popLast() {
+                if hasOriginal {
+                    desk.runner.checkAgain(next, in: desk.session)
+                } else {
+                    desk.library.remove(Set(next.originals))
+                }
+            }
+            return !window.reachesRow
+        }
+        try await desk.until { window.reachesRow }
+    }
+
     // MARK: The list of copies
 
     @Test func checkAgainGoesOnWhileTheUserIsElsewhere() async throws {
         let desk = try await CopyDesk(.video("a"))
-        desk.library.addUncheckedCopy(of: "a")
-        try await desk.until { desk.session.overview.copies.contains(where: \.offersCheckAgain) }
+        try await desk.uncheckedCopy(of: "a")
         desk.files.hold(.check)
         desk.navigator.go(to: .copies)
         let window = try await CopyWindow(RootView(), on: desk)
@@ -128,8 +153,7 @@ import Testing
     /// The list is a moment behind. A key that is held down would else have the copy checked once more.
     @Test func aCheckThatIsOverIsNotOfferedAgain() async throws {
         let desk = try await CopyDesk(.video("a"))
-        desk.library.addUncheckedCopy(of: "a")
-        try await desk.until { desk.session.overview.copies.contains(where: \.offersCheckAgain) }
+        try await desk.uncheckedCopy(of: "a")
         desk.files.hold(.check)
         desk.navigator.go(to: .copies)
         let window = try await CopyWindow(RootView(), on: desk)
@@ -150,8 +174,7 @@ import Testing
     /// The user can be on another screen by then, and would take “its original” for that of what they see there.
     @Test func aCheckThatCouldNotBeMadeSaysWhatOf() async throws {
         let desk = try await CopyDesk(.video("a"))
-        desk.library.addUncheckedCopy(of: "a")
-        try await desk.until { desk.session.overview.copies.contains(where: \.offersCheckAgain) }
+        try await desk.uncheckedCopy(of: "a")
         desk.library.setOnDevice(false, "a")
         desk.navigator.go(to: .copies)
         let window = try await CopyWindow(RootView(), on: desk)

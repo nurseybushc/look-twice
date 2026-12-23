@@ -138,47 +138,31 @@ struct OtherCopyRow: View {
     let hasKey: Bool
 
     @Environment(Session.self) private var session
-    @State private var refusal: CheckAgainRefusal?
 
     var body: some View {
         if let copy = entry.copy, let row = session.index.rows[copy] {
+            let runner = session.copyRunner
             // The list is a moment behind, and would offer a check that is over once more.
             let isChecking =
-                session.copyRunner.checking.contains(copy)
+                runner.checking.contains(copy)
                 || session.engine.copies.records.contains { $0.pairedCopy == copy && $0.check != .unread }
             VStack(alignment: .leading, spacing: 10) {
                 ItemRow(row: row, source: .copies)
                 Standing(
                     name: entry.name, symbol: entry.symbol,
                     lines: [entry.line] + entry.faults.map(\.line)
-                        + ((entry.checkRefusal ?? refusal).map { [$0.line] } ?? []))
+                        + [(entry.checkRefusal ?? runner.checkRefusals[entry])?.line].compactMap(\.self))
                 if entry.offersCheckAgain {
-                    // Both files are read to the end, and a long video takes a while.
-                    Button(isChecking ? "Checking" : "Check again", systemImage: "arrow.clockwise") { check(copy) }
-                        .key(hasKey ? .checkAgain : nil)
-                        .disabled(isChecking)
-                        // The style that a label has in a list cuts a word off when the text is large.
-                        .labelStyle(.titleAndIcon)
-                        .buttonStyle(.roomy)
+                    Button(isChecking ? "Checking" : "Check again", systemImage: "arrow.clockwise") {
+                        runner.checkAgain(entry, in: session)
+                    }
+                    .key(hasKey ? .checkAgain : nil)
+                    .disabled(isChecking)
+                    // The style that a label has in a list cuts a word off when the text is large.
+                    .labelStyle(.titleAndIcon)
+                    .buttonStyle(.roomy)
                 }
             }
-        }
-    }
-
-    private func check(_ copy: ItemID) {
-        let runner = session.copyRunner
-        guard runner.checking.insert(copy).inserted else { return }
-        refusal = nil
-        Task {
-            do throws(CheckAgainRefusal) {
-                let record = try await session.engine.copies.checkAgain(copy)
-                session.say(record.outcome(await runner.standing(of: record, in: session)))
-            } catch {
-                refusal = error
-                // The user can be on another screen by now.
-                session.say(["A smaller copy could not be checked.", error.line])
-            }
-            runner.checking.remove(copy)
         }
     }
 }

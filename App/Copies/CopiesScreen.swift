@@ -56,10 +56,10 @@ struct CopiesScreen: View {
                 }
             }
         }
-        // The end of a job takes its row away and puts another one elsewhere, and the user may be about to tap one.
+        // The end of a job takes its row away and puts another one elsewhere, and a check makes a row higher or lower.
+        // The user may be about to tap one below.
         .settles(after: [
-            runner.items.map(\.rawValue), ready.map(\.id), runner.refused.map(\.id.rawValue), ended.map(\.id),
-            others.map(\.id),
+            runner.items as AnyHashable, runner.refused.map(\.id), runner.checkRefusals, ready, ended, others,
         ])
         .overlay {
             if runner.isEmpty, session.overview.copies.isEmpty {

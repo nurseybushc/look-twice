@@ -34,7 +34,9 @@ final class CopyRunner {
     /// The user has stopped the last job.
     private(set) var isCancelling = false
     /// The copies that Check again is reading. That goes on while the user is on another screen.
-    var checking: Set<ItemID> = []
+    private(set) var checking: Set<ItemID> = []
+    /// Why the last check of a copy could not be made, while the list still offers another one.
+    private(set) var checkRefusals: [CopyListEntry: CheckAgainRefusal] = [:]
 
     @ObservationIgnored private var making: Task<CopyRecord, any Error>?
 
@@ -72,8 +74,9 @@ final class CopyRunner {
     }
 
     /// Lets go of a job that is over once the list of copies has what came of it. The list never will when the record
-    /// is gone, as it is without the original.
+    /// is gone, as it is without the original. The reason why a copy could not be checked goes with its entry.
     func handOver(in session: Session) {
+        checkRefusals = checkRefusals.filter { session.overview.copies.contains($0.key) }
         guard !over.isEmpty else { return }
         let records = Set(session.engine.copies.records.map(\.id))
         let listed = Set(session.overview.copies.filter { $0.status != .running }.compactMap { $0.record?.id })
@@ -107,8 +110,23 @@ final class CopyRunner {
         }
     }
 
+    /// Reads a copy and its original to the end, which takes a while for a long video.
+    func checkAgain(_ entry: CopyListEntry, in session: Session) {
+        guard let copy = entry.copy, checking.insert(copy).inserted else { return }
+        Task {
+            do throws(CheckAgainRefusal) {
+                let record = try await session.engine.copies.checkAgain(copy)
+                session.say(record.outcome(await standing(of: record, in: session)))
+            } catch {
+                checkRefusals[entry] = error
+                session.say(["A smaller copy could not be checked.", error.line])
+            }
+            checking.remove(copy)
+        }
+    }
+
     /// How a copy stands toward its original now. nil when one of them can't be found.
-    func standing(of record: CopyRecord, in session: Session) async -> CopyStanding? {
+    private func standing(of record: CopyRecord, in session: Session) async -> CopyStanding? {
         guard let copy = record.copy, let saved = await session.engine.item(copy),
             let original = await session.engine.item(record.original)
         else { return nil }
