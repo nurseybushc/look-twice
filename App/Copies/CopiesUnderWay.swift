@@ -8,7 +8,8 @@ struct CopiesUnderWay: View {
     var body: some View {
         let runner = session.copyRunner
         Section {
-            if let job = runner.current { RunningRow(job: job) }
+            // Each job has a row of its own, or a finger on Cancel would stop the next one.
+            if let job = runner.current ?? runner.over.last?.job { RunningRow(job: job).id(job.id) }
             ForEach(runner.waiting) { job in
                 let name = session.index.rows[job.item]?.spokenName
                 Reflow(spacing: 12) {
@@ -43,9 +44,7 @@ private struct RunningRow: View {
     @State private var takesLong = false
 
     var body: some View {
-        let runner = session.copyRunner
-        // None for a moment before the first one, and after the last one.
-        let step = session.copying.flatMap { $0.original == job.item ? $0.step : nil }
+        let runner = session.copyRunner, step = runner.step
         let canStop = step?.canStop ?? true
         VStack(alignment: .leading, spacing: 10) {
             JobSubject(item: job.item, kind: job.kind)
@@ -62,7 +61,7 @@ private struct RunningRow: View {
             // It stays in its place, or the rows below would move up when the copy is on its way to Photos.
             Button("Cancel", action: runner.cancel)
                 .buttonStyle(.roomy)
-                .disabled(runner.isCancelling || !canStop)
+                .disabled(runner.current == nil || runner.isCancelling || !canStop)
         }
         .task(id: step == .saving) {
             takesLong = false

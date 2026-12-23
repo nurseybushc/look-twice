@@ -142,7 +142,10 @@ struct OtherCopyRow: View {
 
     var body: some View {
         if let copy = entry.copy, let row = session.index.rows[copy] {
-            let isChecking = session.copyRunner.checking.contains(copy)
+            // The list is a moment behind, and would offer a check that is over once more.
+            let isChecking =
+                session.copyRunner.checking.contains(copy)
+                || session.engine.copies.records.contains { $0.pairedCopy == copy && $0.check != .unread }
             VStack(alignment: .leading, spacing: 10) {
                 ItemRow(row: row, source: .copies)
                 Standing(

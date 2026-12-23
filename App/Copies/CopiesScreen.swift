@@ -22,7 +22,7 @@ struct CopiesScreen: View {
         let ended = session.overview.copies.filter { $0.end != nil && !runner.holds($0.originals[0]) }
         let others = session.overview.copies.filter { !$0.isReplacement && $0.end == nil && $0.status != .running }
         return List {
-            if runner.current != nil || !runner.waiting.isEmpty { CopiesUnderWay() }
+            if !runner.items.isEmpty { CopiesUnderWay() }
             if !ready.isEmpty {
                 Section("Ready to compare") { ForEach(ready) { ReadyRow(entry: $0) } }
             }

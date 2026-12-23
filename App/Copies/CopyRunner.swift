@@ -26,6 +26,12 @@ final class CopyRunner {
     private(set) var current: Job?
     private(set) var waiting: [Job] = []
     private(set) var refused: [Refused] = []
+    /// Jobs that are over, each with its record, until the list of copies says what came of them. The list is a moment
+    /// behind, and in between their items would pass for some without a copy.
+    private(set) var over: [(record: UUID, job: Job)] = []
+    /// How far the last job came. nil before its first progress.
+    private(set) var step: CopyProgress.Step?
+    /// The user has stopped the last job.
     private(set) var isCancelling = false
     /// The copies that Check again is reading. That goes on while the user is on another screen.
     var checking: Set<ItemID> = []
@@ -33,9 +39,9 @@ final class CopyRunner {
     @ObservationIgnored private var making: Task<CopyRecord, any Error>?
 
     /// Nothing is running, waiting or left to be read.
-    var isEmpty: Bool { current == nil && waiting.isEmpty && refused.isEmpty }
-    /// What is being made, and what waits after it.
-    var items: [ItemID] { ([current].compactMap(\.self) + waiting).map(\.item) }
+    var isEmpty: Bool { items.isEmpty && refused.isEmpty }
+    /// What is being made, what is not listed yet, and what waits.
+    var items: [ItemID] { ([current].compactMap(\.self) + over.map(\.job) + waiting).map(\.item) }
     func holds(_ item: ItemID) -> Bool { items.contains(item) }
 
     func add(_ jobs: [Job], in session: Session) {
@@ -43,7 +49,7 @@ final class CopyRunner {
         waiting.removeAll { items.contains($0.item) }
         refused.removeAll { items.contains($0.id) }
         waiting += jobs.filter { $0.item != current?.item }
-        if current == nil { Task { await work(in: session) } }
+        if current == nil { startNext(in: session) }
     }
 
     func takeOut(_ item: ItemID) { waiting.removeAll { $0.item == item } }
@@ -60,27 +66,44 @@ final class CopyRunner {
         making?.cancel()
     }
 
-    private func work(in session: Session) async {
-        while current == nil, !waiting.isEmpty {
-            let job = waiting.removeFirst()
-            current = job
-            let task = Task {
-                try await session.engine.copies.make(job.kind, of: job.item, overriding: job.isOverriding)
-            }
-            making = task
+    func follow(_ progress: CopyProgress?) {
+        // The last one of a job can come in when the next has begun.
+        if let progress, progress.original == current?.item { step = progress.step }
+    }
+
+    /// Lets go of a job that is over once the list of copies has what came of it. The list never will when the record
+    /// is gone, as it is without the original.
+    func handOver(in session: Session) {
+        guard !over.isEmpty else { return }
+        let records = Set(session.engine.copies.records.map(\.id))
+        let listed = Set(session.overview.copies.filter { $0.status != .running }.compactMap { $0.record?.id })
+        over.removeAll { listed.contains($0.record) || !records.contains($0.record) }
+    }
+
+    private func startNext(in session: Session) {
+        current = waiting.isEmpty ? nil : waiting.removeFirst()
+        guard let job = current else { return }
+        step = nil
+        isCancelling = false
+        let making = Task {
+            try await session.engine.copies.make(job.kind, of: job.item, overriding: job.isOverriding)
+        }
+        self.making = making
+        Task {
             do {
-                let record = try await task.value
+                let record = try await making.value
                 var lines = record.outcome(await standing(of: record, in: session))
                 if isCancelling, record.check != nil { lines.insert("It was too late to cancel.", at: 0) }
                 session.say(lines)
+                over.append((record.id, job))
             } catch {
                 let reason = error as? CopyRefusal ?? .unavailable
                 refused.append(Refused(job: job, reason: reason))
                 session.say(reason.line)
             }
-            making = nil
-            current = nil
-            isCancelling = false
+            self.making = nil
+            startNext(in: session)
+            handOver(in: session)
         }
     }
 

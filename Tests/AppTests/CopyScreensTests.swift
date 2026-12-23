@@ -124,6 +124,28 @@ import Testing
         try await desk.until { desk.runner.checking.isEmpty }
     }
 
+    /// The list is a moment behind. A key that is held down would else have the copy checked once more.
+    @Test func aCheckThatIsOverIsNotOfferedAgain() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        desk.library.addUncheckedCopy(of: "a")
+        try await desk.until { desk.session.overview.copies.contains(where: \.offersCheckAgain) }
+        desk.files.hold(.check)
+        desk.navigator.go(to: .copies)
+        let window = try await CopyWindow(RootView(), on: desk)
+        defer { window.close() }
+        try await window.press("r", .command)
+        try await desk.until { !desk.files.items(.check).isEmpty }
+
+        // The list has some rest after each change, so right after one it stays behind for longer.
+        desk.library.add(.video("b"))
+        try await desk.until { desk.session.overview.lists[.videos]?.items.contains("b") == true }
+        desk.files.letGo(.check)
+        try await desk.until {
+            try #require(!window.takes("r", .command))
+            return desk.session.overview.copies.contains(where: \.isReplacement)
+        }
+    }
+
     // MARK: A pair
 
     @Test func theKeysMeanThePairOnScreen() async throws {

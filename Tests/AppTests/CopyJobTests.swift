@@ -38,7 +38,67 @@ import Testing
         #expect(!desk.session.isWritingCopy(isPaused: false))
     }
 
+    @Test func cancelStopsOneJobOnly() async throws {
+        let desk = try await CopyDesk(.video("a"), .video("b"))
+        try await desk.startCopy(of: "a")
+        desk.ask(for: "b")
+        desk.runner.cancel()
+        #expect(desk.runner.isCancelling)
+        try await desk.until { desk.runner.current?.item == "b" }
+        #expect(!desk.runner.isCancelling)
+    }
+
+    /// The last word of a job can come in when the next one has begun.
+    @Test func aStepOfAnotherJobIsNotTaken() async throws {
+        let desk = try await CopyDesk(.video("a"), .video("b"))
+        _ = try await desk.copy("a")
+        let record = try #require(desk.session.engine.copies.records.first)
+        try await desk.startCopy(of: "b")
+        try await desk.until { desk.runner.step != nil }
+        desk.runner.follow(CopyProgress(record, .verifying))
+        #expect(desk.runner.step != .verifying)
+    }
+
     // MARK: Once it is done
+
+    /// The list of copies is a moment behind. In between the original would be offered for another copy.
+    @Test(arguments: [true, false]) func aJobIsUnderWayUntilTheListSaysWhatCameOfIt(works: Bool) async throws {
+        let desk = try await CopyDesk(.video("a"))
+        if !works { desk.files.exporter.onWrite { $0.error = .noSpace } }
+        desk.ask(for: "a")
+        #expect(desk.runner.waiting.isEmpty)
+        try await desk.until {
+            let isListed = desk.session.overview.copies.contains { works ? $0.isReplacement : $0.end != nil }
+            try #require(isListed || desk.runner.holds("a"))
+            return isListed
+        }
+        try await desk.until { desk.runner.isEmpty }
+    }
+
+    /// Its bar would else go back to the start for the last moment.
+    @Test func aJobShowsItsLastStepUntilItsRowIsGone() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        desk.files.hold(.save)
+        desk.ask(for: "a")
+        try await desk.until { desk.runner.step == .saving }
+        desk.files.letGo(.save)
+        try await desk.until {
+            try #require(desk.runner.step != nil)
+            return desk.runner.isEmpty
+        }
+    }
+
+    /// The list never says what came of it when its original has gone, or its record with the access to the library.
+    @Test(arguments: [PhotosAccess.full, .limited])
+    func aJobThatIsNeverListedIsLetGo(access: PhotosAccess) async throws {
+        let desk = try await CopyDesk(.video("a"))
+        desk.files.hold(.save)
+        desk.ask(for: "a")
+        try await desk.until { desk.session.copying?.step == .saving }
+        if access == .full { desk.library.remove(["a"]) } else { desk.library.setAccess(access) }
+        desk.files.letGo(.save)
+        try await desk.until { desk.runner.isEmpty }
+    }
 
     @Test func aCopyIsReadyToCompareOnlyWhileItIsAReplacement() async throws {
         let desk = try await CopyDesk(.video("a"))

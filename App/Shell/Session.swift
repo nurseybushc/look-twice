@@ -28,8 +28,13 @@ final class Session {
     private(set) var queue = QueueState() { didSet { refresh() } }
     private(set) var status = EngineStatus() { didSet { refresh() } }
     /// A job that starts or ends changes the list of copies. Its progress does not.
-    private(set) var copying: CopyProgress? { didSet { if copying?.job != oldValue?.job { refresh() } } }
-    private(set) var overview = Overview()
+    private(set) var copying: CopyProgress? {
+        didSet {
+            copyRunner.follow(copying)
+            if copying?.job != oldValue?.job { refresh() }
+        }
+    }
+    private(set) var overview = Overview() { didSet { copyRunner.handOver(in: self) } }
     /// The names of the files in each RAW photo shown so far. The index keeps no names.
     private(set) var filesInRAW: [ItemID: [String]] = [:]
 
