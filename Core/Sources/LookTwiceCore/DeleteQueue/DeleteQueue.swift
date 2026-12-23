@@ -222,7 +222,7 @@ public actor DeleteQueue {
 extension PhotoGroup {
     /// The photo that is held back once every photo of the group in view holds a decision: the keeper, or without it
     /// the best one left. nil while another one stays. (Rule 4)
-    func heldBack(by decisions: [ItemID: Decision], inView isInView: (ItemID) -> Bool) -> ItemID? {
+    public func heldBack(by decisions: [ItemID: Decision], inView isInView: (ItemID) -> Bool) -> ItemID? {
         let inView = ranking.filter(isInView)
         guard inView.count > 1, inView.allSatisfy({ decisions[$0] != nil }) else { return nil }
         return inView.contains(keeper) ? keeper : inView[0]

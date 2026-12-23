@@ -89,12 +89,10 @@ struct StaleRow: View {
 }
 
 extension Session {
-    /// The photo that is held back while every photo of a group in view holds a decision: its keeper, or without it the
-    /// best one left. The reason can still stand with an earlier keeper, which nothing holds back any more.
+    /// The photo of this group that is held back now. The reason can still stand with an earlier keeper, which nothing
+    /// holds back any more.
     func heldBack(in group: PhotoGroup) -> ItemID? {
-        let inView = group.ranking.filter { index.rows[$0] != nil }
-        guard inView.count > 1, inView.allSatisfy({ queue.decisions[$0] != nil }) else { return nil }
-        return inView.contains(group.keeper) ? group.keeper : inView[0]
+        group.heldBack(by: queue.decisions) { index.rows[$0] != nil }
     }
 }
 
