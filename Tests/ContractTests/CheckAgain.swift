@@ -217,7 +217,7 @@ import Testing
 
     enum Loss: CaseIterable {
         case saving, place, favorite, albums
-        /// Photos holds an edited copy as more than one file, so there is none to compare.
+        /// Photos holds an edited copy as more than one file, so there is none to compare. Either sign is enough.
         case edit, secondFile
 
         var fault: CopyFault {

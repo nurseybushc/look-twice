@@ -106,7 +106,8 @@ extension LibraryItem {
 extension FakeLibrary: ItemFiles {
     public func digest(of item: ItemID) async throws(ItemFileError) -> FileDigest {
         let entry = try file(of: item)
-        guard entry.item.files.count == 1, !entry.item.isEdited else { throw .notOneFile }
+        // An edit alone is no reason, so that the app has to look for one itself.
+        guard entry.item.files.count == 1 else { throw .notOneFile }
         return FileDigest(entry.content)
     }
 
