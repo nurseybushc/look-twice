@@ -147,7 +147,8 @@ import Testing
         let parts = ReviewEngine.Parts(
             library: library, deleter: library, saver: library, exporter: FakeExporter(library), files: library,
             analyzer: FakeAnalyzer(), store: MemoryStore(), attemptJournal: MemoryJournal(),
-            copyJournal: MemoryJournal(), gates: gates, workspace: .temporaryDirectory)
+            copyJournal: MemoryJournal(), gates: gates,
+            workspace: .temporaryDirectory.appending(component: UUID().uuidString))
         let session = Session(
             engine: try await ReviewEngine(parts), media: SampleMedia(library: library, manifest: try .load()))
         let model = AppModel(own: OwnLibrary { session } askForAccess: {} chooseMore: {}, container: nil)

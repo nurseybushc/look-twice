@@ -30,7 +30,7 @@ final class Album {
         let parts = ReviewEngine.Parts(
             library: library, deleter: library, saver: library, exporter: FakeExporter(library), files: library,
             analyzer: analyzer, store: MemoryStore(), attemptJournal: MemoryJournal(), copyJournal: MemoryJournal(),
-            gates: gates, workspace: .temporaryDirectory)
+            gates: gates, workspace: .temporaryDirectory.appending(component: UUID().uuidString))
         let session = Session(engine: try await ReviewEngine(parts), media: pictures)
         model = AppModel(own: OwnLibrary { session } askForAccess: {} chooseMore: {}, container: nil)
         for (number, photos) in groups.enumerated() { add(photos, hour: -number) }

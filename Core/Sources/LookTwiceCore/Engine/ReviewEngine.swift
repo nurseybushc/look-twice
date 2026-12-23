@@ -36,7 +36,7 @@ public actor ReviewEngine {
         public var copyJournal: any JournalStorage
         public var gates: Gates
         public var conditions: any WorkConditions = AlwaysAllowed()
-        /// Holds the temporary file of a copy job.
+        /// Holds the temporary file of a copy job, and nothing else. Each launch empties it.
         public var workspace: URL
         public var freeSpace: @Sendable () -> Int64? = { nil }
         public var now: @Sendable () -> Date = { Date() }
