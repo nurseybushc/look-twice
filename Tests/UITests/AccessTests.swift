@@ -39,7 +39,7 @@ final class AccessTests: AppTestCase {
         }
         // The numbers are there in every build, because photos are compared whichever levels are offered.
         go(to: .home)
-        tap(gatesAreOpen ? "Photos compared" : "Look-alike groups are switched off")
+        tap("Photos compared")
         find("What this means")
         keep("Compared photos")
         if gatesAreOpen, access == .full { makeACopy() }
@@ -104,18 +104,17 @@ final class AccessTests: AppTestCase {
     /// What each place shows, or why it does not.
     private func words(_ access: Access, _ gatesAreOpen: Bool) -> [(Place, String)] {
         let always: [(Place, String)] = [
-            (.months, "August"), (.videos, "Delete"), (.screenRecordings, "Delete"), (.screenshots, "Delete"),
-            (.livePhotos, "Delete"), (.queue, "Nothing is queued"),
+            (.home, "Photos compared"), (.months, "August"), (.videos, "Delete"), (.screenRecordings, "Delete"),
+            (.screenshots, "Delete"), (.livePhotos, "Delete"), (.queue, "Nothing is queued"),
         ]
         if gatesAreOpen {
             return always + [
-                (.home, "Photos compared"), (.similar, "Queue the others"), (.utility, "Delete"),
+                (.similar, "Queue the others"), (.utility, "Delete"),
                 (.copies, access == .limited ? "Your whole library is needed" : "No smaller copies yet"),
                 (.settings, "Look-alike groups"),
             ]
         }
         return always + [
-            (.home, "Look-alike groups are switched off"),
             (.similar, "Look-alike photos are not grouped in this version. Bursts are listed."),
             (.settings, "Left out of this version"),
         ]

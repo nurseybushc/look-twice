@@ -15,11 +15,9 @@ final class FirstLaunchTests: PhotosTestCase {
         XCTAssertTrue(app.words("Reading your library").waitForNonExistence(timeout: 300), "The scan did not end.")
         XCTAssertFalse(app.words("Only the photos you chose").exists)
         show(app, "Home")
-        // What the row says depends on whether this build has an open grouping level.
+        // What the row says depends on how far the comparison has come.
         let scan = NSCompoundPredicate(
-            orPredicateWithSubpredicates: ["Look-alike groups are switched off, ", "Photos compared, "].map {
-                .label(startsWith: $0)
-            })
+            orPredicateWithSubpredicates: ["Comparing photos, ", "Photos compared, "].map { .label(startsWith: $0) })
         look(at: app.buttons.matching(scan).firstMatch, in: app, until: "Compared photos", as: "Compared photos")
         look(at: app.buttons["settings"], in: app, until: "Photos access", as: "Settings")
 

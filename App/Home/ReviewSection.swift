@@ -10,8 +10,8 @@ struct ReviewSection: View {
         let groups = overview.groupsToReview.count
         let months = overview.months.monthsLeft
         Section("Review") {
-            // A 0 would sound final while photos are still being compared.
-            let isFinal = groups > 0 || !session.status.isAnalyzing
+            // A 0 would sound final while more may come.
+            let isFinal = groups > 0 || !session.mayFindGroups
             PlaceLink(place: .similar, count: isFinal ? groups : nil, spokenCount: "\(groups) groups") {
                 Text("Groups to review")
             }

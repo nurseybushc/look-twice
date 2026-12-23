@@ -1253,9 +1253,6 @@
     "In queue" : {
 
     },
-    "In this version only bursts show as groups." : {
-
-    },
     "Include" : {
 
     },
@@ -1493,10 +1490,10 @@
     "Look-alike groups" : {
 
     },
-    "Look-alike groups are switched off" : {
+    "Look-alike groups are switched off." : {
 
     },
-    "Look-alike groups are switched off." : {
+    "Look-alike groups are switched off. In this version only bursts show as groups." : {
 
     },
     "Look-alike photos are not grouped in this version. Bursts are listed." : {

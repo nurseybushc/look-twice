@@ -36,10 +36,7 @@ struct ScanProgress: View {
     var body: some View {
         let coverage = session.overview.report.coverage
         VStack(alignment: .leading, spacing: 8) {
-            if session.engine.gates.offeredLevels.isEmpty {
-                Text("Look-alike groups are switched off").font(.headline)
-                Text("In this version only bursts show as groups.").font(.subheadline)
-            } else if coverage.waiting > 0 {
+            if coverage.waiting > 0 {
                 Text("Comparing photos").font(.headline)
                 ProgressView(value: Double(coverage.compared), total: Double(coverage.compared + coverage.waiting))
                     .accessibilityHidden(true)
@@ -49,6 +46,9 @@ struct ScanProgress: View {
             } else {
                 Text("Photos compared").font(.headline)
                 Text("\(coverage.compared) compared, \(coverage.allSkipped) left out").font(.subheadline)
+            }
+            if session.engine.gates.offeredLevels.isEmpty {
+                Text("Look-alike groups are switched off. In this version only bursts show as groups.").font(.subheadline)
             }
             UnsavedLine()
         }

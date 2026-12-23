@@ -170,6 +170,8 @@ final class Session {
     var isGathering: Bool {
         isReading || overview.lists.isEmpty || (overview.report.library.count == 0 && !index.rows.isEmpty)
     }
+    /// More groups may come. Bursts are among them, whichever levels are offered.
+    var mayFindGroups: Bool { isGathering || status.isAnalyzing }
     /// The lists and months hold every item, also while the library is read again. It changes together with the
     /// overview, so that nobody takes a part for the whole.
     private(set) var hasWholeLibrary = false

@@ -98,7 +98,7 @@ private struct EndOfList: View {
         VStack(alignment: .leading, spacing: 8) {
             if navigator.showsReviewed {
                 if isEmpty { Text("No group is under Reviewed. Keep all moves one here.") }
-            } else if session.isGathering || session.status.isAnalyzing {
+            } else if session.mayFindGroups {
                 StillLooking(isEmpty: isEmpty)
             } else {
                 if isEmpty {
