@@ -32,11 +32,8 @@ nonisolated struct SampleMedia: ItemMedia {
     }
 
     @concurrent func fullImage(of item: ItemID) async throws -> CGImage {
-        if let entry = library[item], entry.item.media == .photo {
-            return try await PictureDecoder.shared.picture(in: entry.content)
-        }
-        guard let frame = await thumbnail(of: item, longEdge: 8192) else { throw ItemFileError.unavailable }
-        return frame
+        guard let entry = library[item] else { throw ItemFileError.unavailable }
+        return try await PictureDecoder.shared.picture(in: entry.content)
     }
 
     @concurrent func livePhoto(of item: ItemID) async throws -> PHLivePhoto {

@@ -118,7 +118,7 @@ private struct OnTop: ViewModifier {
     }
 }
 
-struct PlaceRow: View {
+private struct PlaceRow: View {
     let place: Place
     var count = 0
 

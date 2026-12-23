@@ -2,9 +2,9 @@ import LookTwiceCore
 import SwiftUI
 
 // The statements of the final review, its three notices that ask for a second look, and what is said when something that
-// a delete rested on is gone. Their English is in Safety.xcstrings and nowhere else: a person approves each sentence, and
-// a fluent reader checks it in every other language. What became of a request is told in the app's own words, below and
-// in ResultScreen.swift.
+// a delete rested on is gone. Their English is in Safety.xcstrings and nowhere else: a person approves each sentence,
+// and a fluent reader checks it in every other language. What became of a request is told in the app's own words, below
+// and in ResultScreen.swift.
 
 nonisolated extension ReviewStatement {
     /// The statement itself. `details` names the items it is about.

@@ -10,7 +10,7 @@ struct CopyQuestion: Identifiable {
 /// Everything the user should know before a copy is made. Nothing starts until they agree to it here.
 struct MakeCopySheet: View {
     /// Empty when the user has yet to pick.
-    var items: [ItemID] = []
+    let items: [ItemID]
     @Environment(Session.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var offers = Offers()

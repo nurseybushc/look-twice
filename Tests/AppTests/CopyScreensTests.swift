@@ -66,7 +66,7 @@ import Testing
 
     @Test func thePickerLooksOnlyAtWhatIsOnScreen() async throws {
         let desk = try await CopyDesk((0..<500).map { .video(ItemID("\($0)")) })
-        let window = try await OnScreen(MakeCopySheet(), on: desk)
+        let window = try await OnScreen(MakeCopySheet(items: []), on: desk)
         defer { window.close() }
         try await until { !desk.files.items(.look).isEmpty }
         for _ in 0..<10 { try await window.untilDrawn() }

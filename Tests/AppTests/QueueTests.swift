@@ -122,7 +122,7 @@ import Testing
         await session.keep(next)
         try await until { session.queue.decisions.count == 2 }
         let asked = try await sendWithoutAnswer(session)
-        await session.makeKeeper(next, in: group.id)
+        await session.makeKeeper(next, in: group)
         try await until { session.queue.decisions.isEmpty }
         #expect(asked.count == 2)
         #expect(Batch(session).waiting == asked)
@@ -323,7 +323,7 @@ import Testing
         let group = try #require(session.queue.groups.first)
         let next = try #require(group.members.first { $0 != group.keeper })
         for item in group.members { await session.delete(item, from: .groups) }
-        await session.makeKeeper(next, in: group.id)
+        await session.makeKeeper(next, in: group)
         await session.delete(next, from: .groups)
         try await until { session.queue.stale.count == 2 }
         #expect(session.queue.stale.allSatisfy { $0.stale == .lastOfGroup })

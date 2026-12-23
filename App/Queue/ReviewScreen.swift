@@ -143,7 +143,7 @@ struct Outcome<Buttons: View, Details: View>: View {
                 ForEach(lines, id: \.key) { Text($0) }
                 details
             }
-            .frame(maxWidth: 700, alignment: .leading)
+            .frame(maxWidth: .readablePage, alignment: .leading)
             .padding()
             .frame(maxWidth: .infinity)
         }

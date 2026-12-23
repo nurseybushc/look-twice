@@ -64,7 +64,7 @@ private struct CompareView: View {
                         picture(firstRow, originals[0], isBeside)
                             // The two are zoomed and moved together, so one of them is enough for the keys.
                             .environment(\.takesKeys, false)
-                        if !isBeside && !isLarge { firstPane.frame(maxWidth: 560) }
+                        if !isBeside && !isLarge { firstPane.frame(maxWidth: .readable) }
                         picture(secondRow, originals[1], isBeside)
                     }
                     if isBeside || isLarge {
@@ -76,7 +76,7 @@ private struct CompareView: View {
                             secondPane
                         }
                     } else {
-                        secondPane.frame(maxWidth: 560)
+                        secondPane.frame(maxWidth: .readable)
                     }
                     FullQuality(rows: [firstRow, secondRow], originals: originals)
                 }

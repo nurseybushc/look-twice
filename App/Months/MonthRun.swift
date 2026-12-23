@@ -85,11 +85,9 @@ final class MonthRun {
         switch answer {
         case .delete:
             await session.delete(item, from: .months)
-            session.catchUp()
             guard session.isQueued(item) else { return }
         case .keep:
             await session.keep(item)
-            session.catchUp()
             guard session.queue.decisions[item] == nil else { return }
         }
         // It stays reviewed when the user takes it out of the queue later.
@@ -125,7 +123,6 @@ final class MonthRun {
         isActing = true
         defer { isActing = false }
         await session.keep(item)
-        session.catchUp()
         guard session.queue.decisions[item] == nil else { return }
         await session.engine.setReviewed(false, [item], in: month)
         session.catchUp()

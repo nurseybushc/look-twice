@@ -99,10 +99,3 @@ private struct Point: View {
         .accessibilityElement(children: .combine)
     }
 }
-
-extension View {
-    /// Text that is read stays within a readable width.
-    func readableColumn() -> some View {
-        frame(maxWidth: 560, alignment: .leading).frame(maxWidth: .infinity)
-    }
-}

@@ -165,7 +165,7 @@ private struct MeasuringBar: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 10)
-        .frame(maxWidth: 700)
+        .frame(maxWidth: .readablePage)
         .frame(maxWidth: .infinity)
         .background(Color(.systemBackground))
         .overlay(alignment: .bottom) { Divider() }

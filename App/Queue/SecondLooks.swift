@@ -53,7 +53,7 @@ struct GapsScreen: View {
                     }
                 }
             }
-            .frame(maxWidth: 700)
+            .frame(maxWidth: .readablePage)
             .padding()
             .frame(maxWidth: .infinity)
         }
@@ -100,6 +100,6 @@ struct ReviewItemScreen: View {
             if let only = OnlyHere(entry, rows: session.index.rows, gates: session.engine.gates) { Text(only.note) }
             SupportOf(decision: entry.decision)
         }
-        .frame(maxWidth: 560, alignment: .leading)
+        .frame(maxWidth: .readable, alignment: .leading)
     }
 }

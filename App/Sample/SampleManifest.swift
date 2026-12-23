@@ -54,8 +54,8 @@ nonisolated struct SampleManifest: Decodable, Sendable {
         return gates
     }
 
-    static func load(from bundle: Bundle = .main) throws -> SampleManifest {
-        guard let url = bundle.url(forResource: "sample-library", withExtension: "json") else {
+    static func load() throws -> SampleManifest {
+        guard let url = Bundle.main.url(forResource: "sample-library", withExtension: "json") else {
             throw CocoaError(.fileNoSuchFile)
         }
         return try JSONDecoder().decode(SampleManifest.self, from: Data(contentsOf: url))
@@ -64,8 +64,8 @@ nonisolated struct SampleManifest: Decodable, Sendable {
 
 nonisolated extension SampleManifest.Item {
     /// The item as Photos would report it. Pixel size, length and duration are read from the bundled files.
-    func entry(in bundle: Bundle = .main) async throws -> (item: LibraryItem, content: Data, placement: Placement) {
-        let url = try bundle.sample(file)
+    func entry() async throws -> (item: LibraryItem, content: Data, placement: Placement) {
+        let url = try Bundle.main.sample(file)
         let content = try Data(contentsOf: url, options: .mappedIfSafe)
         let kind = kind ?? .photo
         let isVideo = kind == .video || kind == .screenRecording
@@ -94,7 +94,7 @@ nonisolated extension SampleManifest.Item {
             files.append(
                 LibraryFile(
                     role: .pairedVideo, name: motion, type: "com.apple.quicktime-movie",
-                    byteCount: reported(try Data(contentsOf: bundle.sample(motion), options: .mappedIfSafe).count)))
+                    byteCount: reported(try Data(contentsOf: Bundle.main.sample(motion), options: .mappedIfSafe).count)))
         }
         if kind == .raw {
             // A picture stands in for the RAW file, so the tour can show a pair without shipping one.

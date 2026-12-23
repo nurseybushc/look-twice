@@ -140,7 +140,7 @@ struct MonthDeck: View {
             LockedNote(month: month)
         }
         .multilineTextAlignment(.center)
-        .frame(maxWidth: 560)
+        .frame(maxWidth: .readable)
         .padding(.horizontal)
     }
 }

@@ -51,7 +51,8 @@ import Testing
 
     @Test func itGoesByTheGatesOfThisBuild() throws {
         let build = Gates(builtIn: Bundle.main.url(forResource: "Gates", withExtension: "json"))
-        #expect(SampleLibrary.gates == (try SampleManifest.load().gates(offering: build)))
+        let manifest = try SampleManifest.load()
+        #expect(SampleLibrary.gates(for: manifest) == manifest.gates(offering: build))
     }
 
     /// The thresholds and the looks stand in one file, and have to fit each other.

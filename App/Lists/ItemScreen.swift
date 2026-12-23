@@ -89,7 +89,7 @@ private struct ItemPage: View {
             ItemRelations(row: row, source: source)
             MakeCopyButton(row: row).buttonStyle(.roomy)
         }
-        .frame(maxWidth: 560)
+        .frame(maxWidth: .readable)
         .padding(.horizontal)
     }
 

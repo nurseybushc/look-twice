@@ -48,7 +48,7 @@ private struct MessageLine: View {
         .onTapGesture(perform: dismiss)
         // Larger, it would cover most of a small screen. VoiceOver has read it out.
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-        .frame(maxWidth: 560)
+        .frame(maxWidth: .readable)
         .padding(.horizontal)
     }
 }

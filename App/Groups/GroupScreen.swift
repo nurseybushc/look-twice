@@ -69,7 +69,7 @@ private struct GroupView: View {
                     Text("Photos shows a burst as one stack.").font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            .frame(maxWidth: 560, alignment: .leading)
+            .frame(maxWidth: .readable, alignment: .leading)
             .padding()
             // The picture gives way, not the words.
             .fixedSize(horizontal: false, vertical: true)
@@ -147,7 +147,7 @@ struct MemberDetails: View {
         let lines = MemberLine.all(for: row, in: group, session)
         return VStack(alignment: .leading, spacing: 6) {
             FlowLayout(spacing: 8) {
-                Button("Make keeper") { Task { await session.changeKeeper(to: row.id, in: group) } }
+                Button("Make keeper") { Task { await session.makeKeeper(row.id, in: group) } }
                     .disabled(row.id == group.keeper)
                     .key(.makeKeeper)
                     .inputLabel("Make keeper", on: side)

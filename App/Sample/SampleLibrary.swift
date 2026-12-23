@@ -31,8 +31,8 @@ enum SampleLibrary {
         if let prompt { library.onPrompt { await prompt.ask($0.count) } }
         let parts = ReviewEngine.Parts(
             library: library, deleter: library, saver: library, exporter: exporter, files: library, analyzer: analyzer,
-            store: MemoryStore(), attemptJournal: MemoryJournal(), copyJournal: MemoryJournal(), gates: gates,
-            workspace: FileManager.default.temporaryDirectory.appending(component: UUID().uuidString))
+            store: MemoryStore(), attemptJournal: MemoryJournal(), copyJournal: MemoryJournal(),
+            gates: gates(for: manifest), workspace: FileManager.default.temporaryDirectory.appending(component: UUID().uuidString))
         return Session(
             engine: try await ReviewEngine(parts), media: SampleMedia(library: library, manifest: manifest),
             samplePrompt: prompt)
@@ -40,12 +40,11 @@ enum SampleLibrary {
 
     /// The tour offers what the app offers. A debug run can open every gate for the sample library, and for
     /// no other, so that a screen can be built and tested before its feature is switched on.
-    static var gates: Gates {
+    static func gates(for manifest: SampleManifest) -> Gates {
         #if DEBUG
         if let opened = ProcessInfo.processInfo.environment["SAMPLE_GATES"] { return Gates(debug: opened) }
         #endif
-        let build = Gates(builtIn: Bundle.main.url(forResource: "Gates", withExtension: "json"))
-        return (try? SampleManifest.load())?.gates(offering: build) ?? .allClosed
+        return manifest.gates(offering: Gates(builtIn: Bundle.main.url(forResource: "Gates", withExtension: "json")))
     }
 }
 

@@ -89,7 +89,7 @@ private struct MemberAccess: ViewModifier {
             .item(row, from: source, saying: words.map { String(localized: $0) }.joined(separator: ", "), open: open)
             .accessibilityActions {
                 if !isKeeper {
-                    Button("Make keeper") { Task { await session.changeKeeper(to: row.id, in: group) } }
+                    Button("Make keeper") { Task { await session.makeKeeper(row.id, in: group) } }
                 }
                 if source != .compare, let step = Step.compare(row.id, in: group) {
                     Button("Compare") { navigator.open(step) }

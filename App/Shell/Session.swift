@@ -207,6 +207,7 @@ final class Session {
 
     /// Queues one item. A protected one is asked about first.
     func delete(_ item: ItemID, from source: DecisionSource, overriding shown: Set<Protection> = []) async {
+        defer { catchUp() }
         do throws(DecisionRefusal) {
             say(try await engine.queue.delete(item, from: source, overriding: shown).lines)
         } catch .needsOverride(let protections) {
@@ -221,10 +222,8 @@ final class Session {
     }
 
     func queueOthers(in group: PhotoGroup) async {
-        do {
-            say(try await engine.queue.queueOthers(in: group.id, keeping: group.keeper).lines)
-        } catch {
-            say(error.line)
+        await act { queue throws(DecisionRefusal) in
+            say(try await queue.queueOthers(in: group.id, keeping: group.keeper).lines)
         }
     }
 
@@ -233,20 +232,9 @@ final class Session {
         await engine.queue.leaveOut(isLeftOut, decisions.map(\.item))
     }
 
-    func makeKeeper(_ item: ItemID, in group: PhotoGroup.ID) async {
-        await act { queue throws(DecisionRefusal) in try await queue.makeKeeper(item, in: group) }
-    }
-
-    func keepAll(in group: PhotoGroup.ID) async {
-        await act { queue throws(DecisionRefusal) in try await queue.keepAll(in: group) }
-    }
-
-    func setReviewed(_ isReviewed: Bool, _ group: PhotoGroup.ID) async {
-        await act { queue throws(DecisionRefusal) in try await queue.setReviewed(isReviewed, group) }
-    }
-
     /// Queues an original as replaced by its copy.
     func queueOriginal(of copy: ItemID, overriding shown: Set<Protection> = []) async {
+        defer { catchUp() }
         do throws(DecisionRefusal) {
             say(try await engine.queue.deleteOriginal(replacedBy: copy, overriding: shown).lines)
         } catch .needsOverride(let protections) {
@@ -289,6 +277,7 @@ final class Session {
 
     func act(_ work: (DeleteQueue) async throws(DecisionRefusal) -> Void) async {
         do { try await work(engine.queue) } catch { say(error.line) }
+        catchUp()
     }
 
     func say(_ line: LocalizedStringResource) { say([line]) }
@@ -308,7 +297,7 @@ final class Session {
     }
 }
 
-struct Message: Identifiable, Equatable {
+struct Message: Equatable {
     let id = UUID()
     let text: String
 }

@@ -55,7 +55,7 @@ struct GroupCard: View {
 }
 
 /// When its photos were taken and how many there are.
-struct GroupHeader: View {
+private struct GroupHeader: View {
     let group: PhotoGroup
     @Environment(Session.self) private var session
 

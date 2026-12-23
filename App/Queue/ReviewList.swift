@@ -58,7 +58,7 @@ struct ReviewList: View {
                 }
             }
             .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
-            .frame(maxWidth: 700)
+            .frame(maxWidth: .readablePage)
             .padding()
             .frame(maxWidth: .infinity)
         }

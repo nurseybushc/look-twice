@@ -35,7 +35,7 @@ private struct ActionBar<Buttons: View>: View {
             if isSolid { Divider() }
             BesideOrBelow(room: .shared) { buttons }
             .buttonStyle(.roomy(wide: true))
-            .frame(maxWidth: 560)
+            .frame(maxWidth: .readable)
             .padding(.horizontal)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity)

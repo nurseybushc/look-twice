@@ -138,7 +138,7 @@ import Testing
         album.library.remove(["b"])
         try await screen.until { album.navigator.groupNow[group.id]?.members == ["a", "c", "d"] }
         try await screen.until { album.shown == [group.keeper] }
-        await album.session.makeKeeper("a", in: album.navigator.groupNow[group.id]!.id)
+        await album.session.makeKeeper("a", in: album.navigator.groupNow[group.id]!)
         try await screen.until { album.navigator.groupNow[group.id]?.keeper == "a" }
         try await screen.untilDrawn()
         #expect(album.shown == [group.keeper])

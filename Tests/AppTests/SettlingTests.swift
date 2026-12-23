@@ -26,7 +26,7 @@ import UIKit
         defer { screen.close() }
         let last = try #require(album.groups.last)
         try await settle(screen) {
-            if let first = album.groups.first, first.id != last.id { await album.session.keepWhole(first) }
+            if let first = album.groups.first, first.id != last.id { await album.session.keepAll(in: first) }
             for group in album.session.overview.groupsReviewed.compactMap(album.session.group) {
                 await album.session.moveBack(group)
             }

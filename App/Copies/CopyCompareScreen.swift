@@ -91,7 +91,7 @@ private struct CopyComparison: View {
                         .buttonStyle(.roomy)
                     }
                 }
-                .frame(maxWidth: 560, alignment: .leading)
+                .frame(maxWidth: .readable, alignment: .leading)
             }
             .padding()
         }

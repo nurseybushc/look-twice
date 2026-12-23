@@ -21,25 +21,24 @@ extension Session {
     }
 
     /// Makes a photo the keeper, and says which decisions went with the earlier one.
-    func changeKeeper(to item: ItemID, in group: PhotoGroup) async {
+    func makeKeeper(_ item: ItemID, in group: PhotoGroup) async {
         let against = group.members.filter { queue.decisions[$0]?.isGroupDecision == true }
-        await makeKeeper(item, in: group.id)
-        let kept = against.count { engine.queue.updates.value.decisions[$0] == nil }
+        await act { queue throws(DecisionRefusal) in try await queue.makeKeeper(item, in: group.id) }
+        let kept = against.count { queue.decisions[$0] == nil }
         if kept > 0 { say("\(kept) photos left the queue. They were queued against the earlier keeper.") }
     }
 
-    func keepWhole(_ group: PhotoGroup) async {
+    func keepAll(in group: PhotoGroup) async {
         let queued = group.members.filter { queue.decisions[$0] != nil }
-        await keepAll(in: group.id)
-        let now = engine.queue.updates.value
-        guard now.groups.contains(where: { $0.id == group.id && $0.isReviewed }) else { return }
-        let kept = queued.count { now.decisions[$0] == nil }
+        await act { queue throws(DecisionRefusal) in try await queue.keepAll(in: group.id) }
+        guard queue.groups.contains(where: { $0.id == group.id && $0.isReviewed }) else { return }
+        let kept = queued.count { queue.decisions[$0] == nil }
         say((kept > 0 ? ["\(kept) photos left the queue."] : []) + ["The group is under Reviewed now."])
     }
 
     func moveBack(_ group: PhotoGroup) async {
-        await setReviewed(false, group.id)
-        if engine.queue.updates.value.groups.contains(where: { $0.id == group.id && !$0.isReviewed }) {
+        await act { queue throws(DecisionRefusal) in try await queue.setReviewed(false, group.id) }
+        if queue.groups.contains(where: { $0.id == group.id && !$0.isReviewed }) {
             say("The group is under To review now.")
         }
     }
@@ -78,7 +77,7 @@ struct GroupButtons: View {
                 .disabled(!session.others(of: group).canQueue)
                 .key(hasKeys ? .queueOthers : nil)
         }
-        Button("Keep all") { session.taps.take { Task { await session.keepWhole(group) } } }
+        Button("Keep all") { session.taps.take { Task { await session.keepAll(in: group) } } }
             .key(hasKeys ? .keepAll : nil)
     }
 }
