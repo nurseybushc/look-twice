@@ -314,9 +314,13 @@ guard arguments.count == 3 || count != nil else {
 let samples = URL(filePath: arguments[1], directoryHint: .isDirectory)
 let folder = URL(filePath: arguments[2], directoryHint: .isDirectory)
 do {
-    // What an earlier run made would be in the way.
-    try? FileManager.default.removeItem(at: folder)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    // What an earlier run made would be in the way. Whatever else is in there is somebody's own.
+    let earlier = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0 != ".DS_Store" }
+    if let other = earlier.first(where: { !$0.hasPrefix("fixture-") }) {
+        throw Failure("\(folder.path) holds \(other), which is no fixture. Name a folder that is empty or not there yet.")
+    }
+    for name in earlier { try FileManager.default.removeItem(at: folder.appending(component: name)) }
     let list = try Data(contentsOf: samples.appending(component: "sample-library.json"))
     let items = try JSONDecoder().decode(Samples.self, from: list).items
     if let count {
