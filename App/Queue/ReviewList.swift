@@ -142,6 +142,8 @@ private struct BarUnless<Bar: View>: ViewModifier {
 /// Keeps a part of the list measured while it scrolls.
 private struct Follow: ViewModifier {
     @Binding var reading: Reading
+    /// Until the part has stood still for a moment.
+    @State private var settling: Task<Void, Never>?
 
     func body(content: Content) -> some View {
         content.onGeometryChange(for: Reading.Block.self) {
@@ -150,6 +152,12 @@ private struct Follow: ViewModifier {
             return Reading.Block(height: inList.height, inList: inList.minY, inSight: inSight.minY)
         } action: {
             reading.block = $0
+            guard !reading.isInPlace else { return }
+            // Not in a `task`. SwiftUI leaves out the third start within one frame, and Confirm might never come on.
+            settling?.cancel()
+            settling = Task {
+                if (try? await Task.sleep(for: .milliseconds(100))) != nil { reading.isInPlace = true }
+            }
         }
     }
 }
@@ -167,11 +175,17 @@ nonisolated private struct Reading {
     var block = Block() {
         didSet {
             // Another width or text size sets the lines anew.
-            if block.height != oldValue.height { seen = 0 }
+            if block.height != oldValue.height {
+                seen = 0
+                isInPlace = false
+            }
             look()
         }
     }
     var sight = 0.0 { didSet { look() } }
+    /// The part has stood still for a moment. The list is laid out in steps, and until the pictures have their room
+    /// this part can lie where they will be. Nobody has read it there.
+    var isInPlace = false { didSet { look() } }
     private var seen = 0.0
 
     var isDone: Bool { block.height > 0 && seen >= block.height - 1 }
@@ -179,6 +193,7 @@ nonisolated private struct Reading {
     var next: Double { block.inList + max(0, seen - 40) }
 
     private mutating func look() {
+        guard isInPlace else { return }
         let top = -block.inSight
         if top <= seen, top + sight > seen { seen = min(top + sight, block.height) }
     }
