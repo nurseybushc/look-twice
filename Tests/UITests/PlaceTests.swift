@@ -48,15 +48,4 @@ final class PlaceTests: AppTestCase {
         find("message")
         waitUntilGone("message", within: 30)
     }
-
-    /// Chooses a place and stays on whatever is open there.
-    private func choose(_ place: Place) {
-        let tabs = app.tabBars.firstMatch
-        if tabs.exists {
-            // A place without a tab stays open in the one of Home.
-            tabs.descendants(matching: .any).matching(named(place.tab ?? "Home")).firstMatch.tap()
-        } else {
-            tap(place.rawValue, across: 0.1)
-        }
-    }
 }

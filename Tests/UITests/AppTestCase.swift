@@ -74,20 +74,25 @@ class AppTestCase: UITestCase {
     /// Goes to the first screen of a place: by its tab or from Home in the narrow layout, by the sidebar in the wide
     /// one.
     func go(to place: Place, file: StaticString = #filePath, line: UInt = #line) {
+        choose(place, file: file, line: line)
+        if app.tabBars.firstMatch.exists, place.tab == nil {
+            backToStart(of: .home, file, line)
+            tap(place.rawValue, file: file, line: line)
+        }
+        backToStart(of: place, file, line)
+    }
+
+    /// Chooses a place and stays on whatever is open there. A place without a tab stays open in the one of Home.
+    func choose(_ place: Place, file: StaticString = #filePath, line: UInt = #line) {
         let tabs = app.tabBars.firstMatch
         if tabs.exists {
             tabs.descendants(matching: .any).matching(named(place.tab ?? "Home")).firstMatch.tap()
-            if place.tab == nil {
-                backToStart(of: .home, file, line)
-                tap(place.rawValue, file: file, line: line)
-            }
         } else {
             // The sidebar comes back by itself after a compare, and takes this button away.
             let show = app.buttons.matching(named("Show Sidebar")).firstMatch
             if show.exists, !show.waitForNonExistence(timeout: 3) { show.tap() }
             tap(place.rawValue, across: 0.1, file: file, line: line)
         }
-        backToStart(of: place, file, line)
     }
 
     private func backToStart(of place: Place, _ file: StaticString, _ line: UInt) {
