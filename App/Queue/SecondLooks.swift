@@ -23,7 +23,6 @@ struct GapsNotice: View {
             Text(SafetyWords.notCounted)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            // Not a link, which does not take the style of the other buttons.
             Button("Show the photos", action: show).buttonStyle(.roomy).key(.showPhotos)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -33,6 +32,7 @@ struct GapsNotice: View {
 /// Every day and month the list would empty, with its photos.
 struct GapsScreen: View {
     let review: FinalReview
+    let open: (ReviewStep) -> Void
     @Environment(Session.self) private var session
 
     var body: some View {
@@ -43,12 +43,10 @@ struct GapsScreen: View {
                         Text(entry.name).font(.title2.bold()).accessibilityAddTraits(.isHeader)
                         Text(entry.line)
                         ItemGrid(items: entry.items) { row in
-                            NavigationLink(value: ReviewStep.item(row.id)) {
-                                ItemTile(row: row) {}
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(session.spokenName(of: row))
-                            .accessibilityInputLabels([row.spokenName])
+                            Button { open(.item(row.id)) } label: { ItemTile(row: row) {} }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(session.spokenName(of: row))
+                                .accessibilityInputLabels([row.spokenName])
                         }
                     }
                 }

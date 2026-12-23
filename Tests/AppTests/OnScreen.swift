@@ -60,6 +60,16 @@ final class OnScreen {
         return window.rootViewController.map(moves) ?? false
     }
 
+    // MARK: What lies over what
+
+    /// How many screens lie on top of each other, in the place that has the most.
+    var depth: Int {
+        func depths(_ controller: UIViewController) -> [Int] {
+            [(controller as? UINavigationController)?.viewControllers.count ?? 0] + controller.children.flatMap(depths)
+        }
+        return window.rootViewController.map(depths)?.max() ?? 0
+    }
+
     // MARK: Phones
 
     /// From the smallest one with a home indicator to the largest.
@@ -97,6 +107,15 @@ final class OnScreen {
             [view as? UIScrollView].compactMap(\.self) + view.subviews.flatMap(lists)
         }
         return lists(in: window)
+    }
+
+    /// The list on the screen, once it has rows.
+    func rows(sourceLocation: SourceLocation = #_sourceLocation) async throws -> UICollectionView {
+        func rows() -> UICollectionView? {
+            lists.lazy.compactMap { $0 as? UICollectionView }.first { !$0.visibleCells.isEmpty }
+        }
+        try await until("The rows", sourceLocation: sourceLocation) { rows() != nil }
+        return rows()!
     }
 
     /// Waits until a tap gets to the list, and sees that none does right after a change. A slow machine can miss that

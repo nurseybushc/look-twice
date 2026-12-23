@@ -10,7 +10,7 @@ struct ReadyRow: View {
         if let copy = entry.copy, let original = session.index.rows[entry.originals[0]],
             let row = session.index.rows[copy]
         {
-            NavigationLink(value: Step.copyCompare(copy)) {
+            StepRow(step: .copyCompare(copy)) {
                 PictureRow(item: original.id, side: 72) {
                     Text(verbatim: "\(String(localized: original.typeName)), \(original.dayText)").font(.headline)
                     size("Original", original.size)

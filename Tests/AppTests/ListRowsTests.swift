@@ -1,6 +1,6 @@
 import LookTwiceFake
+import SwiftUI
 import Testing
-import UIKit
 
 @testable import LookTwice
 @testable import LookTwiceCore
@@ -82,15 +82,45 @@ import UIKit
         model.navigator.go(to: place)
         let screen = try await OnScreen(in: model)
         defer { screen.close() }
-        func list() -> UICollectionView? {
-            screen.lists.lazy.compactMap { $0 as? UICollectionView }.first { !$0.visibleCells.isEmpty }
+        let rows = try await screen.rows()
+        for row in rows.indexPathsForVisibleItems { #expect(!rows.isButton(row)) }
+    }
+
+    /// Up to its edges. Two answers in one row are told apart by where the tap is, so that row is no button.
+    @Test func aRowWithOneAnswerIsAButton() async throws {
+        let list = List {
+            Choice(title: "Standard", isChosen: true) {}
+            SharedLibraryQuestion(answer: .constant(nil))
         }
-        try await screen.until("The rows") { list() != nil }
-        let rows = try #require(list())
-        for row in rows.indexPathsForVisibleItems {
-            let isLink = rows.delegate?.collectionView?(rows, shouldHighlightItemAt: row)
-            #expect(isLink == false)
+        let screen = try await OnScreen(list)
+        defer { screen.close() }
+        let rows = try await screen.rows()
+        #expect(rows.indexPathsForVisibleItems.sorted().map(rows.isButton) == [true, false])
+    }
+
+    /// As from a keyboard or by VoiceOver. SwiftUI puts what a link opens on the screen once more for the second press.
+    /// - Parameter number: of the rows that are buttons. On Home the videos come after the comparison and two tabs.
+    @Test(arguments: [(.home, 0), (.home, 3), (.months, 0), (.copies, 0)] as [(Place, Int)])
+    func aRowPressedTwiceOpensOneScreen(place: Place, number: Int) async throws {
+        let desk = try await CopyDesk(.video("a"))
+        _ = try await desk.copy("a")
+        desk.navigator.go(to: place)
+        let screen = try await OnScreen(in: desk.model)
+        defer { screen.close() }
+        try await screen.untilDrawn()
+        let depth = screen.depth
+        let rows = try await screen.rows()
+        let buttons = rows.indexPathsForVisibleItems.sorted().filter(rows.isButton)
+        let row = try #require(buttons.dropFirst(number).first)
+        for _ in 0..<2 {
+            rows.press(row)
+            try await Task.sleep(for: .milliseconds(100))
         }
+        try await screen.until("A screen") { screen.depth > depth }
+        try await screen.untilDrawn()
+        #expect(screen.depth == depth + 1)
+        desk.navigator.back()
+        try await screen.until("The list") { screen.depth == depth }
     }
 
     // MARK: While the library is read
@@ -134,5 +164,18 @@ import UIKit
         #expect(session.hasWholeLibrary)
         // What the screens say about the library as a whole waits for the end of it.
         #expect(session.isGathering)
+    }
+}
+
+extension UICollectionView {
+    /// Whether a tap anywhere in the row presses it.
+    fileprivate func isButton(_ row: IndexPath) -> Bool {
+        delegate?.collectionView?(self, shouldHighlightItemAt: row) ?? false
+    }
+
+    /// A link answers to the first of these, and a button to the second.
+    fileprivate func press(_ row: IndexPath) {
+        delegate?.collectionView?(self, didSelectItemAt: row)
+        delegate?.collectionView?(self, performPrimaryActionForItemAt: row)
     }
 }

@@ -16,7 +16,7 @@ struct ReviewScreen: View {
     @State private var path: [ReviewStep] = []
 
     var body: some View {
-        NavigationStack(path: Binding { path } set: { path = $0.openedOnce }) {
+        NavigationStack(path: $path) {
             stage
                 .environment(\.takesKeys, path.isEmpty)
                 .navigationDestination(for: ReviewStep.self) { step in
@@ -42,14 +42,17 @@ struct ReviewScreen: View {
             if let entry = review.list.entries.first(where: { $0.item.id == id }) {
                 ReviewItemScreen(review: review, entry: entry)
             }
-        case .gaps: GapsScreen(review: review)
+        case .gaps: GapsScreen(review: review, open: open)
         }
     }
+
+    /// Once, however often it is asked for, as the navigator does it with the other screens.
+    private func open(_ step: ReviewStep) { if path.last != step { path.append(step) } }
 
     @ViewBuilder private var stage: some View {
         switch review.stage {
         case .reading:
-            ReviewList(review: review) { path = (path + [.gaps]).openedOnce }
+            ReviewList(review: review, open: open)
         case .sending:
             Outcome(
                 title: "Waiting for Photos", symbol: "hourglass",

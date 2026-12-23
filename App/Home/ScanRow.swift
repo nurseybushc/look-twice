@@ -24,7 +24,7 @@ struct ReadingRow: View {
 /// How far the comparison has come. It opens the screen that says what was left out.
 struct ScanRow: View {
     var body: some View {
-        NavigationLink(value: Step.coverage) { ScanProgress(saysWhyItPauses: true) }
+        StepRow(step: .coverage) { ScanProgress(saysWhyItPauses: true) }
     }
 }
 

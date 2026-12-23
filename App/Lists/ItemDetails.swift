@@ -87,6 +87,7 @@ struct ItemRelations: View {
     let row: AssetRow
     let source: DecisionSource
     @Environment(Session.self) private var session
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
         if let line = session.pairLine(of: row) { Text(line).font(.subheadline) }
@@ -105,7 +106,7 @@ struct ItemRelations: View {
     }
 
     private func link(_ name: LocalizedStringResource, symbol: String, to step: Step) -> some View {
-        NavigationLink(value: step) { Label(name, systemImage: symbol) }.buttonStyle(.roomy)
+        Button(name, systemImage: symbol) { navigator.open(step) }.buttonStyle(.roomy)
     }
 }
 

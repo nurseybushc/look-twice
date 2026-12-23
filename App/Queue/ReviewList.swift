@@ -8,8 +8,8 @@ enum ReviewPart { case gaps, statements, confirm }
 /// means. Confirm waits until the last part has been on screen.
 struct ReviewList: View {
     @Bindable var review: FinalReview
-    /// Opens the photos of the days and months that the list would empty.
-    let showGaps: () -> Void
+    /// Opens a screen on top of the list.
+    let open: (ReviewStep) -> Void
     /// Confirm waits for this one.
     @State private var statements = Reading()
     /// And not for this one, but Read on does not go past it unseen.
@@ -38,7 +38,7 @@ struct ReviewList: View {
             VStack(alignment: .leading, spacing: 28) {
                 ReviewSummary(review: review)
                 if !review.gaps.entries.isEmpty {
-                    GapsNotice(gaps: review.gaps, heard: $heard, show: showGaps)
+                    GapsNotice(gaps: review.gaps, heard: $heard) { open(.gaps) }
                         .modifier(Follow(reading: $gaps))
                         .id(ReviewPart.gaps)
                 }
@@ -88,7 +88,7 @@ struct ReviewList: View {
         return NearRows(count: (entries.count + columns - 1) / columns) { row in
             HStack(alignment: .top, spacing: 8) {
                 ForEach(entries[row * columns..<min((row + 1) * columns, entries.count)], id: \.item.id) {
-                    ReviewTile(review: review, entry: $0).frame(width: side)
+                    ReviewTile(review: review, entry: $0, open: open).frame(width: side)
                 }
             }
         }
@@ -233,11 +233,12 @@ private struct ReviewSummary: View {
 private struct ReviewTile: View {
     let review: FinalReview
     let entry: Snapshot.Entry
+    let open: (ReviewStep) -> Void
     @Environment(Session.self) private var session
 
     var body: some View {
         let row = review.row(of: entry)
-        NavigationLink(value: ReviewStep.item(row.id)) {
+        Button { open(.item(row.id)) } label: {
             VStack(alignment: .leading, spacing: 4) {
                 ItemTile(row: row) { marks(of: row) }
                 ForEach(notes, id: \.self) { Text($0).font(.caption) }

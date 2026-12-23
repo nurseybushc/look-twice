@@ -123,16 +123,4 @@ import Testing
         for _ in 0..<2 { navigator.open(.compare(group, "a", "b")) }
         #expect(navigator.path == [.group(group), .compare(group, "a", "b")])
     }
-
-    /// A link does not ask the navigator. It adds its step to the path of the stack it is in.
-    @Test func aDoubleTapOnALinkOpensOneScreen() {
-        for _ in 0..<2 { navigator.path.append(.coverage) }
-        #expect(navigator.path == [.coverage])
-        navigator.back()
-        for _ in 0..<2 { navigator[pathOf: .home].append(.place(.videos)) }
-        for _ in 0..<2 { navigator[pathOf: .home].append(.item("a", .videos)) }
-        #expect(navigator[pathOf: .home] == [.place(.videos), .item("a", .videos)])
-        for _ in 0..<2 { navigator[pathOf: .months].append(.coverage) }
-        #expect(navigator[pathOf: .months] == [.coverage])
-    }
 }

@@ -8,6 +8,8 @@ struct CopyPicker: View {
 
     @Environment(Session.self) private var session
     @State private var list = PickList()
+    /// The user has gone on with what is picked.
+    @State private var goesOn = false
 
     var body: some View {
         let chosen = list.chosen(offers, in: session), source = PickList.Source(session)
@@ -15,14 +17,15 @@ struct CopyPicker: View {
             .navigationTitle("Choose items")
             .navigationBarTitleDisplayMode(.inline)
             .actionBar {
-                NavigationLink {
-                    CopyChoices(items: chosen, offers: offers, finish: finish)
-                } label: {
+                Button { goesOn = true } label: {
                     if chosen.isEmpty { Text("Continue") } else { Text("Continue with \(chosen.count) items") }
                 }
                 .disabled(chosen.isEmpty)
                 .buttonStyle(.roomy(prominent: true, wide: true))
                 .accessibilityIdentifier("continue")
+            }
+            .navigationDestination(isPresented: $goesOn) {
+                CopyChoices(items: chosen, offers: offers, finish: finish)
             }
             .onChange(of: source, initial: true) { if let source { list.take(source, in: session) } }
     }

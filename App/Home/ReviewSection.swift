@@ -69,13 +69,11 @@ private struct PlaceLink<Lines: View>: View {
     var spokenCount: LocalizedStringResource?
     @ViewBuilder let lines: Lines
 
-    @Environment(Navigator.self) private var navigator
     @Environment(\.dynamicTypeSize) private var textSize
     @ScaledMetric private var column = 28.0
 
     var body: some View {
-        // Not a NavigationLink: that would also leave a place with a tab of its own on top of Home.
-        Button { navigator.open(.place(place)) } label: {
+        StepRow(step: .place(place)) {
             // Not a Label: in a list its longer lines run on under the symbol.
             Reflow(spacing: 12) {
                 Image(systemName: place.symbol)
@@ -89,15 +87,8 @@ private struct PlaceLink<Lines: View>: View {
                 if let count, let spokenCount {
                     Text(count, format: .number).foregroundStyle(.secondary).accessibilityLabel(spokenCount)
                 }
-                if !textSize.isAccessibilitySize {
-                    Image(systemName: "chevron.forward")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                }
             }
         }
-        .tint(.primary)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(place.rawValue)
         .accessibilityInputLabels([Text(place.name)])

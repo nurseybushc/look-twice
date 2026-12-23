@@ -22,7 +22,7 @@ extension Gates {
     }
 }
 
-/// A screen that opens on top of another. `NavigationLink(value:)` takes one in either layout.
+/// A screen that opens on top of another, in either layout.
 enum Step: Hashable {
     /// Opens on top of Home in the narrow layout, and in the sidebar’s place in the wide one.
     case place(Place)
@@ -121,7 +121,8 @@ final class Navigator {
         go(to: .home)
     }
 
-    func open(_ step: Step) { path.append(step) }
+    /// Once, however often it is asked for. The second press on a button can come before its screen is up.
+    func open(_ step: Step) { if path.last != step { path.append(step) } }
 
     /// Leaves the screen on top. A place that has no tab was opened from Home.
     func back() {
@@ -147,7 +148,7 @@ final class Navigator {
     var path: [Step] {
         get { steps[place] ?? [] }
         set {
-            if case .place(let place) = newValue.last { go(to: place) } else { steps[place] = newValue.openedOnce }
+            if case .place(let place) = newValue.last { go(to: place) } else { steps[place] = newValue }
         }
     }
 
@@ -165,25 +166,18 @@ final class Navigator {
             return [.place(onHome)] + (steps[onHome] ?? [])
         }
         set {
-            let path = newValue.openedOnce
-            guard tab == .home else { return steps[tab] = path }
+            guard tab == .home else { return steps[tab] = newValue }
             let wasOnScreen = self.tab == .home
-            if case .place(let place) = path.first {
+            if case .place(let place) = newValue.first {
                 onHome = place
-                steps[place] = Array(path.dropFirst())
+                steps[place] = Array(newValue.dropFirst())
             } else {
                 onHome = nil
-                steps[.home] = path
+                steps[.home] = newValue
             }
             if wasOnScreen { place = onHome ?? .home }
         }
     }
-}
-
-extension Array where Element: Equatable {
-    /// The path of a stack without the second half of a double tap. SwiftUI adds a step for each tap on a link, and the
-    /// same screen would open on top of itself.
-    var openedOnce: [Element] { count > 1 && self[count - 1] == self[count - 2] ? dropLast() : self }
 }
 
 extension Place {

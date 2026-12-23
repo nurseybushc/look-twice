@@ -74,7 +74,7 @@ private struct MonthRow: View {
     let month: MonthReview.Month
 
     var body: some View {
-        NavigationLink(value: Step.month(month.month, start: month.start)) {
+        StepRow(step: .month(month.month, start: month.start)) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(month.start.formatted(.dateTime.month(.wide))).font(.headline)
                 FlowLayout(spacing: 8) {
