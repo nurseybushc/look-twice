@@ -140,12 +140,25 @@ import Testing
         try await stage.engine.measure("a")
         #expect(stage.rows["v"]?.size == ItemSize(bytes: 1000, source: .measured))
         #expect(stage.rows["a"]?.size == ItemSize(bytes: 1000, source: .measured))
-        // An edit makes both out of date.
+        // A favorite mark leaves the file as it is, and an edit makes both sizes out of date.
+        stage.library.setFavorite(true, "a")
+        await stage.deliver()
+        #expect(stage.rows["a"]?.size == ItemSize(bytes: 1000, source: .measured))
         stage.library.edit("v")
         stage.library.edit("a")
         await stage.deliver()
         #expect(stage.rows["v"]?.size == tracks(900))
         #expect(stage.rows["a"]?.size.source == .estimate)
+    }
+
+    /// The length of its tracks can come in after the video was edited, and is that of the old file then.
+    @Test func aSizeReadBeforeAnEditIsLeftOut() async throws {
+        let stage = try await ReviewStage(.video("v"))
+        let seen = stage.rows
+        stage.library.edit("v")
+        await stage.deliver()
+        await stage.engine.index.record(["v": AnalysisUpdate.Finding(size: tracks(1))], about: seen)
+        #expect(stage.rows["v"]?.size == tracks(900))
     }
 
     /// The length of its tracks can come in after the user had the file measured.

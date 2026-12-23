@@ -22,6 +22,18 @@ import Testing
         #expect(bench.library.identifiers() == ["c"])
     }
 
+    /// Photos reports the change before it answers the request.
+    @Test func aNoticeThatComesBeforeTheAnswerCountsNothing() async throws {
+        let engine = try await launch()
+        bench.library.onPrompt { [bench] _ in
+            bench.library.remove(["a", "b"])
+            await engine.deliver(bench.library)
+            return .delete
+        }
+        #expect(await engine.queue.send("a", "b")?.summary?.removed == 2)
+        #expect(engine.queue.updates.value.vanished == 0)
+    }
+
     /// Photos says it is done, and one of the photos is still there.
     @Test func successCountsOnlyWhatIsGone() async throws {
         struct Forgetful: PhotoDeleter {

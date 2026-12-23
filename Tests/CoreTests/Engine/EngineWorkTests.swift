@@ -77,7 +77,8 @@ import Testing
         door.open()
         #expect(await eventually { !engine.status.value.isAnalyzing })
         #expect(analyzer.fake.printed.sorted() == old)
-        await engine.finishWork()
+        // The next one starts by itself after its pause.
+        #expect(await eventually { analyzer.fake.printed.count == 25 })
         #expect(analyzer.fake.printed.sorted() == (old + new).sorted())
     }
 

@@ -100,6 +100,9 @@ import Testing
                     try await queue.delete(other, from: .videos, overriding: overridden)
                 }
             }
+            await #expect(throws: CopyRefusal.locked([.otherHalfUnresolved])) {
+                try await queue.beginCopy(of: other, as: .video1080)
+            }
         }
         _ = await relaunched.reconcile(as: .unanswered)
         #expect(relaunched.updates.value.locks == .open)

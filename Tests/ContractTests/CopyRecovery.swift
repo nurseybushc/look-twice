@@ -121,6 +121,18 @@ import Testing
         #expect(engine.status.value.app.notices == [.copyMayBeSaved])
     }
 
+    /// What it lost can show without the albums. Only the record ties a copy without its date to its original, so that
+    /// has to stay.
+    @Test func aSavedCopyWithoutItsDateStaysAPairAtLimitedAccess() async throws {
+        bench.library.onSave(SaveBehavior(alter: { $0.item.capturedAt = nil }))
+        try await kill(before: "saved")
+        bench.library.setAccess(.limited)
+        let engine = try await bench.launch()
+        #expect(try engine.copyList(bench).map(\.status) == [.pair(.failed)])
+        try await engine.queue.delete("original", from: .videos)
+        #expect(try await engine.queue.delete("copy-1", from: .videos).released == ["original"])
+    }
+
     /// The identifier is written before a save commits, so without one nothing can have been saved.
     @Test func aJobWithoutAnIdentifierSavedNothingAtAnyAccess() async throws {
         try await kill(before: "save")

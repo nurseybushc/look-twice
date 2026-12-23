@@ -92,6 +92,30 @@ import Testing
         #expect(engine.decided == ["one-26": .stale(.regrouped), "one-27": .stale(.regrouped)])
     }
 
+    /// A favorite mark leaves the picture as it is, so what was found out about it stays.
+    @Test func aFavoriteMarkHasNoPictureReadAgain() async throws {
+        add("a", "b", "c")
+        let engine = try await bench.launch()
+        // The app hears of the new photos first, so the mark is the only news after that.
+        await engine.deliver(bench.library)
+        bench.analyzer.resetCounts()
+        bench.library.setFavorite(true, "b")
+        await engine.deliver(bench.library)
+        #expect(engine.group(of: "a")?.keeper == "b")
+        #expect(bench.analyzer.printed.isEmpty && bench.analyzer.scored.isEmpty)
+    }
+
+    /// With everything else the same, the photo taken last is the keeper.
+    @Test func aDateThatMovesRanksTheGroupAgain() async throws {
+        add("a", "b")
+        show("b", look: 0, score: 0.9)
+        let engine = try await bench.launch()
+        #expect(engine.group(of: "a")?.keeper == "b")
+        bench.library.setDate(Date(timeIntervalSinceReferenceDate: 750_000_002), "a")
+        await engine.deliver(bench.library)
+        #expect(engine.group(of: "a")?.keeper == "a")
+    }
+
     /// Changing the level clears what was decided in look-alike groups. Bursts do not depend on it, and what
     /// the user set on a group stays while its photos are the same.
     @Test func anotherLevelClearsTheGroupDecisionsOfLookAlikes() async throws {
@@ -105,10 +129,14 @@ import Testing
         let same = try #require(engine.group(of: "a")).id
         try await engine.queue.makeKeeper("b", in: same)
         try await engine.queue.setReviewed(true, same)
+        #expect(engine.group(of: "a")?.isReviewed == true)
         for id in ["b", "c", "p"] as [ItemID] {
             try await engine.queue.queueOthers(in: #require(engine.group(of: id)).id)
         }
         try await engine.queue.delete("e", from: .months)
+        // The level in use again is no other level.
+        await engine.setLevel(.standard)
+        await engine.finishWork()
         #expect(engine.decided.keys.sorted() == ["a", "d", "e", "q", "r"])
 
         bench.analyzer.resetCounts()
@@ -118,7 +146,13 @@ import Testing
         #expect(engine.group(of: "c")?.members == ["c", "d"] && engine.group(of: "e") == nil)
         #expect(engine.decided == ["e": .waiting, "q": .waiting, "r": .waiting])
         #expect(engine.group(of: "a")?.keeper == "b" && engine.group(of: "a")?.isReviewed == true)
+        #expect(engine.group(of: "a")?.reason == .chosenByUser)
+        #expect(engine.group(of: "a")?.reason(for: "a") == .chosenByUser)
         #expect(engine.group(of: "a")?.kind == .lookAlike(.strict))
+        // And over the next change as well.
+        await engine.setLevel(.standard)
+        await engine.finishWork()
+        #expect(engine.group(of: "a")?.keeper == "b")
     }
 
     /// The keeper is gone, so no group is listed at either level, and its photo still waits for another look.

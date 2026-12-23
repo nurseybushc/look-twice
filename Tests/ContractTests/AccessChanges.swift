@@ -37,6 +37,20 @@ import Testing
         #expect(bench.library.requests == [["a", "video"]])
     }
 
+    /// A group that is still in view keeps the keeper the user chose, and its mark.
+    @Test(arguments: Heard.allCases)
+    func aCutToLimitedLeavesWhatWasSetOnAGroupInView(heard: Heard) async throws {
+        bench.lookAlike(["a", "b"])
+        var engine = try await bench.launch(holding: [.photo("a"), .photo("b", at: 1), .photo("c", at: 100)])
+        let group = try #require(engine.queue.updates.value.groups.first).id
+        try await engine.queue.makeKeeper("b", in: group)
+        try await engine.queue.setReviewed(true, group)
+        bench.library.setSelected(false, "c")
+        engine = try await hear(.limited, heard, engine)
+        let left = try #require(engine.queue.updates.value.groups.first)
+        #expect(left.keeper == "b" && left.isReviewed)
+    }
+
     /// Nothing of the library is left on disk but the counts of what was sent.
     @Test(arguments: [PhotosAccess.declined, .restricted, .notAsked], Heard.allCases)
     func losingAccessErasesEverythingButTheCounts(access: PhotosAccess, heard: Heard) async throws {
@@ -53,6 +67,7 @@ import Testing
         app.accessLastSeen = nil
         #expect(app == AppState())
         #expect(engine.queue.updates.value.decisions.isEmpty && engine.queue.updates.value.pairs.isEmpty)
+        #expect(engine.queue.updates.value.groups.isEmpty)
 
         // With access back everything is read again, and nothing is decided.
         engine = try await hear(.full, heard, engine)

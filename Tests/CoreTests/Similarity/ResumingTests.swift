@@ -140,6 +140,11 @@ import Testing
         await bench.relaunch()
         await bench.pass()
         #expect(await bench.rows[.p(15)]?.analysis == .analyzed)
+        // With new content it is another photo, and is tried at once.
+        bench.analyzer.set(skip: nil, for: .p(4))
+        await bench.put(.photo(.p(4), at: 4), look: 0)
+        await bench.pass()
+        #expect(await bench.rows[.p(4)]?.analysis == .analyzed)
         try await bench.check()
     }
 
@@ -238,7 +243,8 @@ import Testing
         await bench.pass()
         try bench.store.erase()
         await bench.forget()
-        for id in ["a", "b"] as [ItemID] { await bench.put(.photo(id), look: 0) }
+        // The index has forgotten them too, and finds them as they were.
+        for id in ["a", "b"] as [ItemID] { await bench.change(id) { ($0.analysis, $0.faceCount) = (.pending, nil) } }
         bench.analyzer.fake.resetCounts()
         await bench.pass()
         #expect(bench.analyzer.fake.printed.sorted() == ["a", "b"] && bench.analyzer.fake.scored.sorted() == ["a", "b"])

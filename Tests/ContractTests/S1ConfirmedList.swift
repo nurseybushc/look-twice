@@ -150,6 +150,21 @@ import Testing
         #expect(bench.library.requests == [["other"]])
     }
 
+    /// A copy job counts as a change to its original, and to nothing else.
+    @Test func aCopyJobOnAKeeperVoidsTheList() async throws {
+        bench.library.add(.video("elsewhere", at: 500), content: .file)
+        bench.library.add(.live("keeper"), content: .file)
+        bench.library.add(.photo("other", at: 1))
+        let (queue, maker, _) = try await bench.launchWithCopies()
+        await queue.update(groups: [.of("keeper", "other")])
+        try await queue.queueOthers(in: PhotoGroup.of("keeper", "other").id)
+        let list = try await queue.review("other")
+        _ = try await maker.make(.video1080, of: "elsewhere")
+        #expect(queue.updates.value.openReview == list.id)
+        _ = try await maker.make(.still, of: "keeper")
+        #expect(queue.updates.value.openReview == nil)
+    }
+
     /// When Photos cannot say what changed, it may have been anything in the list.
     @Test func aChangeWithoutDetailsVoidsTheList() async throws {
         let queue = try await bench.launch(photos: ["a"])
@@ -158,6 +173,19 @@ import Testing
         await queue.libraryChanged(.withoutDetails)
         #expect(await queue.confirm(list.id).refusal == .noOpenReview)
         #expect(bench.library.requests.isEmpty)
+    }
+
+    /// The app comes to the front, and the history names what changed meanwhile.
+    @Test(arguments: ["a", "elsewhere"] as [ItemID])
+    func aChangeWhileTheAppWasAwayVoidsTheListThatHoldsIt(id: ItemID) async throws {
+        let bench = EngineBench()
+        bench.library.holdNotices()
+        let engine = try await bench.launch(holding: [.photo("a"), .photo("elsewhere", at: 500)])
+        try await engine.queue.delete("a", from: .months)
+        let list = try await engine.queue.review("a")
+        bench.library.edit(id)
+        await engine.enterForeground()
+        #expect(engine.queue.updates.value.openReview == (id == "a" ? nil : list.id))
     }
 
     // MARK: Batches

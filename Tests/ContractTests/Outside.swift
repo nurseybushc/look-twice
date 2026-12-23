@@ -14,7 +14,7 @@ final class Outside: Sendable {
 
     private struct State {
         var calls: [String] = []
-        var events: [(call: Call, happen: @Sendable () -> Void)] = []
+        var events: [(call: Call, happen: @Sendable (String) -> Void)] = []
         /// What the app does about an event.
         var follow: (@Sendable () async -> Void)?
         var isDead = false
@@ -71,14 +71,14 @@ final class Outside: Sendable {
     func before(
         _ call: Call, _ happen: @escaping @Sendable () -> Void, then follow: (@Sendable () async -> Void)? = nil
     ) {
-        let event: @Sendable () -> Void = { [self] in
+        let event: @Sendable (String) -> Void = { [self] call in
             let before = pictures
             happen()
             let after = pictures
             state.withLock {
                 guard $0.around == nil else { return }
                 $0.around = (before, after)
-                $0.interrupted = $0.calls.last
+                $0.interrupted = call
                 $0.follow = follow
             }
         }
@@ -131,7 +131,7 @@ final class Outside: Sendable {
             let due = state.events.firstIndex { $0.call == .number(number) || $0.call == .named(call) }
             return due.map { state.events.remove(at: $0).happen }
         }
-        happen?()
+        happen?(call)
     }
 
     /// A call that waits for its answer gives the app time to hear of the event.

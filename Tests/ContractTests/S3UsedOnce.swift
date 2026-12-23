@@ -50,6 +50,7 @@ import Testing
         let list = try await queue.review("a")
         bench.attempts.fail()
         #expect(await queue.confirm(list.id).refusal == .journalFailed)
+        #expect(queue.updates.value.openReview == nil)
         bench.attempts.fail(false)
         #expect(await queue.confirm(list.id).refusal == .noOpenReview)
         #expect(bench.library.requests.isEmpty)

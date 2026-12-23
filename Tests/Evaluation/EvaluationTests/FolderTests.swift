@@ -68,20 +68,24 @@ import Testing
         let fixture = URL(filePath: #filePath).appending(path: "../../../../.github/rules/every-gate-open.json")
         let verdicts = try await folder.judgeAgain(Data(contentsOf: fixture.standardizedFileURL))
         #expect(verdicts.map(\.gate) == ["level-strict", "level-standard", "level-relaxed"])
-        #expect(verdicts.map(\.passes) == [true, true, true])
     }
 
-    @Test func aLevelThatNoLongerPassesIsReported() async throws {
+    @Test func aLevelThatNoLongerPassesFailsTheCheck() async throws {
         try await fill()
-        let verdicts = try await folder.judgeAgain(values(#""strict": 0.3, "relaxed": 10"#))
-        #expect(verdicts.map(\.passes) == [true, false])
-        #expect(verdicts.last?.faults == ["too many of its groups are wrong", "a group mixes scenes"])
+        // Only Standard has a floor, and its gate is closed.
+        try write("{}", to: "Gates/level-standard.json")
+        let text = await messages { _ = try await folder.judgeAgain(values(#""strict": 0.3, "relaxed": 10"#)) }
+        #expect(text.contains("level-strict passes."))
+        #expect(text.contains("level-relaxed does not pass: too many of its groups are wrong, a group mixes scenes."))
+        #expect(text.hasSuffix("Close its gate."))
     }
 
     @Test(arguments: [(1, true), (1.01, false)])
     func standardIsHeldToTheFloorInItsGate(floor: Double, passes: Bool) async throws {
         try await fill(floor: floor)
-        #expect(try await folder.judgeAgain(values(#""standard": 0.42"#)).map(\.passes) == [passes])
+        let messages = await messages { _ = try await folder.judgeAgain(values(#""standard": 0.42"#)) }
+        #expect(messages.isEmpty == passes)
+        #expect(messages.contains("it surfaces less than its usefulness floor") == !passes)
     }
 
     @Test(arguments: [

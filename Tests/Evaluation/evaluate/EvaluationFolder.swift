@@ -50,7 +50,7 @@ struct EvaluationFolder {
         return settings
     }
 
-    /// Judges the held-out set at the numbers of every level that is open now.
+    /// Judges the held-out set at the numbers of every level that is open now, and fails when one no longer passes.
     /// - Parameter values: what `Gates/gates.py values` prints.
     func judgeAgain(_ values: Data) async throws -> [Verdict] {
         var settings = try Settings(json: values, from: "Gates/gates.py values")
@@ -60,7 +60,11 @@ struct EvaluationFolder {
             let gate = url.appending(path: "../Gates/level-standard.json").standardizedFileURL
             settings.usefulnessFloor = try JSONDecoder().decode(Floor.self, from: read(gate)).usefulnessFloor
         }
-        return try await photoSet(.heldOut).levelVerdicts(settings)
+        let verdicts = try await photoSet(.heldOut).levelVerdicts(settings)
+        guard verdicts.allSatisfy(\.passes) else {
+            throw Faults(verdicts.map(\.description) + ["An open level no longer passes its test. Close its gate."])
+        }
+        return verdicts
     }
 
     private struct Floor: Decodable { let usefulnessFloor: Double }

@@ -76,7 +76,20 @@ import Testing
         ([.copyIntactAndPairsApart, .pairNeverBothQueued], [.copyQueued, .pairSent]),
     ]
 
-    @Test(arguments: switches)
+    /// Faults that show when another rule is switched off, or that break no single rule.
+    private static let seenThroughOthers: [(off: Set<ContractRule>, faults: Set<Fault>)] = [
+        ([.keeperStays], [.lossUnsaid]),
+        ([.copyOnlyAdds], [.sentUndecided, .nobodyDecided]),
+        ([.oneJobWithFullAccess], [.jobChangedLibrary]),
+        ([.copyNamesItsOriginal], [.savedUnknown]),
+    ]
+
+    /// Faults that no switch brings about, so nothing here shows that the judge would see them.
+    private static let withoutSwitch: Set<Fault> = [
+        .sentProtectedAgain, .openUnlocked, .closedEarly, .tieLost, .falseReport, .libraryChanged,
+    ]
+
+    @Test(arguments: switches + seenThroughOthers)
     func aRuleSwitchedOffIsMissed(off: Set<ContractRule>, faults: Set<Fault>) async throws {
         var unseen = faults, played = 0
         while !unseen.isEmpty, played < 10_000 {
@@ -89,5 +102,7 @@ import Testing
     @Test func everyRuleHasASwitch() {
         #expect(Set(Self.switches.flatMap(\.off)) == Set(ContractRule.allCases))
         for (off, faults) in Self.switches { #expect(faults.allSatisfy { $0.rule.map(off.contains) == true }) }
+        let seen = (Self.switches + Self.seenThroughOthers).flatMap(\.faults)
+        #expect(Set(seen).union(Self.withoutSwitch) == Set(Fault.allCases))
     }
 }

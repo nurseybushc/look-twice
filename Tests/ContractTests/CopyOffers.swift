@@ -53,6 +53,7 @@ import Testing
     @Test(arguments: [
         (1920, 1080, true, [CopyKind.videoOwnSize]), (1080, 1920, true, [.videoOwnSize]),
         (3840, 2160, true, [.video1080, .videoOwnSize]), (1920, 1440, true, [.video1080, .videoOwnSize]),
+        (2400, 1080, true, [.video1080, .videoOwnSize]),
         (3840, 2160, false, [.video1080]), (1280, 720, false, []),
     ])
     func aVideoIsOfferedWhatCanSaveSpace(width: Int, height: Int, isOnDevice: Bool, kinds: [CopyKind]) async throws {

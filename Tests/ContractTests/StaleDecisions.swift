@@ -58,6 +58,15 @@ import Testing
         #expect(bench.library.requests.isEmpty)
     }
 
+    /// Photos may call it a change of something else. The photo itself still shows it.
+    @Test func anEditCountsWhateverPhotosCallsTheChange() {
+        let before = ItemState(modifiedAt: .distantPast)
+        var edited = before, editedAgain = before
+        edited.isEdited = true
+        editedAgain.contentChangedAt = .distantFuture
+        for after in [edited, editedAgain] { #expect(before.contentChanged(by: after, kind: .metadata)) }
+    }
+
     /// The app comes to the front, and only then does Photos say what kind of change each was. At limited access there
     /// is no history that would name the items before that.
     @Test(arguments: [PhotosAccess.full, .limited], [Change.unfavorited, .dated, .captioned, .edited])
@@ -158,6 +167,26 @@ import Testing
         for queue in [queue, try await bench.launch()] {
             #expect(await queue.openReview(of: ["a", "b"]).list?.items == ["b"])
             #expect(queue.updates.value.vanished == 1)
+        }
+    }
+
+    /// So does each action on it. It is counted only if it held a decision.
+    @Test(arguments: [true, false])
+    func anActionOnAPhotoFindsThatItIsGone(isQueued: Bool) async throws {
+        let group = PhotoGroup.of("keeper", "other", "third")
+        let actions: [@Sendable (DeleteQueue) async throws -> Void] = [
+            { try await $0.delete("other", from: .months) }, { try await $0.makeKeeper("other", in: group.id) },
+            { try await $0.queueOthers(in: group.id); throw DecisionRefusal.unavailable },
+        ]
+        for action in actions {
+            let bench = QueueBench()
+            let queue = try await bench.launch(group: group.members)
+            if isQueued { try await queue.queueOthers(in: group.id) }
+            bench.library.remove(["other"])
+            await #expect(throws: DecisionRefusal.unavailable) { try await action(queue) }
+            #expect(queue["other"] == nil)
+            #expect(queue.updates.value.groups.first?.keeper == "keeper")
+            #expect(queue.updates.value.vanished == (isQueued ? 1 : 0))
         }
     }
 

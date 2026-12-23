@@ -77,6 +77,19 @@ import Testing
         #expect(copies.progress.value == nil)
     }
 
+    /// The step that runs is the one the user sees.
+    @Test(
+        arguments: [("digest of the file", .checking), ("save", .saving), ("digest", .verifying)]
+            as [(String, CopyProgress.Step)])
+    func everyStepShowsWhileItRuns(call: String, step: CopyProgress.Step) async throws {
+        let outside = Outside(EngineBench())
+        outside.bench.library.add(.video("video"), content: .file)
+        let engine = try await outside.launch()
+        outside.before(.named(call)) { #expect(engine.copies.progress.value?.step == step) }
+        _ = try await engine.copies.make(.video1080, of: "video")
+        #expect(outside.interrupted == call)
+    }
+
     /// Photos has the new item before it is checked, and its name alone would make it a second entry.
     @Test func aCopyIsListedOnceWhileItsJobRuns() async throws {
         let bench = EngineBench(), outside = Outside(bench)

@@ -149,9 +149,11 @@ import Testing
     }
 
     /// The copy stays, listed as failed, and replaces nothing. A delete of its original is an ordinary one.
-    @Test(arguments: LibraryLoss.allCases, [CopyKind.video1080, .still])
+    @Test(
+        arguments: LibraryLoss.allCases.map { ($0, .still) }
+            + LibraryLoss.allCases.filter { !LibraryLoss.onStillsOnly.contains($0) }.map { ($0, .video1080) }
+            as [(LibraryLoss, CopyKind)])
     func aCopyThatLostSomethingReplacesNothing(loss: LibraryLoss, kind: CopyKind) async throws {
-        guard kind == .still || !LibraryLoss.onStillsOnly.contains(loss) else { return }
         let (queue, maker) = try await launch(kind == .still ? .live("original") : .video("original"))
         bench.library.onSave(SaveBehavior(alter: loss.apply))
         let record = try await maker.make(kind, of: "original")

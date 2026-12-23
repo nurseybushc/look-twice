@@ -70,9 +70,6 @@ import LookTwiceCore
         let verdicts = try await folder.judgeAgain(Data(output(of: "python3", "Gates/gates.py", "values").utf8))
         if verdicts.isEmpty { print("No grouping level is open, so there is nothing to judge again.") }
         for verdict in verdicts { print(verdict) }
-        guard verdicts.allSatisfy(\.passes) else {
-            throw Faults(["An open level no longer passes its test. Close its gate."])
-        }
     }
 
     /// What a command prints when it runs at the root of the repository.

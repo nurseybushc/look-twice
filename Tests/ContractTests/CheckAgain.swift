@@ -65,8 +65,14 @@ import Testing
 
         /// The ones that show in the index, without reading a file.
         static let onTheList: [Obstacle] = [.secondOriginal, .madeFromEdited, .originalEdited]
-        /// The ones by which a name fits no item, or more than one. A record knows better.
-        static let ofTheName: [Obstacle] = [.originalMoved, .secondOriginal]
+        /// With each gap in which they are in the way. A name that fits no item, or more than one, is so only without
+        /// a record, which knows better.
+        static func withGaps(_ obstacles: [Obstacle]) -> [(Obstacle, Gap)] {
+            obstacles.flatMap { obstacle in
+                let isOfTheName = obstacle == .originalMoved || obstacle == .secondOriginal
+                return (isOfTheName ? [.record] : Gap.allCases).map { (obstacle, $0) }
+            }
+        }
 
         var refusal: CheckAgainRefusal {
             switch self {
@@ -101,9 +107,8 @@ import Testing
         }
     }
 
-    @Test(arguments: Obstacle.allCases, Gap.allCases)
+    @Test(arguments: Obstacle.withGaps(Obstacle.allCases))
     func aCopyThatCannotBeCheckedStaysUnchecked(obstacle: Obstacle, gap: Gap) async throws {
-        guard gap == .record || !Obstacle.ofTheName.contains(obstacle) else { return }
         let (queue, maker) = try await launch(.video1080, ofEdited: obstacle == .madeFromEdited, without: gap)
         obstacle.arrange(bench)
         await #expect(throws: obstacle.refusal) { try await maker.checkAgain("copy-1") }
@@ -130,9 +135,8 @@ import Testing
     }
 
     /// Where Check again would be refused, the list says why, and does not offer it.
-    @Test(arguments: Obstacle.onTheList, Gap.allCases)
+    @Test(arguments: Obstacle.withGaps(Obstacle.onTheList))
     func theListSaysWhyACopyCannotBeChecked(obstacle: Obstacle, gap: Gap) async throws {
-        guard gap == .record || !Obstacle.ofTheName.contains(obstacle) else { return }
         _ = try await launch(.video1080, ofEdited: obstacle == .madeFromEdited, without: gap)
         obstacle.arrange(bench)
         let entry = try listed()

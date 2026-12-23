@@ -33,7 +33,10 @@ import Testing
         }
     }
 
-    @Test(arguments: ["IMG_0042.MOV", "a.b.c.HEIC", "no extension", "ends with a dot.", "Zürich ☀️.mov", "--.heic"])
+    @Test(arguments: [
+        "IMG_0042.MOV", "a.b.c.HEIC", "no extension", "ends with a dot.", "Zürich ☀️.mov", "--.heic",
+        "longer than either marker.and.with.dots.MOV",
+    ])
     func aNameCanBeReadBack(original: String) throws {
         for isEdited in [false, true] {
             let name = try #require(CopyName.make(original: original, isEdited: isEdited, extension: "mov"))

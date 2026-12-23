@@ -85,6 +85,22 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: bench.workspace.path()))
     }
 
+    /// A cut in access also stops the export, which would go on beside the next job otherwise.
+    @Test func aCutInAccessStopsTheExport() async throws {
+        let bench = EngineBench(), outside = Outside(bench)
+        bench.library.add(.video("video"), content: .file)
+        bench.library.holdNotices()
+        let engine = try await outside.launch()
+        outside.before(.named("write")) {
+            bench.library.setAccess(.limited)
+        } then: {
+            await engine.deliver(bench.library)
+            #expect(Task.isCancelled)
+        }
+        _ = try await engine.copies.make(.video1080, of: "video")
+        #expect(outside.interrupted == "write")
+    }
+
     /// The journal holds one running job and one record of a copy at most. Were there more, every run would still pick
     /// the same one: the oldest, and of two from the same moment the one whose identifier comes first.
     @Test func theJournalNamesTheSameJobInEveryRun() throws {
