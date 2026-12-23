@@ -167,7 +167,7 @@ struct SupportOf: View {
 }
 
 /// The index can be a moment behind the queue. The item is still queued, so it is not left out in silence.
-private struct UnreadRow: View {
+struct UnreadRow: View {
     static let line: LocalizedStringResource = "This one can’t be shown right now."
     let item: ItemID
 

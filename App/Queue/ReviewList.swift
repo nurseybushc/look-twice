@@ -1,8 +1,8 @@
 import LookTwiceCore
 import SwiftUI
 
-/// The parts of the final review that have to be read.
-enum ReviewPart { case gaps, statements }
+/// Where Read on leads in the final review.
+enum ReviewPart { case gaps, statements, confirm }
 
 /// The frozen list: how much it is, what it would empty, every item, what was held back, and what deleting
 /// means. Confirm waits until the last part has been on screen.
@@ -10,19 +10,18 @@ struct ReviewList: View {
     @Bindable var review: FinalReview
     /// Opens the photos of the days and months that the list would empty.
     let showGaps: () -> Void
-    @State private var position = ScrollPosition()
     /// Confirm waits for this one.
     @State private var statements = Reading()
     /// And not for this one, but Read on does not go past it unseen.
     @State private var gaps = Reading()
-    /// Whose heading VoiceOver is at.
+    /// Where VoiceOver is: at the heading of a part, or at Confirm.
     @AccessibilityFocusState private var heard: ReviewPart?
-    /// Whose heading it has been at. From there it reads on by itself and scrolls along.
+    /// Where it has been. From a heading it reads on by itself and scrolls along.
     @State private var led: Set<ReviewPart> = []
-    /// How far down the list is.
-    @State private var offset = 0.0
     /// The height of the screen, with what the bar takes of it.
     @State private var space = 0.0
+    /// The width of the list.
+    @State private var width = 0.0
     /// The least height that leaves room for a bar.
     @ScaledMetric private var leastHeight = 320.0
     @ScaledMetric private var tileWidth = 104.0
@@ -32,47 +31,45 @@ struct ReviewList: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.verticalSizeClass) private var height
 
-    var body: some View {
+    var body: some View { ScrollViewReader { content(of: $0) } }
+
+    private func content(of list: ScrollViewProxy) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 ReviewSummary(review: review)
                 if !review.gaps.entries.isEmpty {
-                    GapsNotice(gaps: review.gaps, heard: $heard, show: showGaps).modifier(Follow(reading: $gaps))
+                    GapsNotice(gaps: review.gaps, heard: $heard, show: showGaps)
+                        .modifier(Follow(reading: $gaps))
+                        .id(ReviewPart.gaps)
                 }
                 // Past the pictures, which can be hundreds. It stays, or what is on screen would move up as it goes.
-                if isCramped { readOnButton.buttonStyle(.roomy(wide: true)) }
-                let columns = [GridItem(.adaptive(minimum: tileWidth), spacing: 8, alignment: .top)]
-                LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(review.list.entries, id: \.item.id) { ReviewTile(review: review, entry: $0) }
-                }
+                if isCramped { readOnButton(in: list).buttonStyle(.roomy(wide: true)) }
+                // Before its width is known, every row would be near.
+                if width > 0 { pictures }
                 if !review.held.isEmpty { HeldBack(held: review.held) }
-                StatementList(review: review, heard: $heard).modifier(Follow(reading: $statements))
+                StatementList(review: review, heard: $heard)
+                    .modifier(Follow(reading: $statements))
+                    .id(ReviewPart.statements)
                 if isCramped {
                     obstacle
                     confirmButton.buttonStyle(.roomy(prominent: true, wide: true))
+                        .accessibilityFocused($heard, equals: .confirm)
+                        .id(ReviewPart.confirm)
                 }
             }
+            .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
             .frame(maxWidth: 700)
             .padding()
             .frame(maxWidth: .infinity)
-            .coordinateSpace(.named("list"))
         }
-        .scrollPosition($position)
-        .onScrollGeometryChange(for: Double.self) { $0.contentOffset.y + $0.contentInsets.top } action: { offset = $1 }
         // The part of the screen between the title and the actions. Text under either has not been seen.
         .coordinateSpace(.named("sight"))
-        .onGeometryChange(for: Double.self) { $0.size.height } action: {
-            gaps.sight = $0
-            statements.sight = $0
-        }
         .onChange(of: isRead(.statements)) { if isRead(.statements) { review.hasRead = true } }
         .onChange(of: heard) { if let heard { led.insert(heard) } }
         .navigationTitle("Final review")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .cancellationAction) { LeaveButton(name: "Cancel", review: review) } }
-        .modifier(BarUnless(isCramped: isCramped, bar: actions))
-        // With and without the bar it is another list, which starts at its top.
-        .onChange(of: isCramped) { position.scrollTo(y: offset) }
+        .actionBar(isShown: !isCramped) { actions(in: list) }
         // Outside the bar. Measured inside, it would change with the bar that it decides about.
         .onGeometryChange(for: Double.self) { $0.size.height } action: { space = $0 }
     }
@@ -83,19 +80,33 @@ struct ReviewList: View {
         textSize.isAccessibilitySize && (height == .compact || (space > 0 && space < leastHeight))
     }
 
-    @ViewBuilder private var actions: some View {
+    /// As many beside each other as fit.
+    private var pictures: some View {
+        let entries = review.list.entries
+        let columns = max(1, Int((width + 8) / (tileWidth + 8)))
+        let side = (width + 8) / Double(columns) - 8
+        return NearRows(count: (entries.count + columns - 1) / columns) { row in
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(entries[row * columns..<min((row + 1) * columns, entries.count)], id: \.item.id) {
+                    ReviewTile(review: review, entry: $0).frame(width: side)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func actions(in list: ScrollViewProxy) -> some View {
         // Confirm keeps its place when Read on goes, so a second tap on Read on never lands on it.
         if height == .compact {
             HStack(spacing: 12) {
                 obstacle
                 Spacer(minLength: 0)
-                if !review.hasRead { readOnButton.buttonStyle(.roomy) }
+                if !review.hasRead { readOnButton(in: list).buttonStyle(.roomy) }
                 confirmButton.buttonStyle(.roomy(prominent: true))
             }
         } else {
             VStack(spacing: 8) {
                 obstacle
-                if !review.hasRead { readOnButton }
+                if !review.hasRead { readOnButton(in: list) }
                 confirmButton.buttonStyle(.roomy(prominent: true, wide: true))
             }
         }
@@ -105,8 +116,8 @@ struct ReviewList: View {
         if let obstacle = review.obstacle { Text(obstacle).font(.footnote) }
     }
 
-    private var readOnButton: some View {
-        Button("Read on", systemImage: "arrow.down", action: readOn).key(.review)
+    private func readOnButton(in list: ScrollViewProxy) -> some View {
+        Button("Read on", systemImage: "arrow.down") { readOn(in: list) }.key(.review)
     }
 
     private var confirmButton: some View {
@@ -122,22 +133,18 @@ struct ReviewList: View {
         (part == .gaps ? gaps : statements).isDone && (!isListening || led.contains(part))
     }
 
-    private func readOn() {
-        let part = review.gaps.entries.isEmpty || isRead(.gaps) ? ReviewPart.statements : .gaps
+    private func readOn(in list: ScrollViewProxy) {
+        let part: ReviewPart =
+            if !review.gaps.entries.isEmpty, !isRead(.gaps) { .gaps }
+            else if !isRead(.statements) { .statements }
+            else { .confirm }
+        // It can come up under the finger, and the rest of a double tap was not meant for it.
+        if part == .confirm { session.taps.take {} }
         withAnimation(reducesMotion ? nil : .smooth) {
-            position.scrollTo(y: part == .gaps ? gaps.next : statements.next)
+            list.scrollTo(part, anchor: part == .gaps ? gaps.next : part == .statements ? statements.next : .bottom)
         }
         // Scrolling says nothing to who listens. They are led to each part once, and not back with every tap.
         if led.insert(part).inserted { heard = part }
-    }
-}
-
-private struct BarUnless<Bar: View>: ViewModifier {
-    let isCramped: Bool
-    let bar: Bar
-
-    func body(content: Content) -> some View {
-        if isCramped { content } else { content.actionBar { bar } }
     }
 }
 
@@ -148,12 +155,10 @@ private struct Follow: ViewModifier {
     @State private var settling: Task<Void, Never>?
 
     func body(content: Content) -> some View {
-        content.onGeometryChange(for: Reading.Block.self) {
-            let inList = $0.frame(in: .named("list"))
-            let inSight = $0.frame(in: .named("sight"))
-            return Reading.Block(height: inList.height, inList: inList.minY, inSight: inSight.minY)
+        content.onGeometryChange(for: Reading.Place.self) {
+            Reading.Place(height: $0.size.height, sight: $0.bounds(of: .named("sight")) ?? .zero)
         } action: {
-            reading.block = $0
+            reading.place = $0
             guard !reading.isInPlace else { return }
             // Not in a `task`. SwiftUI leaves out the third start within one frame, and Confirm might never come on.
             settling?.cancel()
@@ -167,37 +172,38 @@ private struct Follow: ViewModifier {
 /// How far down a part of the list has been on screen, with nothing skipped. Text can be larger than the
 /// screen, so what counts is its lines and not a whole paragraph.
 nonisolated private struct Reading {
-    /// How high the part is, and where it starts in the list and on the screen.
-    struct Block: Equatable {
+    struct Place: Equatable {
+        /// How high the part is.
         var height = 0.0
-        var inList = 0.0
-        var inSight = 0.0
+        /// What the screen shows of it, from the top of the part.
+        var sight = CGRect.zero
     }
 
-    var block = Block() {
+    var place = Place() {
         didSet {
             // Another width or text size sets the lines anew.
-            if block.height != oldValue.height {
+            if place.height != oldValue.height {
                 seen = 0
                 isInPlace = false
             }
             look()
         }
     }
-    var sight = 0.0 { didSet { look() } }
     /// The part has stood still for a moment. The list is laid out in steps, and until the pictures have their room
     /// this part can lie where they will be. Nobody has read it there.
     var isInPlace = false { didSet { look() } }
     private var seen = 0.0
 
-    var isDone: Bool { block.height > 0 && seen >= block.height - 1 }
-    /// Where to scroll to go on, with the last line seen still in sight.
-    var next: Double { block.inList + max(0, seen - 40) }
+    var isDone: Bool { place.height > 0 && seen >= place.height - 1 }
+    /// The point of the part to bring to the same point of the screen to go on. The last line seen stays in sight.
+    var next: UnitPoint {
+        let rest = place.height - place.sight.height
+        return UnitPoint(x: 0.5, y: rest > 0 ? min(max(0, seen - 40) / rest, 1) : 0)
+    }
 
     private mutating func look() {
-        guard isInPlace else { return }
-        let top = -block.inSight
-        if top <= seen, top + sight > seen { seen = min(top + sight, block.height) }
+        guard isInPlace, place.sight.minY <= seen, place.sight.maxY > seen else { return }
+        seen = min(place.sight.maxY, place.height)
     }
 }
 
@@ -314,14 +320,15 @@ private struct HeldBack: View {
     @Environment(Session.self) private var session
 
     var body: some View {
+        let items = held.keys.sorted()
         VStack(alignment: .leading, spacing: 12) {
             Text("Held back").font(.title2.bold()).accessibilityAddTraits(.isHeader)
             Text("Everything here is queued too, but not in this list. It waits in the queue.")
-            LazyVStack(alignment: .leading, spacing: 12) {
-                ForEach(held.keys.sorted(), id: \.self) { item in
-                    if let row = session.index.rows[item], let reason = held[item] {
-                        NamedItem(row: row, line: reason.line(now: session.locks(on: row)))
-                    }
+            NearRows(count: items.count) { index in
+                if let row = session.index.rows[items[index]], let reason = held[items[index]] {
+                    NamedItem(row: row, line: reason.line(now: session.locks(on: row)))
+                } else {
+                    Text(UnreadRow.line)
                 }
             }
         }
