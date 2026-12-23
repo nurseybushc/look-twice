@@ -268,10 +268,13 @@ import Testing
                     try FileManager.default.removeItem(atPath: folder.store.path + suffix)
                 }
             }
+            // A copy of the files: the store that was just let go of may still have its own open, and then another one
+            // opens without writing anything.
+            let copy = try folder.copy()
             limitFiles(to: 0)
-            #expect(throws: (any Error).self) { try SwiftDataStore(file: folder.store) }
+            #expect(throws: (any Error).self) { try SwiftDataStore(file: copy.store) }
             limitFiles(to: nil)
-            #expect(try folder.storeContents() == filled)
+            #expect(try copy.storeContents() == filled)
         }
     }
     #endif
