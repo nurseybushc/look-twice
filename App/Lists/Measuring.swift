@@ -20,7 +20,7 @@ final class Measuring {
         var lines: [LocalizedStringResource] {
             var lines: [LocalizedStringResource] = []
             if measured > 0 { lines.append("\(measured) items were measured.") }
-            if notOnDevice > 0 { lines.append("\(notOnDevice) items are not on this device and keep their estimate.") }
+            if notOnDevice > 0 { lines.append("\(notOnDevice) items were not on this device and keep their estimate.") }
             if unreadable > 0 { lines.append("\(unreadable) items could not be read and keep their estimate.") }
             return lines
         }

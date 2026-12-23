@@ -293,7 +293,7 @@ import Testing
         desk.library.setOnDevice(false, "a")
         desk.files.letGo(.measure)
         try await desk.until { desk.session.message != nil }
-        #expect(desk.session.message?.text == "1 item is not on this device and keeps its estimate.")
+        #expect(desk.session.message?.text == "1 item was not on this device and keeps its estimate.")
     }
 
     // MARK: The idle timer

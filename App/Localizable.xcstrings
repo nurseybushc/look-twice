@@ -126,28 +126,6 @@
         }
       }
     },
-    "%lld items are not on this device and keep their estimate." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld item is not on this device and keeps its estimate."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld items are not on this device and keep their estimate."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld items could not be checked. They may be deleted, hidden or out of this app’s reach. Look in Photos, under Recently Deleted and Hidden." : {
       "localizations" : {
         "en" : {
@@ -339,6 +317,28 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld items were measured."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items were not on this device and keep their estimate." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item was not on this device and keeps its estimate."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items were not on this device and keep their estimate."
                 }
               }
             }
@@ -859,6 +859,9 @@
         }
       }
     },
+    "A smaller copy could not be checked." : {
+
+    },
     "A smaller copy failed its check. It stays in your library." : {
 
     },
@@ -1321,9 +1324,6 @@
     "It changed in Photos after you queued it." : {
 
     },
-    "It did not pass. It stays in your library." : {
-
-    },
     "It does the same to %lld more days or months, as far as this app can see." : {
       "localizations" : {
         "en" : {
@@ -1365,9 +1365,6 @@
 
     },
     "It is queued, but not as replaced by this copy. To tie it to the copy, choose Keep both and then Queue the original." : {
-
-    },
-    "It passed. You can compare it with its original now." : {
 
     },
     "It ranks level with the next one." : {
@@ -1445,7 +1442,7 @@
     "Its name fits more than one item, so its original is not certain." : {
 
     },
-    "Its original can’t be found." : {
+    "Its original could not be found." : {
 
     },
     "Its original has been edited." : {
@@ -1678,10 +1675,10 @@
     "No smaller copies yet" : {
 
     },
-    "No smaller copy is offered for this." : {
+    "No smaller copy was made." : {
 
     },
-    "No smaller copy was made." : {
+    "No smaller copy was offered for this." : {
 
     },
     "No utility images" : {
@@ -1774,7 +1771,7 @@
     "One of the two files could not be read." : {
 
     },
-    "One of the two files is not on this device, and a check never downloads. Open both in Photos first." : {
+    "One of the two files was not on this device. Open both in Photos first." : {
 
     },
     "Only the photos you chose" : {
@@ -2450,6 +2447,9 @@
     "The copy is in the delete queue" : {
 
     },
+    "The copy needs another look" : {
+
+    },
     "The copy would save too little." : {
 
     },
@@ -2586,7 +2586,7 @@
     "There are no photos or videos in your library. New ones show up here by themselves." : {
 
     },
-    "There is not enough space on this device." : {
+    "There was not enough space on this device." : {
 
     },
     "These are only samples. For your own photos and videos, this is what holds:" : {
@@ -2622,9 +2622,6 @@
     "This changes the sample photos only." : {
 
     },
-    "This copy can’t be found any more." : {
-
-    },
     "This copy can’t be found in your library any more." : {
 
     },
@@ -2632,6 +2629,9 @@
 
     },
     "This copy could not be checked after it was saved." : {
+
+    },
+    "This copy could not be found." : {
 
     },
     "This copy failed its check, so it does not replace its original." : {
@@ -2644,6 +2644,9 @@
 
     },
     "This copy passed both checks." : {
+
+    },
+    "This could not be found in your library." : {
 
     },
     "This device seems to be short of space, so what was found can’t be saved. Your library is not affected, and making some room helps." : {

@@ -142,7 +142,7 @@ scheme, and leave that change out of your commit.
       while you look at the sample photos, and goes off after that.
 - [ ] Turn on airplane mode. A Live Photo and a video that are only in iCloud say that they cannot be loaded, and you
       can still queue the original. A copy of either ends with the line that its original could not be downloaded.
-- [ ] Fill the device. A copy ends with the line that there is not enough space.
+- [ ] Fill the device. A copy ends with the line that there was not enough space.
 - [ ] Add a caption and a keyword to a video in Photos, and note whether its copy has them.
 - [ ] Put a new copy into an album while the app still checks it. It is not listed as failed.
 - [ ] Hide a new copy in Photos while the app still checks it. The app says that the copy could not be checked. Show it
