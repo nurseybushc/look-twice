@@ -1,9 +1,9 @@
 import XCTest
 
+/// All the other tests here start the app on a library in memory. This is the app as it is, on Photos itself.
 final class LaunchTests: UITestCase {
-    /// The build machine has never given access, so the app starts with its sample photos.
     @MainActor
-    func testTheAppStartsWithItsSamplePhotos() {
+    func testTheAppStartsOnPhotos() {
         let app = XCUIApplication()
         // Another test may have gone past the welcome before.
         app.launchArguments = ["-hasSeenWelcome", "NO"]
