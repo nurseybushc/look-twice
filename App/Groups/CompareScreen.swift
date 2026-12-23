@@ -32,10 +32,10 @@ private struct CompareView: View {
     @State private var space = CGSize.zero
     /// About what the words and buttons under one picture need, in a wide space and in a narrow one. The buttons and
     /// arrows make it grow less than the words do.
-    @ScaledMetric(relativeTo: .largeTitle) private var wordsHeight = 150.0
-    @ScaledMetric(relativeTo: .largeTitle) private var narrowWordsHeight = 245.0
+    @ScaledMetric(relativeTo: .largeTitle) private var wordsHeight = 153.0
+    @ScaledMetric(relativeTo: .largeTitle) private var narrowWordsHeight = 260.0
     /// About what Full quality and its note need.
-    @ScaledMetric(relativeTo: .largeTitle) private var footHeight = 90.0
+    @ScaledMetric(relativeTo: .largeTitle) private var footHeight = 92.0
 
     init(step: Step, group: PhotoGroup, start: [ItemID]) {
         self.step = step
