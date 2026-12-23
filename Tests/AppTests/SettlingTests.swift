@@ -18,6 +18,15 @@ import Testing
         }
     }
 
+    @Test func aRowOfTheQueueTakesNoTapWhenTheNoticeAboveItHasJustGone() async throws {
+        let album = try await Album(["a", "b"])
+        await album.session.delete("b", from: .groups)
+        album.navigator.go(to: .queue)
+        let screen = try await OnScreen(in: album.model)
+        defer { screen.close() }
+        try await screen.untilSettled { album.changeQueue { $0.vanished = 1 - $0.vanished } }
+    }
+
     @Test func aCardOfSimilarThatHasJustMovedTakesNoTap() async throws {
         let album = try await Album(["a", "b"], ["c", "d"], ["e", "f"])
         album.navigator.go(to: .similar)
@@ -80,6 +89,17 @@ import Testing
             // The photo has to be seen for a moment before it takes an answer.
             try? await Task.sleep(for: Taps.pause * 2.5)
             await run.take(.delete, on: "a", in: album.session)
+        }
+    }
+
+    /// The second half of a double tap on a row would else reach Delete on the page of its item.
+    @Test func aScreenThatHasJustComeUpTakesNoTap() async throws {
+        let album = try await Album(["a", "b"])
+        album.navigator.go(to: .queue)
+        let screen = try await OnScreen(in: album.model)
+        defer { screen.close() }
+        try await screen.untilSettled {
+            if album.navigator.path.isEmpty { album.navigator.open(.item("a", .videos)) } else { album.navigator.back() }
         }
     }
 

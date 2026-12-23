@@ -61,7 +61,8 @@ class ScreenTests: AppTestCase {
         find("August")
         visit("Months")
         tap("August")
-        find("Undo")
+        // At the foot of the screen it is in view wherever the page is.
+        XCTAssertGreaterThan(find("Undo").frame.midY, app.frame.midY)
         visit("A month")
         back()
         tap("January")

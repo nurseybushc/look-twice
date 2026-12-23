@@ -54,6 +54,16 @@ import Testing
         #expect(model.needsSharedLibraryAnswer)
     }
 
+    /// They would go to the screen below it.
+    @Test func itKeepsTheKeys() async throws {
+        let album = try await Album(["a"])
+        let screen = try await OnScreen(SharedLibrarySheet(engine: album.session.engine), in: album.model)
+        defer { screen.close() }
+        try await screen.until("The question") { !album.navigator.isInFront(nil) }
+        screen.close()
+        try await screen.until("The screen below") { album.navigator.isInFront(nil) }
+    }
+
     @Test func itIsNotAskedAboutTheSamplePhotos() async throws {
         let model = try await app()
         await model.tour(true)

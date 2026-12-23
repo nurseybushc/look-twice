@@ -132,8 +132,14 @@ import Testing
         let (session, screen) = try await open(album, height: 300)
         defer { screen.close() }
         #expect(session.review?.gaps.entries.isEmpty == false)
+        try await screen.until("Show the photos") { screen.takes("p") }
         let list = screen.lists[0]
         try await screen.until("The room of the pictures") { list.contentSize.height > 1000 }
+        // While its photos lie on the list, that takes no keys.
+        try await screen.press("p")
+        try await screen.until("The photos") { !screen.takes("\r", .command) }
+        try await screen.press(UIKeyCommand.inputEscape)
+        try await screen.until("The list") { screen.takes("\r", .command) }
         // From the first lines of the notice into the middle of the pictures.
         list.contentOffset.y = 700
         try await read(list, in: session)

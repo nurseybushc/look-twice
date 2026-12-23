@@ -87,6 +87,25 @@ import Testing
         #expect(Set(album.session.queue.decisions.keys) == ["b"])
     }
 
+    /// The next photo would come up behind the question about this one else.
+    @Test func noKeyWorksWhileTheAppAsksAboutAPhoto() async throws {
+        let album = try await Album(["a", "b"])
+        album.library.setFavorite(true, "a")
+        await album.session.engine.setSharesLibrary(false)
+        album.model.skipWelcome()
+        try await until {
+            album.session.index.rows["a"]?.state.protections == [.favorite] && !album.model.needsSharedLibraryAnswer
+        }
+        album.navigator.go(to: .similar, [.group(album.groups[0].id, at: "a")])
+        let screen = try await OnScreen(LaunchView(), in: album.model)
+        defer { screen.close() }
+        try await screen.press(Self.delete)
+        try await screen.until("The question") { screen.layers == [.question] }
+        #expect(!screen.takes(UIKeyCommand.inputRightArrow) && !screen.takes(Self.delete))
+        album.session.override = nil
+        try await screen.until("The group") { screen.takes(Self.delete) }
+    }
+
     @Test func oneKeyChangesBetweenToReviewAndReviewed() async throws {
         let album = try await Album(["a", "b"])
         album.navigator.go(to: .similar)

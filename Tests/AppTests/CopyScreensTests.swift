@@ -112,6 +112,16 @@ import Testing
         defer { window.close() }
         try await until { window.reachesList }
         #expect(ContinuousClock.now - start >= Taps.pause)
+        #expect(!desk.navigator.isInFront(nil), "The screen below takes no keys meanwhile.")
+    }
+
+    /// What is gone from the library leaves the picker.
+    @Test func anItemToPickThatHasJustMovedTakesNoTap() async throws {
+        var items = (0..<30).map { ItemID("\($0)") }
+        let desk = try await CopyDesk(items.map { .video($0) })
+        let window = try await OnScreen(MakeCopySheet(items: []), in: desk.model)
+        defer { window.close() }
+        try await window.untilSettled { if let last = items.popLast() { desk.library.remove([last]) } }
     }
 
     /// The end of a job puts the next one in its place, with its Cancel under the finger.
@@ -219,6 +229,34 @@ import Testing
     }
 
     // MARK: A pair
+
+    /// What is said at the foot of the screen would lie over Play.
+    @Test func whatWasSaidLastGoesWhenAPairComesUp() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        let copy = try await desk.copy("a")
+        desk.session.say("A smaller copy is ready to compare with its original.")
+        desk.navigator.go(to: .copies, [.copyCompare(copy)])
+        let window = try await OnScreen(in: desk.model)
+        defer { window.close() }
+        try await until { window.takes("k", .command) }
+        #expect(desk.session.message == nil)
+    }
+
+    /// A copy that something has touched is read again. Then Queue the original comes back by itself.
+    @Test func aPairThatHasJustComeBackTakesNoTap() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        let copy = try await desk.copy("a")
+        desk.navigator.go(to: .copies, [.copyCompare(copy)])
+        let window = try await OnScreen(in: desk.model)
+        defer { window.close() }
+        try await window.untilSettled {
+            desk.files.hold(.check)
+            desk.library.touch(copy)
+            try? await until { !window.takes(Self.delete, .command) }
+            desk.files.letGo(.check)
+            try? await until { window.takes(Self.delete, .command) }
+        }
+    }
 
     @Test func theKeysMeanThePairOnScreen() async throws {
         let desk = try await CopyDesk(.video("a"), .video("b"))
