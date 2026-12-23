@@ -148,10 +148,14 @@ import Testing
         #expect(model.navigator.place == .utility)
     }
 
-    @Test func aShortcutOffersTheListsOfThisBuild() async throws {
-        let gates = Gates(builtIn: Bundle.main.url(forResource: "Gates", withExtension: "json"))
-        let always: [LargestItems] = [.videos, .screenRecordings, .screenshots, .livePhotos]
-        #expect(try await OfferedLists().results() == always + (gates.utilityList ? [.utility] : []))
+    @Test func aShortcutOffersOnlyListsWhoseGateIsOpen() async throws {
+        var gates = Gates.allClosed
+        #expect(
+            try await OfferedLists(gates: gates).results() == [.videos, .screenRecordings, .screenshots, .livePhotos])
+        gates.utilityList = true
+        #expect(try await OfferedLists(gates: gates).results() == LargestItems.allCases)
+        // Without a word it goes by the gates of this build, as the app does.
+        #expect(OfferedLists().gates == Gates(builtIn: Bundle.main.url(forResource: "Gates", withExtension: "json")))
     }
 
     // MARK: When

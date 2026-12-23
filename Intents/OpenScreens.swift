@@ -69,8 +69,9 @@ enum LargestItems: String, AppEnum {
 /// A list whose gate is closed is not offered. A shortcut made with another version can still name it, and then the
 /// app opens where it was.
 struct OfferedLists: DynamicOptionsProvider {
+    var gates = Gates(builtIn: Bundle.main.url(forResource: "Gates", withExtension: "json"))
+
     func results() async throws -> [LargestItems] {
-        let gates = Gates(builtIn: Bundle.main.url(forResource: "Gates", withExtension: "json"))
-        return LargestItems.allCases.filter { gates.offers($0.place) }
+        LargestItems.allCases.filter { gates.offers($0.place) }
     }
 }
