@@ -38,7 +38,8 @@ final class Album {
         await model.start()
         await session.engine.finishWork()
         let count = groups.count { $0.count > 1 }
-        try await until { session.overview.groupsToReview.count == count }
+        // The app is a moment behind its engine.
+        try await until { session.overview.groupsToReview.count == count && !session.status.isAnalyzing }
     }
 
     /// Adds a group. A later hour makes it a later one.

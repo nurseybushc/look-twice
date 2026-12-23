@@ -78,8 +78,9 @@ jobs:
           xcodebuild build-for-testing -project LookTwice.xcodeproj -scheme LookTwice
           -destination "$DEVICE"
           -derivedDataPath .build/dd -xcconfig Config/CI.xcconfig CODE_SIGNING_ALLOWED=NO
-      # The pictures say what went wrong. Without the last option xcodebuild would also gather the whole state of the
-      # simulator after a failure, which nobody could download from here and which takes minutes.
+      # The pictures say what went wrong. Without `never` xcodebuild would also gather the whole state of the simulator
+      # after a failure, which nobody could download from here and which takes minutes. The app's own tests share one
+      # main thread, so side by side each of them would wait for all the others.
       - name: Run the tests
         env:
           DEVICE: ${{ steps.simulators.outputs[matrix.device] }}
@@ -94,7 +95,7 @@ jobs:
           "-$WALKS-testing:LookTwiceUITests/DoubledWordsTests"
           -derivedDataPath .build/dd
           -resultBundlePath "$RUNNER_TEMP/tests.xcresult" -test-timeouts-enabled YES
-          -collect-test-diagnostics never
+          -collect-test-diagnostics never -parallel-testing-enabled NO
       # The pictures are needed most when a test fails.
       - name: Take the pictures out of the results
         if: ${{ !cancelled() }}
