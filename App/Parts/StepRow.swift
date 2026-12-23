@@ -9,18 +9,15 @@ struct StepRow<Content: View>: View {
     let step: Step
     @ViewBuilder let content: Content
     @Environment(Navigator.self) private var navigator
-    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Button { navigator.open(step) } label: {
             HStack(spacing: 12) {
                 content.frame(maxWidth: .infinity, alignment: .leading)
-                if !textSize.isAccessibilitySize {
-                    Image(systemName: "chevron.forward")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                }
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
         }
         // Or the words would have the color of a button.
