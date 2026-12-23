@@ -20,6 +20,12 @@ import Testing
         for number in 0..<3 { await bench.put(.burst(ItemID("burst\(number)"), "b", at: 5000)) }
     }
 
+    /// Cancels a pass at this request. Each of the 61 photos is answered once the next one has been asked for, so the
+    /// two under way are always next to each other.
+    private func cutInOrder(_ bench: SimilarityBench, at cut: Int) async {
+        await bench.pass(cutAt: cut) { number, made in made < min(number + StartingValues.analysisWidth - 1, 61) }
+    }
+
     /// Cancels the pass at every request in turn. The next pass goes on from there, and at most the photos
     /// near the cut are read twice.
     @Test func aCancelledPassLosesNothing() async throws {
@@ -34,16 +40,7 @@ import Testing
         for cut in 1...(printed + scored) {
             let bench = SimilarityBench(gates: .withUtilityList)
             await fill(bench)
-            let pass = Mutex<Task<Void, Never>?>(nil)
-            bench.analyzer.onRequest { number in
-                guard number == cut else { return }
-                while pass.withLock({ $0 }) == nil { await Task.yield() }
-                pass.withLock { $0?.cancel() }
-            }
-            let first = Task { await bench.pass() }
-            pass.withLock { $0 = first }
-            await first.value
-            bench.analyzer.onRequest(nil)
+            await cutInOrder(bench, at: cut)
             await bench.pass()
             #expect(await Set(bench.groups) == expected, "cut at \(cut)")
             try await bench.check("cut at \(cut)")
@@ -53,20 +50,28 @@ import Testing
         }
     }
 
+    /// While one photo takes long, the pass goes on beside it. When it is cancelled then, only the photos near the
+    /// two that were under way are read twice.
+    @Test(arguments: [(15, 16), (15, 25), (15, 31), (15, 39), (0, 30)])
+    func aSlowPhotoCostsItsNeighborsAlone(slow: Int, last: Int) async throws {
+        for number in 0..<40 { await bench.put(.photo(.p(number), at: Double(number)), look: 0) }
+        await bench.pass(cutAt: last + 1) { number, _ in number == slow + 1 }
+        let before = Set(bench.analyzer.fake.printed)
+        bench.analyzer.fake.resetCounts()
+        await bench.pass()
+        try await bench.check()
+        let near = (0..<40).filter { number in
+            [slow, last].contains { abs($0 - number) <= StartingValues.neighborLimit }
+        }
+        #expect(before.intersection(bench.analyzer.fake.printed).isSubset(of: near.map { ItemID.p($0) }))
+        #expect(Set(bench.analyzer.fake.printed).count == bench.analyzer.fake.printed.count)
+    }
+
     /// The app is killed instead, so all that is left is what was stored and reported.
     @Test(arguments: [1, 30, 49, 50, 51, 60, 80, 99, 100, 101, 110])
     func aKilledPassLosesAtMostOneReport(cut: Int) async throws {
         await fill(bench)
-        let pass = Mutex<Task<Void, Never>?>(nil)
-        bench.analyzer.onRequest { number in
-            guard number == cut else { return }
-            while pass.withLock({ $0 }) == nil { await Task.yield() }
-            pass.withLock { $0?.cancel() }
-        }
-        let first = Task { [bench] in await bench.pass() }
-        pass.withLock { $0 = first }
-        await first.value
-        bench.analyzer.onRequest(nil)
+        await cutInOrder(bench, at: cut)
         await bench.relaunch()
         await bench.pass()
         try await bench.check()

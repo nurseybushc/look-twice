@@ -2,7 +2,6 @@ import Bench
 import Foundation
 import LookTwiceCore
 import LookTwiceFake
-import Synchronization
 import Testing
 
 /// Hundreds of random libraries that change, with passes cut short and the app relaunched in between. After
@@ -49,17 +48,7 @@ import Testing
                 }
             }
             if Int.random(in: 0..<3, using: &random) == 0 {
-                let cut = Int.random(in: 1..<40, using: &random)
-                let pass = Mutex<Task<Void, Never>?>(nil)
-                bench.analyzer.onRequest { number in
-                    guard number == cut else { return }
-                    while pass.withLock({ $0 }) == nil { await Task.yield() }
-                    pass.withLock { $0?.cancel() }
-                }
-                let task = Task { await bench.pass() }
-                pass.withLock { $0 = task }
-                await task.value
-                bench.analyzer.onRequest(nil)
+                await bench.pass(cutAt: Int.random(in: 1..<40, using: &random))
                 if Bool.random(using: &random) { await bench.relaunch() }
                 continue
             }

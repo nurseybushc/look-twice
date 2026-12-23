@@ -89,6 +89,25 @@ actor SimilarityBench {
         }
     }
 
+    /// Starts a pass and cancels it at this request.
+    /// - Parameter holds: whether a request still waits for its answer, by its number and by how many were made.
+    nonisolated func pass(
+        cutAt cut: Int, holds: @escaping @Sendable (_ number: Int, _ made: Int) -> Bool = { _, _ in false }
+    ) async {
+        let pass = Mutex<Task<Void, Never>?>(nil)
+        analyzer.onRequest { [analyzer] number in
+            if number == cut {
+                while pass.withLock({ $0 }) == nil { await Task.yield() }
+                pass.withLock { $0?.cancel() }
+            }
+            while holds(number, analyzer.requests), !Task.isCancelled { await Task.yield() }
+        }
+        let task = Task { await self.pass() }
+        pass.withLock { $0 = task }
+        await task.value
+        analyzer.onRequest(nil)
+    }
+
     func forget() async { await engine.forget() }
     func forget(except items: Set<ItemID>) async { await engine.forget(except: items) }
 
