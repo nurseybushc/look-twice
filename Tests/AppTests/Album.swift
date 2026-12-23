@@ -58,6 +58,13 @@ final class Album {
         session.engine.index.state.send(index)
     }
 
+    /// The same for the queue, which is ahead of the lists for a moment.
+    func changeQueue(_ change: (inout QueueState) -> Void) {
+        var queue = session.engine.queue.updates.value
+        change(&queue)
+        session.engine.queue.updates.send(queue)
+    }
+
     /// The groups to review, as the app lists them.
     var groups: [PhotoGroup] { session.overview.groupsToReview.compactMap { session.group($0) } }
 }

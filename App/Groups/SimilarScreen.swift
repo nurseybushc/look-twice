@@ -51,7 +51,11 @@ struct SimilarScreen: View {
         }
     }
 
-    private func take(_ groups: [PhotoGroup.ID]) { order.take(groups) { session.group($0)?.members ?? [] } }
+    private func take(_ groups: [PhotoGroup.ID]) {
+        // All at once. While the queue is ahead of the list, each one would have to be searched for.
+        let photos = Dictionary(uniqueKeysWithValues: session.queue.groups.map { ($0.id, $0.members) })
+        order.take(groups) { photos[$0] ?? [] }
+    }
 }
 
 /// To review, or Reviewed, each with its count.
