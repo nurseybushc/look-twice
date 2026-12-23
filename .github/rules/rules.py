@@ -215,6 +215,13 @@ def gates():
                                  "library is, write gates: Gates(builtIn: Bundle.main.url(forResource: …))")
 
 
+def links():
+    """A screen opens once, however often its row is pressed."""
+    for path, line, name in in_code(r"\b(NavigationLink)\b"):
+        yield at(path, line, "%s opens its screen once for each press, so two quick ones open it twice. Use StepRow, or "
+                             "a button that asks the navigator" % name)
+
+
 def packages():
     """Nothing comes from outside this repository."""
     for path in files():
@@ -315,7 +322,7 @@ def workflows():
 
 
 RULES = {rule.__name__: rule for rule in (
-    networking, changes, keys, wording, gates, packages, shortcuts, secrets, contracts, workflows)}
+    networking, changes, keys, wording, gates, links, packages, shortcuts, secrets, contracts, workflows)}
 
 
 def at(path, line, message):

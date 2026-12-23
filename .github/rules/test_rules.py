@@ -130,6 +130,7 @@ BAD = {
         (rules.TEST_RUN, "#if !DEBUG\n%s\n#endif" % photos("parts.gates.copyJobs = true"), 3),
         (rules.TEST_RUN, "// #if DEBUG\n%s\n// #endif" % photos("parts.gates.copyJobs = true"), 3),
     ],
+    "links": [("App/A.swift", "Button(name) {}\nNavigationLink(value: step) { Text(name) }", 2)],
     "packages": [
         ("Core/Package.swift", '.package(\n    url: "https://example.com/a", from: "1.0.0")', 1),
         ("Core/Package.swift", '.package(name: "A", url: "https://example.com/a", from: "1.0.0")', 1),
@@ -219,6 +220,7 @@ FINE = {
         ("App/Sample/A.swift", "import LookTwiceFake\nvar gates = Gates()\ngates.copyJobs = true"),
         (rules.TEST_RUN, "// A test.\n" + debug("#if A\n#else\n#endif\nparts.gates.copyJobs = true // On")),
     ],
+    "links": [("App/A.swift", "/// Not a `NavigationLink`.\nButton(name) { navigator.open(step) }")],
     "packages": [("Tests/Package.swift", '.package(path: "../Core", traits: ["RuleSwitches"])')],
     "shortcuts": [
         ("Intents/A.swift", "// It never sees the DeleteQueue.\n@Dependency var model: AppModel\n"
