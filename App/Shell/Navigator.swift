@@ -94,14 +94,7 @@ final class Navigator {
         go(to: .home)
     }
 
-    func open(_ step: Step) {
-        if case .place(let place) = step {
-            go(to: place)
-        } else if path.last != step {
-            // Or the second half of a double tap would open the same screen on top of itself.
-            steps[place, default: []].append(step)
-        }
-    }
+    func open(_ step: Step) { path.append(step) }
 
     /// Leaves the screen on top. A place that has no tab was opened from Home.
     func back() {
@@ -127,7 +120,7 @@ final class Navigator {
     var path: [Step] {
         get { steps[place] ?? [] }
         set {
-            if case .place(let place) = newValue.last { go(to: place) } else { steps[place] = newValue }
+            if case .place(let place) = newValue.last { go(to: place) } else { steps[place] = newValue.openedOnce }
         }
     }
 
@@ -145,18 +138,25 @@ final class Navigator {
             return [.place(onHome)] + (steps[onHome] ?? [])
         }
         set {
-            guard tab == .home else { return steps[tab] = newValue }
+            let path = newValue.openedOnce
+            guard tab == .home else { return steps[tab] = path }
             let wasOnScreen = self.tab == .home
-            if case .place(let place) = newValue.first {
+            if case .place(let place) = path.first {
                 onHome = place
-                steps[place] = Array(newValue.dropFirst())
+                steps[place] = Array(path.dropFirst())
             } else {
                 onHome = nil
-                steps[.home] = newValue
+                steps[.home] = path
             }
             if wasOnScreen { place = onHome ?? .home }
         }
     }
+}
+
+extension Array where Element: Equatable {
+    /// The path of a stack without the second half of a double tap. SwiftUI adds a step for each tap on a link, and the
+    /// same screen would open on top of itself.
+    var openedOnce: [Element] { count > 1 && self[count - 1] == self[count - 2] ? dropLast() : self }
 }
 
 extension Place {
