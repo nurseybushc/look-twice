@@ -42,15 +42,11 @@ final class Navigator {
             for place in Set(steps.keys).union(oldValue.keys) {
                 let before = Set(oldValue[place] ?? [])
                 for step in before.symmetricDifference(steps[place] ?? []) {
+                    shown[place]?[step] = nil
                     // One that was closed is on screen until it has slid away, and shows its group until then.
-                    let isOpened = !before.contains(step)
+                    guard !before.contains(step) else { continue }
                     switch step {
-                    case .group(let id, _):
-                        photoInGroup[id] = nil
-                        if isOpened { groupNow[id] = nil }
-                    case .compare(let id, _, _):
-                        photosInCompare[id] = nil
-                        if isOpened { groupNow[id] = nil }
+                    case .group(let id, _), .compare(let id, _, _): groupNow[id] = nil
                     default: break
                     }
                 }
@@ -59,13 +55,16 @@ final class Navigator {
     }
     /// The place on top of Home in the narrow layout. It stays there while another tab is on screen.
     private var onHome: Place?
-    /// The photo on screen in an open group. The two layouts have no view in common, so a view alone would forget it
-    /// when a window is resized.
-    var photoInGroup: [PhotoGroup.ID: ItemID] = [:]
+    /// The photos on screen in each open group and comparison. The two layouts have no view in common, so a view alone
+    /// would forget them when a window is resized.
+    private var shown: [Place: [Step: [ItemID]]] = [:]
+    /// Those of the present place. Another one can have the same group open at another photo.
+    var photosShown: [Step: [ItemID]] {
+        get { shown[place] ?? [:] }
+        set { shown[place] = newValue }
+    }
     /// An open group as it is now, under the name it was opened with. Grouped again, it has another one.
     var groupNow: [PhotoGroup.ID: PhotoGroup] = [:]
-    /// The two photos on screen in an open comparison.
-    var photosInCompare: [PhotoGroup.ID: [ItemID]] = [:]
     /// Whether Similar shows the groups that were kept whole.
     var showsReviewed = false
     /// The final review covers everything else, and what comes up then belongs to it.
@@ -104,7 +103,8 @@ final class Navigator {
     /// Another library is on screen, or another part of the same one. What was open may not be in it.
     func startOver() {
         steps = [:]
-        photoInGroup = [:]
+        shown = [:]
+        groupNow = [:]
         showsReviewed = false
         asking = nil
         go(to: .home)

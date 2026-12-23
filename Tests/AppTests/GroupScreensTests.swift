@@ -55,11 +55,34 @@ import Testing
         let screen = try await OnScreen(album)
         defer { screen.close() }
         try await screen.press(UIKeyCommand.inputRightArrow)
-        try await screen.until { album.navigator.photosInCompare[group] == ["d", "b"] }
+        try await screen.until { album.shown == ["d", "b"] }
         screen.window.traitOverrides.horizontalSizeClass = .regular
         try await screen.press(UIKeyCommand.inputRightArrow)
         try await screen.untilDrawn()
-        #expect(album.navigator.photosInCompare[group] == ["d", "c"])
+        #expect(album.shown == ["d", "c"])
+    }
+
+    /// The queue opens a group at the photo that is queued, and Similar has it open where the user left it. Beside the
+    /// sidebar every place is drawn anew.
+    @Test(arguments: [false, true])
+    func aGroupStaysWhereItIsWhileAnotherPlaceShowsItToo(isComparing: Bool) async throws {
+        let album = try await Album(["a", "b", "c", "d"])
+        let group = album.groups[0].id
+        func open(at photo: ItemID, in place: Place) {
+            album.navigator.go(to: place, [isComparing ? .compare(group, "d", photo) : .group(group, at: photo)])
+        }
+        open(at: "a", in: .similar)
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        screen.window.traitOverrides.horizontalSizeClass = .regular
+        try await screen.press(UIKeyCommand.inputRightArrow)
+        try await screen.untilDrawn()
+        open(at: "c", in: .queue)
+        try await screen.untilDrawn()
+        album.navigator.chosen = .similar
+        try await screen.press("\u{8}")
+        try await screen.until { !album.session.queue.decisions.isEmpty }
+        #expect(Set(album.session.queue.decisions.keys) == ["b"])
     }
 
     /// Or Delete would belong to another photo than a moment before, on the side that lost nothing.
@@ -74,12 +97,12 @@ import Testing
         let screen = try await OnScreen(album)
         defer { screen.close() }
         func isRepaired() -> Bool {
-            let now = album.navigator.photosInCompare[group.id] ?? []
+            let now = album.shown ?? []
             return now.count == 2 && now[1 - side] == group.keeper && now[side] != gone && now[side] != group.keeper
         }
-        try await screen.until { album.navigator.photosInCompare[group.id] == pair }
+        try await screen.until { album.shown == pair }
         album.changeIndex { $0.rows[gone] = nil }
-        try await screen.until { album.navigator.photosInCompare[group.id] != pair }
+        try await screen.until { album.shown != pair }
         #expect(isRepaired())
         album.library.remove([gone])
         try await screen.until { album.navigator.groupNow[group.id]?.members.count == 3 }
@@ -94,15 +117,15 @@ import Testing
         album.navigator.go(to: .similar, [.compare(group.id, "b", group.keeper)])
         let screen = try await OnScreen(album)
         defer { screen.close() }
-        try await screen.until { album.navigator.photosInCompare[group.id] == ["b", group.keeper] }
+        try await screen.until { album.shown == ["b", group.keeper] }
         album.library.remove(["b"])
         try await screen.until { album.navigator.groupNow[group.id]?.members == ["a", "c", "d"] }
         try await screen.untilDrawn()
-        let first = try #require(album.navigator.photosInCompare[group.id]?.first)
+        let first = try #require(album.shown?.first)
         try await screen.press(UIKeyCommand.inputLeftArrow)
-        try await screen.until { album.navigator.photosInCompare[group.id]?.last != group.keeper }
+        try await screen.until { album.shown?.last != group.keeper }
         try await screen.untilDrawn()
-        #expect(album.navigator.photosInCompare[group.id]?.first == first)
+        #expect(album.shown?.first == first)
     }
 
     @Test func aPhotoThatCameUpForAnotherOneStaysWhenTheKeeperChanges() async throws {
@@ -111,14 +134,14 @@ import Testing
         album.navigator.go(to: .similar, [.group(group.id, at: "b")])
         let screen = try await OnScreen(album)
         defer { screen.close() }
-        try await screen.until { album.navigator.photoInGroup[group.id] == "b" }
+        try await screen.until { album.shown == ["b"] }
         album.library.remove(["b"])
         try await screen.until { album.navigator.groupNow[group.id]?.members == ["a", "c", "d"] }
-        try await screen.until { album.navigator.photoInGroup[group.id] == group.keeper }
+        try await screen.until { album.shown == [group.keeper] }
         await album.session.makeKeeper("a", in: album.navigator.groupNow[group.id]!.id)
         try await screen.until { album.navigator.groupNow[group.id]?.keeper == "a" }
         try await screen.untilDrawn()
-        #expect(album.navigator.photoInGroup[group.id] == group.keeper)
+        #expect(album.shown == [group.keeper])
     }
 
     @Test(arguments: ["another tab", "Compare"])
@@ -150,7 +173,7 @@ import Testing
         album.navigator.open(.group(card, at: "b"))
         try await screen.untilDrawn()
         #expect(screen.takes("\u{8}"))
-        #expect(album.navigator.photoInGroup[card] == "b")
+        #expect(album.shown == ["b"])
     }
 
     @Test func aGroupThatWasPutTogetherAnewStaysOpenInTheOtherLayout() async throws {
@@ -161,14 +184,14 @@ import Testing
         let screen = try await OnScreen(album)
         defer { screen.close() }
         try await screen.press(UIKeyCommand.inputLeftArrow)
-        try await screen.until { album.navigator.photoInGroup[group] == "c" }
+        try await screen.until { album.shown == ["c"] }
         album.library.remove(["a"])
         try await screen.until { album.session.message != nil }
         album.session.message = nil
         screen.window.traitOverrides.horizontalSizeClass = .regular
         try await screen.untilDrawn()
         #expect(screen.takes("\u{8}"))
-        #expect(album.navigator.photoInGroup[group] == "c")
+        #expect(album.shown == ["c"])
         // Turning a phone changes nothing about the group.
         #expect(album.session.message == nil)
     }

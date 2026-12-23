@@ -66,6 +66,9 @@ final class Album {
         session.engine.queue.updates.send(queue)
     }
 
+    /// The photo of the open group, or both of the open comparison.
+    var shown: [ItemID]? { navigator.path.last.flatMap { navigator.photosShown[$0] } }
+
     /// The groups to review, as the app lists them.
     var groups: [PhotoGroup] { session.overview.groupsToReview.compactMap { session.group($0) } }
 }

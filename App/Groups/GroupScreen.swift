@@ -9,15 +9,16 @@ struct GroupScreen: View {
     @Environment(Navigator.self) private var navigator
 
     var body: some View {
+        let step = Step.group(id, at: at)
         FollowedGroup(id: id, photos: at.map { [$0] } ?? []) {
-            GroupView(id: id, group: $0, start: navigator.photoInGroup[id] ?? at)
+            GroupView(step: step, group: $0, start: navigator.photosShown[step]?.first ?? at)
         }
     }
 }
 
 private struct GroupView: View {
-    /// The name the group was opened with. Grouped again, it has another one.
-    let id: PhotoGroup.ID
+    /// What opened the screen. The group can have another name by now.
+    let step: Step
     let group: PhotoGroup
 
     @Environment(Session.self) private var session
@@ -37,8 +38,8 @@ private struct GroupView: View {
     /// The least height of a picture above its words. Where they need more room than that leaves, the screen scrolls.
     private static let leastPicture = 160.0
 
-    init(id: PhotoGroup.ID, group: PhotoGroup, start: ItemID?) {
-        self.id = id
+    init(step: Step, group: PhotoGroup, start: ItemID?) {
+        self.step = step
         self.group = group
         _item = State(initialValue: start ?? group.keeper)
     }
@@ -102,7 +103,7 @@ private struct GroupView: View {
             .onChange(of: current, initial: true) {
                 // A photo that came up for one that is gone stays, whichever becomes the keeper.
                 item = current
-                navigator.photoInGroup[id] = current
+                navigator.photosShown[step] = [current]
             }
             // By itself. SwiftUI runs an initial action again when the user comes back from Compare or another tab.
             .onChange(of: current) { zoom = Zoom() }

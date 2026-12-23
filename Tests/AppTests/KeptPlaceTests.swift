@@ -10,16 +10,28 @@ import Testing
     private let group = PhotoGroup.ID(rawValue: "group")
 
     @Test func aComparisonIsKeptUntilItIsClosed() {
-        navigator.go(to: .similar, [.group(group), .compare(group, "a", "b")])
-        navigator.photoInGroup[group] = "c"
-        navigator.photosInCompare[group] = ["a", "c"]
+        let comparison = Step.compare(group, "a", "b")
+        navigator.go(to: .similar, [.group(group), comparison])
+        navigator.photosShown = [.group(group): ["c"], comparison: ["a", "c"]]
         navigator.tab = .queue
         navigator.tab = .similar
-        #expect(navigator.photosInCompare[group] == ["a", "c"])
+        #expect(navigator.photosShown[comparison] == ["a", "c"])
         navigator.back()
         // Opened again, it starts with the photos it is opened for.
-        #expect(navigator.photosInCompare[group] == nil)
-        #expect(navigator.photoInGroup[group] == "c")
+        #expect(navigator.photosShown == [Step.group(group): ["c"]])
+    }
+
+    /// The queue opens a group at the photo that is queued, and Similar can have the same group open at another one.
+    @Test func eachPlaceKeepsItsOwnPhotoOfAGroup() {
+        let step = Step.group(group, at: "a")
+        navigator.go(to: .similar, [step])
+        navigator.photosShown[step] = ["b"]
+        navigator.go(to: .queue, [step])
+        #expect(navigator.photosShown[step] == nil)
+        navigator.photosShown[step] = ["c"]
+        navigator.back()
+        navigator.chosen = .similar
+        #expect(navigator.photosShown[step] == ["b"])
     }
 
     @Test func reviewedGroupsStayOnShowUntilSimilarIsOpenedAnew() {

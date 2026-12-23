@@ -89,9 +89,12 @@ import Testing
 
     /// A screen in several places, as one leaves them.
     private func open(in navigator: Navigator) {
+        let photos: [ItemID] = ["beach-1", "beach-2"]
+        let group = PhotoGroup(kind: .burst("beach"), members: photos, ranking: photos, lostOn: [:])
         navigator.go(to: .videos, [.item("waves", .videos)])
-        navigator.go(to: .similar, [.group(PhotoGroup.ID(members: ["beach-1", "beach-2"]))])
-        navigator.photoInGroup = [PhotoGroup.ID(members: ["beach-1", "beach-2"]): "beach-2"]
+        navigator.go(to: .similar, [.group(group.id)])
+        navigator.photosShown[.group(group.id)] = ["beach-2"]
+        navigator.groupNow[group.id] = group
         navigator.go(to: .months, [.item("bench", .months)])
         navigator.go(to: .queue, [.item("cabin", .months)])
     }
@@ -100,7 +103,7 @@ import Testing
         in navigator: Navigator, _ location: SourceLocation = #_sourceLocation
     ) {
         #expect(navigator.place == .home, sourceLocation: location)
-        #expect(navigator.photoInGroup.isEmpty, sourceLocation: location)
+        #expect(navigator.groupNow.isEmpty, sourceLocation: location)
         for place in Place.tabs {
             #expect(navigator[pathOf: place].isEmpty, "\(place) in the narrow layout", sourceLocation: location)
         }
@@ -108,6 +111,7 @@ import Testing
             navigator.go(to: .home)
             navigator.chosen = place
             #expect(navigator.path.isEmpty, "\(place) in the wide layout", sourceLocation: location)
+            #expect(navigator.photosShown.isEmpty, "\(place)", sourceLocation: location)
         }
     }
 }

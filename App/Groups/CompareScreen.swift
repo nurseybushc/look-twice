@@ -10,15 +10,16 @@ struct CompareScreen: View {
     @Environment(Navigator.self) private var navigator
 
     var body: some View {
+        let step = Step.compare(group, left, right)
         FollowedGroup(id: group, photos: [left, right]) {
-            CompareView(id: group, group: $0, start: navigator.photosInCompare[group] ?? [left, right])
+            CompareView(step: step, group: $0, start: navigator.photosShown[step] ?? [left, right])
         }
     }
 }
 
 private struct CompareView: View {
-    /// The name the group was opened with. Grouped again, it has another one.
-    let id: PhotoGroup.ID
+    /// What opened the screen. The group can have another name by now.
+    let step: Step
     let group: PhotoGroup
 
     @Environment(Session.self) private var session
@@ -36,8 +37,8 @@ private struct CompareView: View {
     /// About what Full quality and its note need.
     @ScaledMetric(relativeTo: .largeTitle) private var footHeight = 90.0
 
-    init(id: PhotoGroup.ID, group: PhotoGroup, start: [ItemID]) {
-        self.id = id
+    init(step: Step, group: PhotoGroup, start: [ItemID]) {
+        self.step = step
         self.group = group
         _first = State(initialValue: start[0])
         _second = State(initialValue: start[1])
@@ -87,7 +88,7 @@ private struct CompareView: View {
             .onChange(of: [one, two], initial: true) {
                 // A photo that came up for one that is gone stays, whatever comes up on the other side.
                 (first, second) = (one, two)
-                navigator.photosInCompare[id] = [one, two]
+                navigator.photosShown[step] = [one, two]
             }
             // What was read is of a photo that is no longer here, or of one as it was before. The other one goes with
             // it: at two qualities the better picture would look like the better photo.

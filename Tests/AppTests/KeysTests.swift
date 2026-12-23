@@ -64,7 +64,7 @@ import Testing
         for _ in 0..<2 { try await screen.press(UIKeyCommand.inputRightArrow) }
         try await screen.press(Self.delete)
         try await screen.until { !album.session.queue.decisions.isEmpty }
-        #expect(album.navigator.photoInGroup[group] == "c")
+        #expect(album.shown == ["c"])
         #expect(Set(album.session.queue.decisions.keys) == ["c"])
     }
 
@@ -96,7 +96,7 @@ import Testing
         for _ in 0..<2 { try await screen.press(UIKeyCommand.inputRightArrow) }
         try await screen.press(Self.delete)
         try await screen.until { !album.session.queue.decisions.isEmpty }
-        #expect(album.navigator.photosInCompare[group] == ["d", "c"])
+        #expect(album.shown == ["d", "c"])
         #expect(Set(album.session.queue.decisions.keys) == ["c"])
     }
 }
