@@ -159,6 +159,12 @@
 			path = Tests/UIShared;
 			sourceTree = "<group>";
 		};
+		4C540000000000000000010C /* PhotosShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = PhotosShared;
+			path = Tests/PhotosShared;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -232,6 +238,7 @@
 				4C5400000000000000000109 /* PhotosTests */,
 				4C540000000000000000010A /* PhotosUITests */,
 				4C540000000000000000010B /* UIShared */,
+				4C540000000000000000010C /* PhotosShared */,
 				4C5400000000000000000107 /* Config */,
 				4C5400000000000000000003 /* Products */,
 			);
@@ -347,6 +354,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				4C5400000000000000000106 /* DeviceTests */,
+				4C540000000000000000010C /* PhotosShared */,
 			);
 			name = LookTwiceDeviceTests;
 			packageProductDependencies = (
@@ -393,6 +401,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				4C5400000000000000000109 /* PhotosTests */,
+				4C540000000000000000010C /* PhotosShared */,
 			);
 			name = LookTwicePhotosTests;
 			packageProductDependencies = (

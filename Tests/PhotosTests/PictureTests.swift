@@ -56,7 +56,7 @@ extension OnFixtures {
             #expect(try print.distance(to: print) == 0)
             #expect(try print.distance(to: again) == 0)
             var lines = ["to its neighbor: \(near)", "to another scene: \(far)"]
-            defer { Attachment.record(TestRun.report("Feature prints", lines), named: "prints.txt") }
+            defer { report("Feature prints", lines, as: "prints") }
             #if targetEnvironment(simulator)
             let files = try Fixtures.files()
             if let file = files[one.fileName ?? ""], let otherFile = files[other.fileName ?? ""] {
@@ -89,11 +89,10 @@ extension OnFixtures {
             let scores = try await orSkip { () async throws(AnalysisSkip) in try await vision.scores(of: item.id) }
             #expect((-1...1).contains(scores.aesthetics))
             #expect(scores.faces.allSatisfy { (0...1).contains($0) })
-            Attachment.record(
-                TestRun.report(
-                    "Scores of a \(kind.rawValue), \(item.fileName ?? "")",
-                    ["aesthetics: \(scores.aesthetics)", "utility: \(scores.isUtility)", "faces: \(scores.faces)"]),
-                named: "scores.txt")
+            report(
+                "Scores of a \(kind.rawValue), \(item.fileName ?? "")",
+                ["aesthetics: \(scores.aesthetics)", "utility: \(scores.isUtility)", "faces: \(scores.faces)"],
+                as: "scores")
         }
 
         /// A simulator can lack what a request of Vision needs. The app then leaves the photo out for a reason it

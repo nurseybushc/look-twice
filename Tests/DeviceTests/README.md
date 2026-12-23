@@ -10,7 +10,8 @@ deletes and the look at access once more. Commit first, because a gate names the
 
 - [ ] Sign it in to an Apple Account made for tests, with an empty photo library.
 - [ ] Turn iCloud Photos on. The second round of deletes needs it off.
-- [ ] Put your team into `Config/Signing.local.xcconfig`, which git ignores: `DEVELOPMENT_TEAM = <your team ID>`.
+- [ ] Make `Config/Signing.local.xcconfig`, which git ignores, with your team and an identifier of your own. The
+      [README](../../README.md#build-and-run) shows its two lines.
 
 ## 2. Fill its library
 
@@ -61,7 +62,6 @@ The tests in `OnADevice` tell you on the screen what to do. Most tests leave a r
 the last line above prints them. Move the results away before you run the same tests again.
 
 - [ ] **The first launch.** Delete the app before each of these but `review`, which goes on after `full`.
-      - `run welcome LookTwicePhotosUITests/LibraryFlowTests`
       - `run limited LookTwicePhotosUITests/FirstLaunchTests/testLimitedAccess`
       - `run declined LookTwicePhotosUITests/FirstLaunchTests/testDeclinedAccess`
       - `run full LookTwicePhotosUITests/FirstLaunchTests/testFullAccess`
@@ -127,7 +127,7 @@ After the deletes, with the reports beside you:
       is left.
 - [ ] The rest of each burst is still on show, here and on another device with the same account.
 
-To see copies on the app's own screens while their gate is closed, set `LOOK_TWICE_KILL_COPY_JOB` to `never` in the
+To see copies on the app's own screens while their gate is closed, set `LOOK_TWICE_COPY_JOBS` to `whole` in the
 scheme, and leave that change out of your commit.
 
 - [ ] A copy looks and sounds like its original: upright, with its HDR, its edits and all of its sound. Spatial sound

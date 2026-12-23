@@ -5,7 +5,7 @@ import XCTest
 final class DeletePromptTests: PhotosTestCase {
     /// The app is gone before the user has answered, so nobody is told what happened.
     @MainActor func testTheAppDiesWhileIOSAsks() throws {
-        let app = XCUIApplication.lookTwice(killedAt: "never")
+        let app = XCUIApplication.lookTwice(copyJobs: "whole")
         let contents = try app.launchOnFixtures()
         try sendFirstVideo(from: app)
         app.end()
@@ -21,7 +21,7 @@ final class DeletePromptTests: PhotosTestCase {
     }
 
     @MainActor func testDontAllowDeletesNothing() throws {
-        let app = XCUIApplication.lookTwice(killedAt: "never")
+        let app = XCUIApplication.lookTwice(copyJobs: "whole")
         let contents = try app.launchOnFixtures()
         try sendFirstVideo(from: app)
         XCUIApplication.springboard.alerts.button("Don").tap()

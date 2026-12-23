@@ -1,7 +1,7 @@
 import XCTest
 
-/// The way into the app, with each answer to the question of iOS. Each of these is for an app that was never on the
-/// device before: CI takes it off the simulator each time, and a person deletes it by hand.
+/// The way into the app, with each answer to the question of iOS. Each of these but the second one is for an app that
+/// was never on the device before: CI takes it off the simulator each time, and a person deletes it by hand.
 final class FirstLaunchTests: PhotosTestCase {
     /// A question that a failed test leaves open stays on the screen when the app is gone, and then XCTest would answer
     /// it for the next test.
@@ -63,10 +63,10 @@ final class FirstLaunchTests: PhotosTestCase {
 
     /// The app goes straight to the library it has access to, and a final review goes up to Confirm.
     ///
-    /// This is no first launch. It comes after `testFullAccess`, and it is here because only then is there nothing in
-    /// the queue.
+    /// This is no first launch. With an open gate it deletes a video of the simulator, so it comes after everything that
+    /// compares the library with its files.
     @MainActor func testFullAccessThenAFinalReview() throws {
-        let app = XCUIApplication.lookTwice(killedAt: "never")
+        let app = XCUIApplication.lookTwice(copyJobs: "whole")
         let contents = try app.launchOnFixtures()
         let isAsked = try app.sendFirstVideo()
         if isAsked {
@@ -128,7 +128,6 @@ final class FirstLaunchTests: PhotosTestCase {
         show(settings, "Photos in the Settings app")
 
         // iOS asks once, and so does the app. From here on it goes by what it remembers.
-        app.launchArguments.removeAll { ["-hasSeenWelcome", "NO"].contains($0) }
         app.start()
         XCTAssertTrue(app.words("You are looking at sample photos").waitForExistence(timeout: 60))
         XCTAssertFalse(XCUIApplication.springboard.alerts.firstMatch.waitForExistence(timeout: 5))
@@ -142,6 +141,9 @@ final class FirstLaunchTests: PhotosTestCase {
         app.resetAuthorizationStatus(for: .photos)
         app.start()
         show(app, "Welcome")
+        // A question that comes up later is answered by XCTest itself once it is in the way of a tap.
+        XCTAssertFalse(
+            iOS.alerts.firstMatch.waitForExistence(timeout: 5), "iOS asked before the user had read what it is about.")
         app.buttons["Continue"].firstMatch.tapOnceThere()
         app.buttons["No"].firstMatch.tapOnceThere()
         XCTAssertFalse(iOS.alerts.firstMatch.exists, "iOS asked before the user had read what it is about.")

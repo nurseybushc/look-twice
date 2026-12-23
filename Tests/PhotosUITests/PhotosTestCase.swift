@@ -14,17 +14,16 @@ class PhotosTestCase: UITestCase {
 
     /// Look Twice in English, because a test goes by what is on the screen.
     /// - Parameters:
-    ///   - isNew: it starts with the welcome, as on the first launch.
-    ///   - moment: where a copy job ends the app. With `never` none does. Either way the app says what the library
+    ///   - isNew: it was never on this device and starts with the welcome.
+    ///   - copyJobs: `whole`, or the moment at which a copy job ends the app. Either way the app says what the library
     ///     holds, unless that is not a library for tests.
-    static func lookTwice(isNew: Bool = false, killedAt moment: String? = nil) -> XCUIApplication {
+    static func lookTwice(isNew: Bool = false, copyJobs: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = [
-            "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-hasSeenWelcome", isNew ? "NO" : "YES",
-        ]
+        app.launchArguments =
+            ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + (isNew ? [] : ["-hasSeenWelcome", "YES"])
         // It keeps no log, because XCTest writes far too much into it. `AppTestCase` says more.
         app.launchEnvironment["OS_ACTIVITY_MODE"] = "disable"
-        app.launchEnvironment["LOOK_TWICE_KILL_COPY_JOB"] = moment
+        app.launchEnvironment["LOOK_TWICE_COPY_JOBS"] = copyJobs
         app.launchEnvironment["FIXTURES"] = ProcessInfo.processInfo.environment["FIXTURES"]
         return app
     }
@@ -79,7 +78,7 @@ class PhotosTestCase: UITestCase {
 }
 
 /// What the app says about the library when it runs for a test.
-struct Contents: Equatable {
+struct Contents {
     var items: Int
     var copies: Int
     var temporaryFiles: Int

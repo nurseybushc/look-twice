@@ -10,44 +10,16 @@ import Testing
 #error("The device tests need a test device and a person. Use the scheme LookTwice for a simulator.")
 #endif
 
-/// What only a real device can settle. A person runs these, on a test device whose library holds nothing but
-/// fixture photos. CI only compiles them.
-@Suite struct DeviceTests {
-    @Test func theDeviceIsNotAMac() {
-        #expect(!ProcessInfo.processInfo.isiOSAppOnMac, "A Mac's photo library is a real one.")
-    }
-
-    /// When this fails, everything else is left out.
-    @Test func theLibraryHoldsFixturesAndNothingElse() {
-        if let objection = Fixtures.objection { Issue.record("\(objection)") }
-    }
-}
-
-/// One test at a time, because each asks the same person.
+/// What only a real device can settle. A person runs these, on a test device whose library holds nothing but fixture
+/// photos. CI only compiles them. One test at a time, because each asks the same person.
 @Suite(.serialized, .enabled("The library is not one of fixtures.") { Fixtures.objection == nil }) struct OnADevice {}
 
-/// The library of this device.
-enum Fixtures {
-    static let photos = PhotoKitLibrary()
-
-    /// Why the tests can't run here. The library is looked at once, and what they add are copies of fixtures.
-    static let objection = TestRun.objection()
-
-    static func everything() -> [ItemID: LibraryItem] { photos.items(Set(photos.identifiers())) }
-
-    /// The items of one kind, oldest first. A kind that is not there leaves the test out.
-    static func all(_ kind: String, where isOne: (LibraryItem) -> Bool) throws -> [LibraryItem] {
-        let found = everything().values.filter(isOne)
-        if found.isEmpty { try Test.cancel("There is no \(kind) here.") }
-        return found.sorted { ($0.capturedAt ?? .distantPast, $0.id) < ($1.capturedAt ?? .distantPast, $1.id) }
-    }
-
-    /// Photos with nothing special about them, so that nothing but the test itself stands in the way.
+extension Fixtures {
+    /// Photos with nothing special about them, so that nothing but the test itself stands in the way. Oldest first.
     static func plainPhotos() throws -> [LibraryItem] {
-        try all("plain photo") { item in
-            item.media == .photo && item.traits.isEmpty && item.burst == nil && ItemState(item).protections.isEmpty
-                && CopyName(item.fileName ?? "") == nil
-        }
+        let found = Kind.photo.all().filter { ItemState($0).protections.isEmpty }
+        if found.isEmpty { try Test.cancel("There is no plain photo here.") }
+        return found
     }
 }
 
@@ -56,12 +28,9 @@ extension ReviewEngine {
     static func onThisDevice(
         _ gates: Gates = Gates(), deleter: (any PhotoDeleter)? = nil, exporter: any CopyExporter = MediaExporter()
     ) async throws -> ReviewEngine {
-        let engine = try await ReviewEngine(
-            Parts(
-                library: PhotoKitLibrary(), deleter: deleter, saver: PhotoKitCopySaver(), exporter: exporter,
-                files: PhotoKitFiles(), analyzer: VisionAnalyzer(), store: MemoryStore(),
-                attemptJournal: MemoryJournal(), copyJournal: MemoryJournal(), gates: gates,
-                workspace: .temporaryDirectory.appending(component: UUID().uuidString)))
+        var parts = Parts.onThisLibrary()
+        (parts.gates, parts.deleter, parts.exporter) = (gates, deleter, exporter)
+        let engine = try await ReviewEngine(parts)
         await engine.start()
         await engine.finishWork()
         return engine

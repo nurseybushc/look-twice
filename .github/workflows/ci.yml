@@ -180,7 +180,6 @@ jobs:
         run: |
           failed=0
           run() { bash .github/rules/photos_tests.sh "$1" new "${@:2}" || failed=1; }
-          run welcome LookTwicePhotosUITests/LibraryFlowTests
           run full LookTwicePhotosUITests/FirstLaunchTests/testFullAccess \
             LookTwicePhotosUITests/FirstLaunchTests/testFullAccessThenAFinalReview
           run limited LookTwicePhotosUITests/FirstLaunchTests/testLimitedAccess

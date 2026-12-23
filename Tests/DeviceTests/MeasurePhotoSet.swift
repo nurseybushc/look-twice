@@ -138,6 +138,8 @@ extension MeasuredSet.Photo {
 import LookTwicePhotos
 import Testing
 
+@testable import LookTwice
+
 /// Looks at one set of labeled photos in the library of a test device and attaches what it finds. It changes nothing.
 /// `Evaluation/README.md` tells a person how to run it.
 @Suite struct MeasurePhotoSet {
@@ -159,13 +161,8 @@ import Testing
         }
         guard found.count == names.count, found.values.allSatisfy({ $0.count == 1 }) else { return }
 
-        var system = utsname()
-        uname(&system)
-        let device = withUnsafeBytes(of: system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
-        let iOS = ProcessInfo.processInfo.operatingSystemVersion
         let measured = await MeasuredSet(
-            of: found.values.flatMap(\.self), with: VisionAnalyzer(), device: device,
-            iOS: "\(iOS.majorVersion).\(iOS.minorVersion).\(iOS.patchVersion)")
+            of: found.values.flatMap(\.self), with: VisionAnalyzer(), device: TestRun.device, iOS: TestRun.iOS)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         Attachment.record(try encoder.encode(measured), named: "measurement.json")

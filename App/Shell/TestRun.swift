@@ -63,16 +63,17 @@ nonisolated enum TestRun {
         }
     }
 
-    // MARK: A copy job that dies
+    // MARK: Copy jobs
 
-    /// Where a copy job can end with its process. A UI test names one of them in the environment.
-    enum Moment: String {
+    /// How far a copy job gets. A test names one of these in the environment.
+    enum CopyJobs: String {
+        /// To its end. This is for the launch after a kill, and to look at copies on a device.
+        case whole
+        /// To this moment, and there it ends with its process.
         case exporting, beforeSave, beforeIdentifier, afterIdentifier, afterSave, beforeCheck
-        /// The job runs to its end. This is for the launch after a kill, and to look at copies on a device.
-        case never
     }
 
-    static let moment = environment["LOOK_TWICE_KILL_COPY_JOB"].flatMap(Moment.init)
+    static let copyJobs = environment["LOOK_TWICE_COPY_JOBS"].flatMap(CopyJobs.init)
 
     /// Ends the process the way iOS does, with no time to tidy up. Another thread may be the one that takes the signal,
     /// so this one stops here. Otherwise a job goes on for a moment, which can be enough to save its copy.
@@ -81,19 +82,19 @@ nonisolated enum TestRun {
         while true { pause() }
     }
 
-    /// Switches copy jobs on for a test and makes them die at its moment.
+    /// Switches copy jobs on for a test, and has them die if it asks for that.
     ///
     /// The gate for copy jobs stays as it is. This takes a debug build, a variable that nothing but a test or Xcode can
     /// set, and a library with nothing but fixtures in it.
     static func prepare(_ parts: inout ReviewEngine.Parts) async {
-        guard let moment else { return }
+        guard let copyJobs else { return }
         if let objection = objection() { return await show { objection } }
         parts.gates.copyJobs = true
         #if targetEnvironment(simulator)
         // A simulator can report no free space at all.
         parts.freeSpace = { nil }
         #endif
-        let mortal = MortalParts(moment, exporter: parts.exporter, saver: parts.saver, files: parts.files)
+        let mortal = MortalParts(copyJobs, exporter: parts.exporter, saver: parts.saver, files: parts.files)
         (parts.exporter, parts.saver, parts.files) = (mortal, mortal, mortal)
         let (library, workspace) = (parts.library, parts.workspace)
         await show {
@@ -135,17 +136,26 @@ nonisolated enum TestRun {
         #endif
     }
 
-    /// What a person copies into a gate's file, in the words that file uses.
-    static func report(_ test: String, _ results: [String]) -> String {
+    /// Which model this is, such as `iPhone17,1`.
+    static var device: String {
+        if let model = environment["SIMULATOR_MODEL_IDENTIFIER"] { return "simulator, \(model)" }
         var system = utsname()
         uname(&system)
-        let model = withUnsafeBytes(of: system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
-        let commit = environment["COMMIT"].map { "commit \($0)" } ?? "a commit nobody named"
+        return withUnsafeBytes(of: system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    }
+
+    static var iOS: String {
         let version = ProcessInfo.processInfo.operatingSystemVersion
+        return "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
+    }
+
+    /// What a person copies into a gate's file, in the words that file uses.
+    static func report(_ test: String, _ results: [String]) -> String {
+        let commit = environment["COMMIT"].map { "commit \($0)" } ?? "a commit nobody named"
         return """
             test: \(test), on \(commit)
-            device: \(environment["SIMULATOR_MODEL_IDENTIFIER"].map { "simulator, \($0)" } ?? model)
-            iOS: \(version.majorVersion).\(version.minorVersion).\(version.patchVersion)
+            device: \(device)
+            iOS: \(iOS)
             date: \(Date.now.formatted(.iso8601.year().month().day()))
             result:
             \(results.joined(separator: "\n"))
@@ -154,15 +164,15 @@ nonisolated enum TestRun {
     }
 }
 
-/// The app's own parts of a copy job. They end the process when the job comes to one moment.
+/// The app's own parts of a copy job. They end the process when the job comes to the moment that a test has named.
 private final nonisolated class MortalParts: CopyExporter, CopySaver, ItemFiles {
-    private let moment: TestRun.Moment
+    private let moment: TestRun.CopyJobs
     private let exporter: any CopyExporter
     private let saver: any CopySaver
     private let files: any ItemFiles
     private let hasSaved = Mutex(false)
 
-    init(_ moment: TestRun.Moment, exporter: any CopyExporter, saver: any CopySaver, files: any ItemFiles) {
+    init(_ moment: TestRun.CopyJobs, exporter: any CopyExporter, saver: any CopySaver, files: any ItemFiles) {
         self.moment = moment
         self.exporter = exporter
         self.saver = saver
@@ -170,7 +180,7 @@ private final nonisolated class MortalParts: CopyExporter, CopySaver, ItemFiles 
     }
 
     /// Nothing of the job runs after its moment: no `defer`, no write that was still to come.
-    private func comes(_ moment: TestRun.Moment) { if moment == self.moment { TestRun.die() } }
+    private func comes(_ moment: TestRun.CopyJobs) { if moment == self.moment { TestRun.die() } }
 
     func write(
         _ kind: CopyKind, of original: ItemID, to file: URL,

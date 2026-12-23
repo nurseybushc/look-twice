@@ -22,7 +22,7 @@ SWITCHES = b"13ContractRulesV11switchedOff"
 
 # The variable that switches copy jobs on for a test, from App/Shell/TestRun.swift. Xcode puts a debug build into a
 # folder whose name starts with Debug.
-TEST_RUN = b"LOOK_TWICE_KILL_COPY_JOB"
+TEST_RUN = b"LOOK_TWICE_COPY_JOBS"
 
 
 def findings(app, gates):

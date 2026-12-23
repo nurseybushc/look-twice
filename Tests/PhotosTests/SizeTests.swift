@@ -7,20 +7,20 @@ import Testing
 extension OnFixtures {
     /// The three ways to a size: what iOS reports, what the app reads, and what a video's own index says.
     @Suite struct Sizes {
-        private let photos = PhotoKitFiles()
+        private let files = PhotoKitFiles()
 
         /// Photos keeps a file as it was. The check of a still copy, byte for byte, stands on this.
         @Test func aMeasuredSizeIsTheLengthOfTheFilesAndTheirBytesAreTheSame() async throws {
-            let files = try Fixtures.files()
+            let onDisk = try Fixtures.files()
             for item in Fixtures.items() {
-                let seeded = item.files.compactMap { file in file.name.flatMap { files[$0] } }
+                let seeded = item.files.compactMap { file in file.name.flatMap { onDisk[$0] } }
                 guard seeded.count == item.files.count, !seeded.isEmpty else { continue }
                 var length: Int64 = 0
                 for file in seeded { length += try await MediaExporter().digest(ofFile: file).length }
-                #expect(try await photos.measuredLength(of: item.id) == length, "\(item.fileName ?? "")")
+                #expect(try await files.measuredLength(of: item.id) == length, "\(item.fileName ?? "")")
                 if let only = seeded.first, seeded.count == 1 {
                     let digest = try await MediaExporter().digest(ofFile: only)
-                    #expect(try await photos.digest(of: item.id) == digest, "\(item.fileName ?? "")")
+                    #expect(try await files.digest(of: item.id) == digest, "\(item.fileName ?? "")")
                 }
             }
         }
@@ -39,7 +39,7 @@ extension OnFixtures {
         func aTrackSizeNeverExceedsTheMeasuredSize(of kind: Kind) async throws {
             let item = try kind.find()
             let whole = try await length(of: item)
-            guard let tracks = try await photos.trackLength(of: item.id) else {
+            guard let tracks = try await files.trackLength(of: item.id) else {
                 try Test.cancel("This video does not say how long its tracks are.")
             }
             #expect(tracks > 0)
@@ -54,7 +54,7 @@ extension OnFixtures {
         @Test func anItemThatIsNotOnThisDeviceSaysSo() async throws {
             for item in Fixtures.items() {
                 do throws(ItemFileError) {
-                    _ = try await photos.measuredLength(of: item.id)
+                    _ = try await files.measuredLength(of: item.id)
                 } catch {
                     #expect(error == .notOnDevice, "\(item.fileName ?? "")")
                     if item.media == .video {
@@ -64,7 +64,7 @@ extension OnFixtures {
                     }
                     #expect(await PhotoKitImages().thumbnail(of: item.id, longEdge: 512) != nil)
                     // Neither of the two has downloaded it.
-                    await #expect(throws: ItemFileError.notOnDevice) { try await photos.measuredLength(of: item.id) }
+                    await #expect(throws: ItemFileError.notOnDevice) { try await files.measuredLength(of: item.id) }
                     return
                 }
             }
@@ -73,7 +73,7 @@ extension OnFixtures {
 
         private func length(of item: LibraryItem) async throws -> Int64 {
             do throws(ItemFileError) {
-                return try await photos.measuredLength(of: item.id)
+                return try await files.measuredLength(of: item.id)
             } catch .notOnDevice {
                 try Test.cancel("\(item.fileName ?? "") is only in iCloud.")
             }

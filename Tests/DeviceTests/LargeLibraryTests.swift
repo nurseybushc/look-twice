@@ -66,15 +66,13 @@ extension OnADevice {
                 }
             }
             #expect(notes.contains("memory warnings: 0") && warned() == "memory warnings: 0")
-            Attachment.record(
-                TestRun.report(
-                    "A scan of a large library",
-                    [
-                        notes, "kept on disk: \(kept) photos", "went on for \(duration.formatted()) to the end",
-                        "looked at \(looks) photos in that time", "most memory: \(peakMemory()) MB, \(warned())",
-                        "storing every item once more, 500 at a time: \(storing.formatted())",
-                    ]),
-                named: "scan.txt")
+            report(
+                "A scan of a large library",
+                [
+                    notes, "kept on disk: \(kept) photos", "went on for \(duration.formatted()) to the end",
+                    "looked at \(looks) photos in that time", "most memory: \(peakMemory()) MB, \(warned())",
+                    "storing every item once more, 500 at a time: \(storing.formatted())",
+                ], as: "scan")
             try FileManager.default.removeItem(at: Self.folder)
         }
 
@@ -100,16 +98,12 @@ extension OnADevice {
                 forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil
             ) { _ in Self.warnings.withLock { $0 += 1 } }
             let folder = try DataFolder(in: Self.folder), analyzer = CountingAnalyzer()
-            var gates = Gates()
-            gates.levels = [.standard: 0]
-            gates.utilityList = true
-            let engine = try await ReviewEngine(
-                ReviewEngine.Parts(
-                    library: PhotoKitLibrary(), deleter: nil, saver: PhotoKitCopySaver(), exporter: MediaExporter(),
-                    files: PhotoKitFiles(), analyzer: analyzer, store: SwiftDataStore(file: folder.store),
-                    attemptJournal: MemoryJournal(), copyJournal: MemoryJournal(), gates: gates,
-                    workspace: .temporaryDirectory.appending(component: UUID().uuidString)))
-            return (engine, analyzer)
+            var parts = ReviewEngine.Parts.onThisLibrary()
+            parts.analyzer = analyzer
+            parts.store = try SwiftDataStore(file: folder.store)
+            parts.gates.levels = [.standard: 0]
+            parts.gates.utilityList = true
+            return (try await ReviewEngine(parts), analyzer)
         }
 
         private func warned() -> String { "memory warnings: \(Self.warnings.withLock { $0 })" }

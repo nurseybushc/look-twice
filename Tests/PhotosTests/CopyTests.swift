@@ -50,7 +50,7 @@ extension OnFixtures {
                 try Test.cancel("The app offers a copy of no \(subject.rawValue) here.")
             }
             if original.media == .video { try needsHEVC() }
-            var report = [original.fileName ?? ""]
+            var lines = [original.fileName ?? ""]
             var copies: [ItemID] = []
             for kind in offer.kinds {
                 let before = Set(photos.identifiers())
@@ -58,11 +58,11 @@ extension OnFixtures {
                 let added = Set(photos.identifiers()).subtracting(before)
                 if record.end == .failed([.notSmaller]) {
                     #expect(added.isEmpty)
-                    report.append("\(kind.rawValue): not smaller than the original, so it was not saved")
+                    lines.append("\(kind.rawValue): not smaller than the original, so it was not saved")
                     continue
                 }
                 guard record.end == nil, record.check == .passed, let id = record.copy, let file = record.file else {
-                    Issue.record("\(kind.rawValue) of \(report[0]): \(await outcome(of: record))")
+                    Issue.record("\(kind.rawValue) of \(lines[0]): \(await outcome(of: record))")
                     continue
                 }
                 #expect(added == [id])
@@ -76,12 +76,12 @@ extension OnFixtures {
                     #expect(try await PhotoKitFiles().stillDigest(of: original.id).digest == file.content.digest)
                 }
                 let whole = (try? await PhotoKitFiles().measuredLength(of: original.id)) ?? 0
-                report.append("\(kind.rawValue): \(whole) bytes became \(file.content.length)")
+                lines.append("\(kind.rawValue): \(whole) bytes became \(file.content.length)")
                 let (from, to) = (await rows(original), await rows(copy))
-                report += zip(from, to).map { "    \($0.0): \($0.1) -> \($1.1)" }
+                lines += zip(from, to).map { "    \($0.0): \($0.1) -> \($1.1)" }
                 copies.append(id)
             }
-            Attachment.record(TestRun.report("Copies of a \(subject.rawValue)", report), named: "copies.txt")
+            report("Copies of a \(subject.rawValue)", lines, as: "copies")
             #expect(!copies.isEmpty, "No copy came out, so nothing was checked. Try a video that takes more room.")
 
             // As after the app was deleted and installed again.
@@ -116,8 +116,8 @@ extension OnFixtures {
             try await Task.sleep(for: .seconds(3))
             let after = Set(photos.identifiers())
             #expect(after == before)
-            let result = "items before: \(before.count), after: \(after.count)"
-            Attachment.record(TestRun.report("A save request without a file", [result]), named: "no-file.txt")
+            report(
+                "A save request without a file", ["items before: \(before.count), after: \(after.count)"], as: "no-file")
         }
 
         /// The app learns of a change in two ways: while it runs, and from the history of Photos when it did not.
@@ -162,14 +162,11 @@ extension OnFixtures {
         private func engine(
             saver: any CopySaver = PhotoKitCopySaver(), journal: MemoryJournal = MemoryJournal()
         ) async throws -> ReviewEngine {
-            var gates = Gates()
-            gates.copyJobs = true
-            let engine = try await ReviewEngine(
-                ReviewEngine.Parts(
-                    library: PhotoKitLibrary(), deleter: nil, saver: saver, exporter: MediaExporter(),
-                    files: PhotoKitFiles(), analyzer: VisionAnalyzer(), store: MemoryStore(),
-                    attemptJournal: MemoryJournal(), copyJournal: journal, gates: gates,
-                    workspace: .temporaryDirectory.appending(component: UUID().uuidString)))
+            var parts = ReviewEngine.Parts.onThisLibrary()
+            parts.gates.copyJobs = true
+            parts.saver = saver
+            parts.copyJournal = journal
+            let engine = try await ReviewEngine(parts)
             await engine.start()
             return engine
         }

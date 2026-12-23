@@ -19,7 +19,7 @@ final class CopyKillTests: PhotosTestCase {
     @MainActor func testStep6BeforeTheCheck() throws { try kill(at: "beforeCheck", isSaved: true) }
 
     @MainActor private func kill(at moment: String, copying kind: String = "Live Photo", isSaved: Bool = false) throws {
-        let app = XCUIApplication.lookTwice(killedAt: moment)
+        let app = XCUIApplication.lookTwice(copyJobs: moment)
         var contents = try app.launchOnFixtures()
         app.open("Smaller copies")
         app.buttons["Make smaller copies"].firstMatch.tapOnceThere()
@@ -32,7 +32,7 @@ final class CopyKillTests: PhotosTestCase {
         app.button("Make 1 copy").tapOnceThere()
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 180), "The job never came to the moment \(moment).")
 
-        let next = XCUIApplication.lookTwice(killedAt: "never")
+        let next = XCUIApplication.lookTwice(copyJobs: "whole")
         _ = try next.launchOnFixtures()
         // A saved copy is in the library, whatever the app had time to write down about it.
         if isSaved {

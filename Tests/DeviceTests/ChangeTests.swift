@@ -41,12 +41,14 @@ extension OnADevice {
                 results.append("\(step): \(said.formatted(.list(type: .and)))")
             }
             #expect(try library.history(since: token).contains(photo.id))
-            Attachment.record(TestRun.report("Changes made in Photos", results), named: "changes.txt")
+            report("Changes made in Photos", results, as: "changes")
         }
 
         /// The person edits it once the file is written and before the app checks it.
         @Test func anOriginalEditedDuringItsCopyJobFailsTheCopy() async throws {
-            let original = try Fixtures.all("unedited Live Photo") { $0.isLive && !$0.isEdited }[0]
+            guard let original = Kind.live.all().first(where: { !$0.isEdited }) else {
+                try Test.cancel("There is no unedited Live Photo here.")
+            }
             var gates = Gates()
             gates.copyJobs = true
             let exporter = HeldExporter {
@@ -64,9 +66,8 @@ extension OnADevice {
                 try await engine.queue.deleteOriginal(replacedBy: copy, overriding: Set(Protection.allCases))
             }
             let found = faults.map { "\($0)" }.joined(separator: ", ")
-            Attachment.record(
-                TestRun.report("An original edited during its copy job", ["the copy was saved and failed: \(found)"]),
-                named: "edited-original.txt")
+            report(
+                "An original edited during its copy job", ["the copy was saved and failed: \(found)"], as: "edited-original")
         }
     }
 }

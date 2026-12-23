@@ -60,7 +60,7 @@ extension OnFixtures {
                     #expect(place == nil && placement.place == nil, "\(name) was taken at another place.")
                 }
             }
-            Attachment.record(TestRun.report("What iOS makes of the fixtures", notes), named: "facts.txt")
+            report("What iOS makes of the fixtures", notes, as: "facts")
         }
 
         /// Not every file says in which time zone it was taken, and iOS then takes one of its own.
@@ -96,7 +96,7 @@ extension OnFixtures {
                 #expect(Set(items.filter(\.isBurstPick).map(\.id)) == picks)
             }
             let lines = bursts.values.map { "\($0.count) photos, \($0.count(where: \.isBurstPick)) picked" }
-            Attachment.record(TestRun.report("Bursts", lines), named: "bursts.txt")
+            report("Bursts", lines, as: "bursts")
         }
 
         @Test func everyWayToFetchAnItemGivesTheSameFacts() {
