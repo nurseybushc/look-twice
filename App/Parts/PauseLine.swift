@@ -3,7 +3,7 @@ import SwiftUI
 /// Says why nothing moves, when the device can't spare the power for it right now.
 struct PauseLine: View {
     @Environment(Session.self) private var session
-    @State private var line = Self.reason
+    @State private var line = Self.current
 
     var body: some View {
         Group {
@@ -15,16 +15,17 @@ struct PauseLine: View {
                 }.font(.subheadline)
             }
         }
-        .onReceive(
-            NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)
-        ) { _ in line = Self.reason }
-        .onReceive(
-            NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification).receive(
-                on: RunLoop.main)
-        ) { _ in line = Self.reason }
+        .onReceive(Self.changes) { _ in line = Self.current }
     }
 
-    private static var reason: LocalizedStringResource? {
+    /// Whether the device can't spare the power for the app's work right now.
+    static var isPaused: Bool { current != nil }
+    /// Each time Low Power Mode or the heat of the device changes.
+    static let changes = NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
+        .merge(with: NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification))
+        .receive(on: RunLoop.main)
+
+    private static var current: LocalizedStringResource? {
         let device = ProcessInfo.processInfo
         return reason(isLowOnPower: device.isLowPowerModeEnabled, heat: device.thermalState)
     }

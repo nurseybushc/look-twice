@@ -61,7 +61,11 @@ struct CopiesScreen: View {
             runner.items.map(\.rawValue), ready.map(\.id), runner.refused.map(\.id.rawValue), ended.map(\.id),
             others.map(\.id),
         ])
-        .overlay { if runner.isEmpty, session.overview.copies.isEmpty { noCopies } }
+        .overlay {
+            if runner.isEmpty, session.overview.copies.isEmpty {
+                if session.isGathering { GatheringView() } else { noCopies }
+            }
+        }
         .actionBar {
             Button("Make smaller copies") { asking = Asking(items: []) }
                 .key(.makeCopy)

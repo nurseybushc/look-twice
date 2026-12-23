@@ -868,6 +868,9 @@
     "A smaller copy is ready to compare with its original." : {
 
     },
+    "A smaller copy was saved." : {
+
+    },
     "A step could not be written down on this device." : {
 
     },
@@ -948,6 +951,9 @@
 
     },
     "Checked" : {
+
+    },
+    "Checking" : {
 
     },
     "Checking a copy needs access to your whole library." : {
@@ -1343,7 +1349,7 @@
     "It is a Live Photo, so it is not a copy this app made." : {
 
     },
-    "It is deleted only while this copy stays. So the copy can’t be deleted for as long as the original is in the queue." : {
+    "It is deleted only while this copy stays. Queueing the copy instead takes the original out of the queue." : {
 
     },
     "It is in the delete queue. Making a copy sends it to Needs another look there." : {
@@ -1356,6 +1362,9 @@
 
     },
     "It is not the same file as the Live Photo’s own photo." : {
+
+    },
+    "It is queued, but not as replaced by this copy. To tie it to the copy, choose Keep both and then Queue the original." : {
 
     },
     "It passed. You can compare it with its original now." : {
@@ -1382,7 +1391,7 @@
     "It was marked as a favorite after you queued it." : {
 
     },
-    "It was queued by itself, not as replaced by this copy. To tie it to the copy, choose Keep both and then Queue the original." : {
+    "It was too late to cancel." : {
 
     },
     "Items in the delete queue" : {
@@ -1466,6 +1475,9 @@
     "Its sound tracks differ." : {
 
     },
+    "Just a moment" : {
+
+    },
     "Keep" : {
 
     },
@@ -1545,6 +1557,9 @@
 
     },
     "Look-alike photos are not grouped in this version. Bursts are listed." : {
+
+    },
+    "Looking at what you chose" : {
 
     },
     "Made from an earlier version" : {
@@ -1675,9 +1690,6 @@
     "No videos" : {
 
     },
-    "No videos or Live Photos" : {
-
-    },
     "Not allowed on this device" : {
 
     },
@@ -1720,6 +1732,9 @@
     "Nothing is queued" : {
 
     },
+    "Nothing to choose from" : {
+
+    },
     "Nothing to compare now" : {
 
     },
@@ -1759,7 +1774,7 @@
     "One of the two files could not be read." : {
 
     },
-    "One of the two files is not on this device, and a check never downloads." : {
+    "One of the two files is not on this device, and a check never downloads. Open both in Photos first." : {
 
     },
     "Only the photos you chose" : {
@@ -1887,6 +1902,9 @@
 
     },
     "Photos has not answered yet" : {
+
+    },
+    "Photos has not answered yet. If no answer comes, restart this device. Look Twice looks for the copy when it next opens." : {
 
     },
     "Photos left out" : {
@@ -2303,7 +2321,7 @@
     "Smaller copies are for videos and Live Photos." : {
 
     },
-    "Smaller copies are for videos and Live Photos. The ones that have a copy are not listed again." : {
+    "Smaller copies are for videos and Live Photos. The ones that have a copy, or get one now, are not listed again." : {
 
     },
     "Smaller copies are switched off in this version." : {
@@ -2420,6 +2438,9 @@
     "The copy could not be loaded. It may be in iCloud and out of reach right now." : {
 
     },
+    "The copy goes to your Personal Library only, even when the original is in a Shared Library." : {
+
+    },
     "The copy is %@ smaller than its original." : {
 
     },
@@ -2493,6 +2514,9 @@
     "The motion and the sound do not carry over." : {
 
     },
+    "The new file does not match the original, so it was not saved." : {
+
+    },
     "The only version" : {
 
     },
@@ -2517,16 +2541,10 @@
     "The original could not be read again, so the copy could not be checked." : {
 
     },
-    "The original could not be read, so it can’t be measured." : {
-
-    },
     "The original is in the delete queue" : {
 
     },
     "The original is locked" : {
-
-    },
-    "The original is not on this device, so it can’t be measured." : {
 
     },
     "The original needs another look" : {
@@ -2548,6 +2566,9 @@
 
     },
     "The result could not be written down on this device." : {
+
+    },
+    "The screen stays on while a copy is written. Work pauses when you lock this device or leave the app, in Low Power Mode and when the device gets hot. A copy that was cut short starts again from the beginning." : {
 
     },
     "The size of the original is an estimate, so what the copy saves is not known yet." : {
@@ -2842,9 +2863,6 @@
 
     },
     "With your photos, the app can:" : {
-
-    },
-    "Work pauses when you leave the app, in Low Power Mode and when this device gets hot. A copy that was cut short starts again from the beginning." : {
 
     },
     "Writing the copy" : {

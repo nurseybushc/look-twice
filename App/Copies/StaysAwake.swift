@@ -14,23 +14,11 @@ private struct StaysAwake: ViewModifier {
     let library: Session?
     @State private var isPaused = PauseLine.isPaused
 
-    private static let changes = NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
-        .merge(with: NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification))
-        .receive(on: RunLoop.main)
-
     func body(content: Content) -> some View {
         let isOn = library?.isWritingCopy(isPaused: isPaused) ?? false
         content
             .onChange(of: isOn, initial: true) { UIApplication.shared.isIdleTimerDisabled = isOn }
-            .onReceive(Self.changes) { _ in isPaused = PauseLine.isPaused }
-    }
-}
-
-extension PauseLine {
-    /// Whether the device can't spare the power for a copy right now.
-    static var isPaused: Bool {
-        let line: LocalizedStringResource? = reason
-        return line != nil
+            .onReceive(PauseLine.changes) { _ in isPaused = PauseLine.isPaused }
     }
 }
 
