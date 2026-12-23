@@ -74,7 +74,7 @@ struct StaleRow: View {
                     // the same place.
                     if !isLast, locks.isEmpty {
                         Button("Delete", role: .destructive) {
-                            session.taps.take { Task { await session.delete(row.id, from: decision.source) } }
+                            session.taps.take { await session.delete(row.id, from: decision.source) }
                         }
                     }
                     KeepButton(item: row.id)
@@ -101,7 +101,7 @@ private struct KeepButton: View {
     @Environment(Session.self) private var session
 
     var body: some View {
-        Button("Keep") { session.taps.take { Task { await session.keep(item) } } }.buttonStyle(.roomy)
+        Button("Keep") { session.taps.take { await session.keep(item) } }.buttonStyle(.roomy)
     }
 }
 

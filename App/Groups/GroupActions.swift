@@ -73,11 +73,11 @@ struct GroupButtons: View {
 
     var body: some View {
         if showsAll {
-            Button("Queue the others") { session.taps.take { Task { await session.queueOthers(in: group) } } }
+            Button("Queue the others") { session.taps.take { await session.queueOthers(in: group) } }
                 .disabled(!session.others(of: group).canQueue)
                 .key(hasKeys ? .queueOthers : nil)
         }
-        Button("Keep all") { session.taps.take { Task { await session.keepAll(in: group) } } }
+        Button("Keep all") { session.taps.take { await session.keepAll(in: group) } }
             .key(hasKeys ? .keepAll : nil)
     }
 }
@@ -92,7 +92,7 @@ struct MoveBackButton: View {
 
     var body: some View {
         if group.isReviewed {
-            Button("Move back") { session.taps.take { Task { await session.moveBack(group) } } }
+            Button("Move back") { session.taps.take { await session.moveBack(group) } }
                 .key(hasKeys ? .moveBack : nil)
         }
     }

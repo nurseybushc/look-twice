@@ -60,7 +60,8 @@ struct ListScreen: View {
                 }
             }
             .readableRows()
-            .settles(after: rows.moves)
+            // Also when one leaves and the rows below it slip up. A new one goes to the end.
+            .settles(after: [rows.moves, (rows.order?.ids.count ?? 0) - items.count])
             .onChange(of: items) { before, now in
                 if let row = visible.anchor(from: before, to: now) { scroller.scrollTo(row, anchor: .top) }
             }

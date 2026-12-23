@@ -56,6 +56,38 @@ import Testing
         try await screen.until("The next question") { screen.layers == [.question] }
     }
 
+    /// Each stage of a review has its button where the last one had its own, and Photos can answer just as the user taps
+    /// Close. Nobody would learn what became of the photos.
+    @Test func whatComesUpInAReviewTakesNoTapAtOnce() async throws {
+        let (album, screen) = try await open()
+        defer { screen.close() }
+        let (session, navigator) = (album.session, album.navigator)
+        let choices = AsyncStream.makeStream(of: PromptChoice.self)
+        album.library.onPrompt { _ in await choices.stream.first { _ in true } ?? .dontAllow }
+        await session.delete("bench", from: .months)
+        /// Waits until a tap half a pause after this would do nothing.
+        func holdsTaps(_ what: String, after change: () async -> Void) async throws {
+            // What came up last holds nothing back any more.
+            try await Task.sleep(for: Taps.pause)
+            let start = ContinuousClock.now
+            func isHeld() -> Bool {
+                var isTaken = false
+                session.taps.pass(at: start + Taps.pause / 2) { isTaken = true }
+                return !isTaken
+            }
+            #expect(!isHeld())
+            await change()
+            try await screen.until(what, isHeld)
+        }
+        try await holdsTaps("The list") { await session.openReview(over: navigator) }
+        let review = try #require(session.review)
+        try await screen.until("Confirm") { review.hasRead }
+        try await holdsTaps("The wait") { review.confirm() }
+        try await until { session.queue.unresolved != nil }
+        try await holdsTaps("The answer of Photos") { choices.continuation.yield(.delete) }
+        #expect(review.stage != .sending)
+    }
+
     /// As when the key for a smaller copy is pressed right after the one for Delete.
     @Test func theCopySheetDoesNotComeUpWithAQuestion() async throws {
         let (album, screen) = try await open()

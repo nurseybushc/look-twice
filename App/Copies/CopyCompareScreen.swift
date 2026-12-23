@@ -236,7 +236,7 @@ private struct CopyComparison: View {
                 .key(.review)
         } else if !isLocked {
             Button("Queue the original", role: .destructive) {
-                session.taps.take { Task { await session.queueOriginal(of: copy.id) } }
+                session.taps.take { await session.queueOriginal(of: copy.id) }
             }
             .key(.queueOriginal)
         }

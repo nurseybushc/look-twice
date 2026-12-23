@@ -13,6 +13,7 @@ enum ReviewStep: Hashable {
 /// statements, and they would count as read under it.
 struct ReviewScreen: View {
     let review: FinalReview
+    @Environment(Session.self) private var session
     @State private var path: [ReviewStep] = []
 
     var body: some View {
@@ -29,12 +30,14 @@ struct ReviewScreen: View {
                 Button("Back") { path = path.dropLast() }.key(.cancelAction).opacity(0).accessibilityHidden(true)
             }
         }
-        // A list that is no longer open must not hide behind one of its photos.
-        .onChange(of: isReading) { path = [] }
+        .onChange(of: review.stage, initial: true) {
+            // A list that is no longer open must not hide behind one of its photos.
+            path = []
+            // Each stage has its button where the last one had its own, and Photos answers when it likes.
+            session.taps.hold()
+        }
         .task { await review.follow() }
     }
-
-    private var isReading: Bool { if case .reading = review.stage { true } else { false } }
 
     @ViewBuilder private func screen(for step: ReviewStep) -> some View {
         switch step {
@@ -119,7 +122,7 @@ struct LeaveButton: View {
     @Environment(Session.self) private var session
 
     var body: some View {
-        Button(name) { session.taps.take { Task { await review.leave() } } }
+        Button(name) { session.taps.take { await review.leave() } }
             .key(.cancelAction)
     }
 }

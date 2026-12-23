@@ -47,6 +47,42 @@ import Testing
         try await screen.untilSettled { try? await screen.press("s") }
     }
 
+    /// A photo is deleted elsewhere, and the rows below it slip up.
+    @Test func aListThatARowHasJustLeftTakesNoTap() async throws {
+        let model = try await OwnPhotos().app()
+        await model.start()
+        let session = try #require(model.library)
+        try await until { session.overview.lists[.screenshots].map { $0.items.count > 1 } ?? false }
+        model.navigator.go(to: .screenshots)
+        let screen = try await OnScreen(in: model)
+        defer { screen.close() }
+        let index = session.engine.index.state
+        let whole = index.value, first = try #require(session.overview.lists[.screenshots]?.items.first)
+        try await screen.untilSettled {
+            var now = whole
+            if session.index.rows[first] != nil { now.rows[first] = nil }
+            index.send(now)
+            // The list itself follows a moment later, and moves no row any more.
+            try? await until { (session.index.rows[first] == nil) == (now.rows[first] == nil) }
+        }
+    }
+
+    /// Undo comes up where Delete was.
+    @Test func theEndOfAMonthThatHasJustComeUpTakesNoTap() async throws {
+        let album = try await Album(["a"])
+        let month = try #require(album.session.overview.months.months.first)
+        album.navigator.go(to: .months, [.month(month.month, start: month.start)])
+        let run = album.session.run(of: month)
+        let screen = try await OnScreen(in: album.model)
+        defer { screen.close() }
+        try await screen.untilSettled {
+            await run.undo(in: album.session)
+            // The photo has to be seen for a moment before it takes an answer.
+            try? await Task.sleep(for: Taps.pause * 2.5)
+            await run.take(.delete, on: "a", in: album.session)
+        }
+    }
+
     @Test func whatStandsBelowANoticeTakesNoTapWhenTheNoticeHasJustGone() async throws {
         let album = try await Album(["a", "b"])
         let screen = try await OnScreen(in: album.model)

@@ -20,7 +20,7 @@ struct BatchSection: View {
                 SectionTitle(title: source?.name ?? "RAW photos", items: decisions.map(\.item))
                 if isOffered {
                     Button(decisions.isAnyIn ? "Leave all out" : "Include all") {
-                        session.taps.take { Task { await session.leaveAllOut(of: source) } }
+                        session.taps.take { await session.leaveAllOut(of: source) }
                     }
                     .buttonStyle(.roomy)
                     .key(hasKey ? .leaveAllOut : nil)

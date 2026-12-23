@@ -63,7 +63,7 @@ private struct NoticeSection: View {
                 Section {
                     Banner(title: notice.title, line: notice.line, symbol: notice.symbol, tint: .orange) {
                         // The next notice comes up in the place of this one, and nothing tells of it again.
-                        Button("OK") { library.taps.take { Task { await library.engine.dismiss(notice) } } }
+                        Button("OK") { library.taps.take { await library.engine.dismiss(notice) } }
                     }
                 }
             }

@@ -37,7 +37,8 @@ private struct MonthPage: View {
             } else if let row = upcoming.first.flatMap({ session.index.rows[$0] }) {
                 MonthDeck(month: month, run: run, row: row, next: upcoming.dropFirst().first)
             } else {
-                MonthEnd(month: month, run: run)
+                // Its Undo comes up where Delete was.
+                MonthEnd(month: month, run: run).settles()
             }
         }
         .navigationTitle(month.name)

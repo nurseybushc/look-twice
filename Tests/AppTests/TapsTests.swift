@@ -21,6 +21,23 @@ import Testing
     /// Or somebody who keeps tapping would never get anywhere.
     @Test func aTapThatDidNothingDoesNotHoldBackTheNext() { #expect(taken(0, 0.6, 1.2) == 2) }
 
+    /// The queue can be busy. Then Keep comes up where Delete was long after the tap, and just under the next one.
+    @Test func whatEndsLateHoldsBackTheNextTapAsWell() async throws {
+        let (end, ends) = AsyncStream.makeStream(of: Void.self)
+        var ended: ContinuousClock.Instant?
+        taps.take {
+            for await _ in end { break }
+            ended = .now
+        }
+        // What the tap itself holds back is over.
+        try await Task.sleep(for: Taps.pause)
+        ends.yield()
+        try await until { ended != nil }
+        var done = 0
+        for pauses in [0.5, 2] { taps.take(at: ended! + Taps.pause * pauses) { done += 1 } }
+        #expect(done == 1)
+    }
+
     /// A tick can come up where Keep was, and a double tap there was not meant for it. Ticks by themselves can be
     /// tapped as fast as anyone likes.
     @Test func aTickIgnoresOnlyTheRestOfATapOnSomethingElse() {

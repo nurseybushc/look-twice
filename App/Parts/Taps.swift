@@ -7,10 +7,23 @@ final class Taps {
     static let keyRepeat = pause * 2
     private var last: ContinuousClock.Instant?
 
+    /// Takes nothing for a moment. Something else stands under the finger now.
+    func hold() { last = .now }
+
     func take(at now: ContinuousClock.Instant = .now, _ work: () -> Void) {
         pass(at: now) {
             last = now
             work()
+        }
+    }
+
+    /// For what the queue does. It can be busy, and only its answer changes what stands under the finger.
+    func take(_ work: @escaping () async -> Void) {
+        take {
+            Task {
+                await work()
+                hold()
+            }
         }
     }
 

@@ -17,14 +17,14 @@ struct DecisionButton: View {
     var body: some View {
         if session.canDelete(row) {
             Button("Delete", systemImage: "trash", role: .destructive) {
-                taps.take { Task { await session.delete(row.id, from: source) } }
+                taps.take { await session.delete(row.id, from: source) }
             }
             .key(hasKeys ? .delete : nil)
             .inputLabel("Delete", on: side)
         }
         if session.canKeep(row) {
             Button("Keep", systemImage: "arrow.uturn.backward") {
-                taps.take { Task { await session.keep(row.id) } }
+                taps.take { await session.keep(row.id) }
             }
             .key(hasKeys ? .keep : nil)
             .inputLabel("Keep", on: side)

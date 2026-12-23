@@ -193,6 +193,8 @@ class AppTestCase: UITestCase {
             steps += 1
         }
         XCTAssertLessThan(steps, 60, "The statements have no end.")
+        // Confirm takes no tap in its first moment.
+        Thread.sleep(forTimeInterval: 0.5)
     }
 
     /// Everything of this name: a button, a text, or a row whose name goes on with what else is on it.

@@ -50,6 +50,8 @@ final class DeletePromptTests: PhotosTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 60))
         for _ in 0..<10 where buttons["Read on"].exists { buttons["Read on"].tap() }
         XCTAssertTrue(confirm.wait(for: \.isEnabled, toEqual: true, timeout: 10), "The statements have no end.")
+        // It takes no tap in its first moment.
+        Thread.sleep(forTimeInterval: 0.5)
         confirm.tap()
         let question = XCUIApplication.springboard.alerts.firstMatch, refusal = words("Nothing was sent")
         for _ in 0..<60 {

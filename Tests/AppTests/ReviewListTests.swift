@@ -90,6 +90,19 @@ import Testing
         try await screen.until("The end of the wait") { session.review?.hasRead == true }
     }
 
+    /// It comes on by itself, and on a large screen in the place of Review.
+    @Test func confirmTakesNoTapJustAsItComesOn() async throws {
+        let (session, screen) = try await open(40, height: 560)
+        defer { screen.close() }
+        let list = screen.lists[0]
+        try await screen.until("The room of the pictures") { list.contentSize.height > 1000 }
+        // What the list held back when it came up is over.
+        try await Task.sleep(for: Taps.pause)
+        let start = ContinuousClock.now
+        try await read(list, in: session)
+        session.taps.pass(at: start + Taps.pause / 2) { Issue.record("Confirm takes a tap that was meant for Review.") }
+    }
+
     /// The last statements would lie under it and count as read.
     @Test func noLineAboutAnotherScreenLiesOverTheList() async throws {
         let (session, screen) = try await open(1, height: 600)
@@ -151,7 +164,9 @@ import Testing
         screen.window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
         try await screen.until("The large words") { list.contentSize.height > 2 * usual }
         try await read(list, in: session)
-        // Confirm has no bar here. Read on, above the pictures, now leads to it, and it can come up under the finger.
+        // Confirm has just come on, and takes no tap for a moment.
+        try await Task.sleep(for: Taps.pause)
+        // It has no bar here. Read on, above the pictures, now leads to it, and it can come up under the finger.
         list.contentOffset.y = 0
         try await screen.press("\r", .command)
         session.taps.take { Issue.record("Confirm takes the rest of a double tap.") }

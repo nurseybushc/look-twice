@@ -128,7 +128,7 @@ private struct NamedItems: View {
         if !decisions.isEmpty {
             let isDone = decisions.allSatisfy(\.isLeftOut)
             Button(isDone ? "Left out of the next batch" : "Leave out of the next batch") {
-                session.taps.take { Task { await session.leaveOut(true, decisions) } }
+                session.taps.take { await session.leaveOut(true, decisions) }
             }
             .buttonStyle(.roomy)
             .key(.leaveAllOut)

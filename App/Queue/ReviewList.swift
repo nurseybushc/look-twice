@@ -64,7 +64,12 @@ struct ReviewList: View {
         }
         // The part of the screen between the title and the actions. Text under either has not been seen.
         .coordinateSpace(.named("sight"))
-        .onChange(of: isRead(.statements)) { if isRead(.statements) { review.hasRead = true } }
+        .onChange(of: isRead(.statements)) {
+            guard isRead(.statements) else { return }
+            review.hasRead = true
+            // On a large screen Confirm comes on where Review was tapped a moment ago.
+            session.taps.hold()
+        }
         .onChange(of: heard) { if let heard { led.insert(heard) } }
         .navigationTitle("Final review")
         .navigationBarTitleDisplayMode(.inline)
@@ -139,7 +144,7 @@ struct ReviewList: View {
             else if !isRead(.statements) { .statements }
             else { .confirm }
         // It can come up under the finger, and the rest of a double tap was not meant for it.
-        if part == .confirm { session.taps.take {} }
+        if part == .confirm { session.taps.hold() }
         withAnimation(reducesMotion ? nil : .smooth) {
             list.scrollTo(part, anchor: part == .gaps ? gaps.next : part == .statements ? statements.next : .bottom)
         }

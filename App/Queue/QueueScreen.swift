@@ -32,7 +32,7 @@ struct QueueScreen: View {
         .settles(after: session.queue.vanished)
         .title(of: .queue)
         // On a large screen Confirm comes up in its place, and can be pressed at once. A double tap must not do that.
-        .modifier(ReviewBar(batch: batch) { session.taps.take { Task { await session.openReview(over: navigator) } } })
+        .modifier(ReviewBar(batch: batch) { session.taps.take { await session.openReview(over: navigator) } })
         .task { await session.engine.queue.validate() }
         .onChange(of: phase) {
             guard phase == .active else { return }
