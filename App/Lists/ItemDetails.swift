@@ -99,7 +99,8 @@ struct ItemRelations: View {
 }
 
 extension Session {
-    fileprivate func originals(of copy: AssetRow) -> [ItemID] { inView(queue.pairs.originals(of: copy.id)) }
+    /// The items in view that this one was made from. There is one at most, unless two have the same name and date.
+    func originals(of copy: AssetRow) -> [ItemID] { inView(queue.pairs.originals(of: copy.id)) }
     fileprivate func copies(of original: AssetRow) -> [ItemID] { inView(queue.pairs.copies(of: original.id)) }
     private func inView(_ items: Set<ItemID>) -> [ItemID] { items.filter { index.rows[$0] != nil }.sorted() }
 

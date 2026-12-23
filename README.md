@@ -136,8 +136,8 @@ say more. That is for a person to decide, so the tests list them as known issues
 1. You queue a video by itself, and later decide that its smaller copy is to replace it. The first choice stands, so
    the delete does not depend on the copy. If the copy goes missing before the delete, the video still goes. The
    compare screen says that the two are not tied together, and how to tie them.
-2. You make a copy of a copy, and then the one in the middle is deleted. The app takes the original and the last copy
-   for strangers, so both can go in one batch.
+2. You make a copy of a copy, which the app offers only while it can’t see the first original. Then the one in the
+   middle is deleted. The app takes the original and the last copy for strangers, so both can go in one batch.
 3. You cut the app's access to your photos while iOS is asking about a delete. The app closes that request, but the
    question can stay on the screen. If you then decide the other way round and answer Delete both times, both photos
    are gone.

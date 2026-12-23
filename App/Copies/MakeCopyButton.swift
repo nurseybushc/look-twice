@@ -9,7 +9,9 @@ struct MakeCopyButton: View {
     @Environment(Navigator.self) private var navigator
 
     var body: some View {
-        if session.engine.gates.copyJobs, row.moves {
+        // A copy of the original is better than one of its copy, and the app would take the original and the copy of a
+        // copy for strangers.
+        if session.engine.gates.copyJobs, row.moves, session.originals(of: row).isEmpty {
             if session.copyRunner.holds(row.id) {
                 Button("See its copy being made", systemImage: symbol) { navigator.go(to: .copies) }
             } else if let copy {

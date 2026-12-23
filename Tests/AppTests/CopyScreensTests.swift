@@ -90,6 +90,18 @@ import Testing
         }
     }
 
+    /// The app would take the original and the copy of its copy for strangers.
+    @Test func aCopyIsOfferedASmallerOneOnlyWithoutItsOriginal() async throws {
+        let desk = try await CopyDesk(.video("a"))
+        let copy = try await desk.copy("a")
+        let window = try await OnScreen(NavigationStack { ItemScreen(item: copy, source: .videos) }, on: desk)
+        defer { window.close() }
+        try await desk.until { window.takes(Self.delete) }
+        #expect(!window.takes("n", .command))
+        desk.library.remove(["a"])
+        try await desk.until { window.takes("n", .command) }
+    }
+
     // MARK: Under the finger
 
     /// The second half of a double tap on Continue would else start the copies of the next screen.
