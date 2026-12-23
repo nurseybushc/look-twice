@@ -234,6 +234,22 @@ import Testing
         #expect(screen.isSpinning)
     }
 
+    /// The groups are a moment ahead of the list. If the card left for that long, the next one would come up under a
+    /// finger.
+    @Test func aCardStaysWhileItsGroupIsPutTogetherAnew() async throws {
+        let album = try await Album(["a", "b", "c"], ["d", "e"])
+        album.pictures.paints = ["a": .green, "b": .green, "c": .green, "d": .yellow, "e": .yellow]
+        album.navigator.go(to: .similar)
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        try await screen.until { screen.paints().first == .green }
+        album.library.remove(["a"])
+        while !album.groups.contains(where: { $0.members == ["b", "c"] }) {
+            try #require(screen.paints().first == .green)
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
     @Test func aCardStaysWhereItIsUntilTheUserComesBackFromAnotherPlace() async throws {
         let album = try await Album(["a", "b", "c"], ["d", "e"])
         album.pictures.paints = ["a": .green, "b": .green, "c": .green, "d": .yellow, "e": .yellow]

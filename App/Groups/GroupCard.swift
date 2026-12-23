@@ -14,9 +14,13 @@ struct GroupCard: View {
 
     @Environment(Session.self) private var session
     @Environment(Navigator.self) private var navigator
+    /// The list hears a moment later than the queue that a group has gone. Until then its card stays, or the one below
+    /// would come up under a finger and go down again.
+    @State private var latest: PhotoGroup?
 
     var body: some View {
-        if let group = session.group(id) {
+        let now = session.group(id)
+        if let group = now ?? latest {
             let others = session.present(in: group).filter { $0 != group.keeper }
             let shown = others.count > Self.limit ? Array(others.prefix(Self.shownOfLong)) : others
             let layout = isWide
@@ -43,6 +47,7 @@ struct GroupCard: View {
                 .buttonStyle(.roomy)
             }
             .padding(.vertical, 6)
+            .onChange(of: now, initial: true) { if let now { latest = now } }
         }
     }
 }
