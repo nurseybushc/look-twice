@@ -34,6 +34,17 @@ import Testing
         #expect(!navigator.showsReviewed)
     }
 
+    /// In the sidebar as in the tabs.
+    @Test func anotherPlaceLeavesSimilarAsItIs() {
+        navigator.chosen = .similar
+        navigator.showsReviewed = true
+        navigator.chosen = .queue
+        navigator.chosen = .similar
+        #expect(navigator.showsReviewed)
+        navigator.chosen = .similar
+        #expect(!navigator.showsReviewed)
+    }
+
     /// Grouped again, a group has another name than its step.
     @Test func whatBecameOfAGroupIsKnownUntilItIsOpenedAnew() {
         let now = PhotoGroup(kind: .burst("burst"), members: ["a", "b"], ranking: ["a", "b"], lostOn: [:])

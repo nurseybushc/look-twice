@@ -90,10 +90,13 @@ final class Navigator {
         return isClear && (tab ?? self.tab) == self.tab && path.last == step
     }
 
-    func go(to place: Place, _ steps: [Step] = []) {
+    /// - Parameter steps: nil for the place as the user left it.
+    func go(to place: Place, _ steps: [Step]? = []) {
         self.place = place
-        self.steps[place] = steps
-        if place == .similar, steps.isEmpty { showsReviewed = false }
+        if let steps {
+            self.steps[place] = steps
+            if place == .similar, steps.isEmpty { showsReviewed = false }
+        }
         if !Place.tabs.contains(place) { onHome = place }
         if place == .home { onHome = nil }
     }
@@ -127,7 +130,7 @@ final class Navigator {
     /// The place chosen in the sidebar. Choosing the present one again goes back to its start.
     var chosen: Place? {
         get { place }
-        set { if let newValue { go(to: newValue, newValue == place ? [] : steps[newValue] ?? []) } }
+        set { if let newValue { go(to: newValue, newValue == place ? [] : nil) } }
     }
 
     var path: [Step] {
