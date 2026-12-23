@@ -34,6 +34,8 @@ private struct GroupView: View {
     @ScaledMetric private var leastHeight = 320.0
 
     private static let panel = 380.0
+    /// The least height of a picture above its words. Where they need more room than that leaves, the screen scrolls.
+    private static let leastPicture = 160.0
 
     init(id: PhotoGroup.ID, group: PhotoGroup, start: ItemID?) {
         self.id = id
@@ -81,7 +83,7 @@ private struct GroupView: View {
                 } else {
                     ScrollView {
                         VStack(spacing: 0) {
-                            viewer.frame(minHeight: 160)
+                            viewer.frame(minHeight: Self.leastPicture)
                             details
                         }
                         // Fills the screen, and grows past it when the words need the room.
@@ -115,7 +117,7 @@ private struct GroupView: View {
     private func isBeside(_ keeper: AssetRow) -> Bool {
         guard !textSize.isAccessibilitySize else { return false }
         let beside = min(space.width - min(Self.panel, space.width / 2), space.height * keeper.ratio)
-        let stacked = min(space.width, max(0, space.height - wordsHeight) * keeper.ratio)
+        let stacked = min(space.width, max(Self.leastPicture, space.height - wordsHeight) * keeper.ratio)
         return beside > stacked
     }
 }
