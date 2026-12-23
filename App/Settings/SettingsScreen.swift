@@ -90,7 +90,7 @@ private struct LeftOutSection: View {
         let lines = gates.leftOut
         if !lines.isEmpty {
             Section("Left out of this version") {
-                ForEach(lines.indices, id: \.self) { Text(lines[$0]) }
+                ForEach(lines, id: \.key) { Text($0) }
             }
         }
     }

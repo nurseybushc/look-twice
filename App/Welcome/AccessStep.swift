@@ -53,7 +53,7 @@ struct Purpose: View {
         var all = [Purpose(line: "show you similar photos and large videos", symbol: "square.on.square")]
         if gates.copyJobs {
             all.append(
-                Purpose(line: "save the smaller copies you ask for", symbol: "arrow.down.right.and.arrow.up.left"))
+                Purpose(line: "save the smaller copies you ask for", symbol: Place.copies.symbol))
         }
         if gates.realDeletes { all.append(Purpose(line: "delete what you confirm", symbol: "trash")) }
         return all

@@ -283,7 +283,7 @@ final class Session {
     var aboutOwnDeletes: LocalizedStringResource {
         engine.gates.realDeletes
             ? "With your own library, iOS asks here in its own words, and you can still say no."
-            : "Deleting from your own library is switched off. Only sample photos can be deleted."
+            : Gates.deletesAreOff
     }
 
     /// Queues what the user has just confirmed all the same. That covers what the question named and no more.

@@ -40,18 +40,14 @@ struct QueuedHalf: View {
 
     var body: some View {
         if let original, let decision = session.queue.decisions[original] {
-            if decision.stale == nil {
-                Mark(name: "Original in queue", symbol: Mark.queued.symbol, tint: .red)
-            } else {
-                Mark(name: "Original needs another look", symbol: Mark.needsLook.symbol, tint: .orange)
-            }
+            mark(decision, decision.stale == nil ? "Original in queue" : "Original needs another look")
         } else if let decision = session.queue.decisions[copy] {
-            if decision.stale == nil {
-                Mark(name: "Copy in queue", symbol: Mark.queued.symbol, tint: .red)
-            } else {
-                Mark(name: "Copy needs another look", symbol: Mark.needsLook.symbol, tint: .orange)
-            }
+            mark(decision, decision.stale == nil ? "Copy in queue" : "Copy needs another look")
         }
+    }
+
+    private func mark(_ decision: Decision, _ name: LocalizedStringResource) -> Mark {
+        Mark(name: name, symbol: decision.mark.symbol, tint: decision.mark.tint)
     }
 }
 

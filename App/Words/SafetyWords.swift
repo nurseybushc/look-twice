@@ -53,6 +53,13 @@ nonisolated enum SafetyWords {
     static let silentStill = LocalizedStringResource("secondLook.silentStill", table: "Safety")
 }
 
+nonisolated extension AttemptSummary {
+    /// What is said of the items that were out of sight when the request ended without a yes.
+    var notCheckableLine: LocalizedStringResource {
+        "\(notCheckable) items could not be checked. They may be deleted, hidden or out of this app’s reach. Look in Photos, under Recently Deleted and Hidden."
+    }
+}
+
 nonisolated extension Notice {
     var title: LocalizedStringResource {
         switch self {
@@ -69,7 +76,7 @@ nonisolated extension Notice {
         case .attemptSettled(let attempt) where attempt.count == 0:
             "What this app noted about it can’t be read any more. To see whether anything was deleted, look in Photos, under Recently Deleted."
         case .attemptSettled(let attempt) where attempt.notCheckable > 0:
-            "\(attempt.notCheckable) items could not be checked. They may be deleted, hidden or out of this app’s reach. Look in Photos, under Recently Deleted and Hidden."
+            attempt.notCheckableLine
         case .attemptSettled:
             "Nothing had been deleted when this app checked. Everything on its list was still in your library."
         case .keptItemMissing(_, let sentAt, let count, let missing):

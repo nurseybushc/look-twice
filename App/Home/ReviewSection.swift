@@ -18,7 +18,7 @@ struct ReviewSection: View {
             PlaceLink(place: .months, count: months, spokenCount: "\(months) months") { Text("Left to review") }
             ForEach(TriageList.Kind.allCases, id: \.self) { kind in
                 if let total = overview.lists[kind]?.total, total.count > 0 {
-                    PlaceLink(place: kind.place, count: total.count, spokenCount: kind.spoken(total.count)) {
+                    PlaceLink(place: kind.place, count: total.count, spokenCount: kind.countName(total.count)) {
                         SizeText(size: total.size)
                     }
                 }
@@ -98,14 +98,5 @@ private struct PlaceLink<Lines: View>: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(place.rawValue)
         .accessibilityInputLabels([Text(place.name)])
-    }
-}
-
-extension TriageList.Kind {
-    fileprivate func spoken(_ count: Int) -> LocalizedStringResource {
-        switch self {
-        case .videos, .screenRecordings: "\(count) videos"
-        case .screenshots, .livePhotos, .utility: "\(count) photos"
-        }
     }
 }

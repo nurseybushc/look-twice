@@ -87,8 +87,6 @@ private struct StripTile: View, Equatable {
     }
 
     private func marks(_ row: AssetRow) -> [Mark] {
-        var marks: [Mark] = item == group.keeper ? [.keeper] : []
-        if let decision = session.queue.decisions[item] { marks.append(decision.stale == nil ? .queued : .needsLook) }
-        return marks
+        (item == group.keeper ? [.keeper] : []) + (session.queue.decisions[item].map { [$0.mark] } ?? [])
     }
 }

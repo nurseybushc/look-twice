@@ -24,23 +24,23 @@ extension TriageList.Kind {
 
     func countName(_ count: Int) -> LocalizedStringResource {
         switch self {
-        case .videos: "\(count) videos"
-        case .screenRecordings: "\(count) screen recordings"
-        case .screenshots: "\(count) screenshots"
-        case .livePhotos: "\(count) Live Photos"
+        case .videos: ItemCategory.videos.countName(count)
+        case .screenRecordings: ItemCategory.screenRecordings.countName(count)
+        case .screenshots: ItemCategory.screenshots.countName(count)
+        case .livePhotos: ItemCategory.livePhotos.countName(count)
         case .utility: "\(count) utility images"
         }
     }
 }
 
-nonisolated extension Protection {
-    /// Why an item is asked about before it is queued.
-    var line: LocalizedStringResource {
+extension ItemCategory {
+    func countName(_ count: Int) -> LocalizedStringResource {
         switch self {
-        case .favorite: "Protected because it is one of your favorites."
-        case .edited: "Protected because you edited it. Its original goes with it."
-        case .raw: "Protected because it is a RAW photo. Every file in it goes together."
-        case .burstPick: "Protected because you picked it in its burst."
+        case .photos: "\(count) photos"
+        case .livePhotos: "\(count) Live Photos"
+        case .screenshots: "\(count) screenshots"
+        case .videos: "\(count) videos"
+        case .screenRecordings: "\(count) screen recordings"
         }
     }
 }

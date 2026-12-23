@@ -41,12 +41,16 @@ extension Mark {
     }
 }
 
+extension Decision {
+    var mark: Mark { stale == nil ? .queued : .needsLook }
+}
+
 extension Mark {
     /// Where one item stands: queued, waiting for another look or locked first, then what protects it and
     /// what a delete takes along.
     static func all(for row: AssetRow, in session: Session) -> [Mark] {
-        let standing: [Mark] = session.queue.decisions[row.id].map { [$0.stale == nil ? .queued : .needsLook] } ?? []
-        return standing + besidesQueued(for: row, in: session, files: session.filesInRAW[row.id] ?? [])
+        (session.queue.decisions[row.id].map { [$0.mark] } ?? [])
+            + besidesQueued(for: row, in: session, files: session.filesInRAW[row.id] ?? [])
     }
 
     /// For a screen where every item is queued, so that no mark has to say it.
@@ -57,6 +61,15 @@ extension Mark {
         if row.traits.contains(.live) { marks.append(.live) }
         if row.markedName != nil { marks.append(.copy) }
         return marks
+    }
+}
+
+extension AssetRow {
+    /// What VoiceOver says of an item after its name: its marks, how long it is, and more where there is more to say.
+    func spokenValue(_ marks: [Mark], first: String? = nil, more: [String] = []) -> String {
+        let length = media == .video ? spokenDuration : nil
+        return ([first].compactMap(\.self) + marks.map { String(localized: $0.name) } + [length].compactMap(\.self) + more)
+            .formatted(.list(type: .and, width: .narrow))
     }
 }
 

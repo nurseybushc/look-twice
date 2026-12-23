@@ -71,7 +71,7 @@ private struct ItemAccess: ViewModifier {
     private func named(_ element: some View) -> some View {
         element
             .accessibilityLabel(row.spokenName)
-            .accessibilityValue(value)
+            .accessibilityValue(row.spokenValue(Mark.all(for: row, in: session), more: [more].compactMap(\.self)))
             .accessibilityInputLabels([Text(row.spokenName), Text(row.typeName)])
             .accessibilityActions {
                 if session.canKeep(row) {
@@ -81,11 +81,5 @@ private struct ItemAccess: ViewModifier {
                     Button("Delete") { Task { await session.delete(row.id, from: source) } }
                 }
             }
-    }
-
-    private var value: String {
-        let marks = Mark.all(for: row, in: session).map { String(localized: $0.name) }
-        let length = row.media == .video ? row.spokenDuration : nil
-        return (marks + [length, more].compactMap(\.self)).formatted(.list(type: .and, width: .narrow))
     }
 }

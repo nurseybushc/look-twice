@@ -111,17 +111,12 @@ struct CardAccess: ViewModifier {
     func body(content: Content) -> some View {
         content
             .accessibilityLabel(row.spokenName)
-            .accessibilityValue(value)
+            .accessibilityValue(
+                row.spokenValue(
+                    Mark.all(for: row, in: session), first: String(localized: "\(position) of \(total)"),
+                    more: [row.size.spoken]))
             .accessibilityInputLabels([Text(row.spokenName), Text(row.typeName)])
             .accessibilityAction(named: "Delete") { answer(.delete) }
             .accessibilityAction(named: "Keep") { answer(.keep) }
-    }
-
-    private var value: String {
-        let place = String(localized: "\(position) of \(total)")
-        let marks = Mark.all(for: row, in: session).map { String(localized: $0.name) }
-        let length = row.media == .video ? row.spokenDuration : nil
-        let size = [row.size.text, row.size.mark].map { String(localized: $0) }
-        return ([place] + marks + [length].compactMap(\.self) + size).formatted(.list(type: .and, width: .narrow))
     }
 }

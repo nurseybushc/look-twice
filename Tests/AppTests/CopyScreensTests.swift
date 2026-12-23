@@ -331,7 +331,7 @@ import Testing
     // MARK: The idle timer
 
     /// Also while the user looks at the sample photos. On a Mac that is hot the copy would be paused.
-    @Test(.enabled { await !PauseLine.isPaused })
+    @Test(.enabled { await DevicePower.now.pause == nil })
     func theScreenStaysOnWhileACopyOfTheUsersOwnIsWritten() async throws {
         let desk = try await CopyDesk(.video("a"))
         let window = try await OnScreen(LaunchView(), on: desk)

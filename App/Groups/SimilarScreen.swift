@@ -127,20 +127,17 @@ private struct EndOfList: View {
 private struct StillLooking: View {
     let isEmpty: Bool
     @Environment(Session.self) private var session
-    @State private var isPaused = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            ZStack(alignment: .leading) {
-                if !isPaused {
-                    HStack(spacing: 12) {
-                        ProgressView()
-                        Text("Still looking.")
-                    }
+            // Only comparing is ever paused.
+            if session.pause != nil, !session.isGathering {
+                PauseLine()
+            } else {
+                HStack(spacing: 12) {
+                    ProgressView()
+                    Text("Still looking.")
                 }
-                // Only comparing is ever paused. The line takes no room while it is not.
-                VStack { if !session.isGathering { PauseLine() } }
-                    .onGeometryChange(for: Bool.self) { $0.size.height > 0 } action: { isPaused = $0 }
             }
             if isEmpty {
                 Text("Groups appear here as they are found.")

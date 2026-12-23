@@ -3,30 +3,38 @@ import SwiftUI
 /// Says why nothing moves, when the device can't spare the power for it right now.
 struct PauseLine: View {
     @Environment(Session.self) private var session
-    @State private var line = Self.current
 
     var body: some View {
-        Group {
-            if let line, !session.isSample {
-                Label(line, systemImage: "pause.circle").font(.subheadline)
+        if let line = session.pause { Label(line, systemImage: "pause.circle").font(.subheadline) }
+    }
+}
+
+extension Session {
+    /// Why the work in this library waits for the device. Nothing pauses the work on samples.
+    var pause: LocalizedStringResource? { isSample ? nil : DevicePower.now.pause }
+}
+
+/// Whether the device can spare the power for the app's work. Core pauses a scan and an export under the same
+/// conditions.
+@Observable
+final class DevicePower {
+    static let now = DevicePower()
+    private(set) var pause: LocalizedStringResource?
+
+    private init() {
+        read()
+        for name in [Notification.Name.NSProcessInfoPowerStateDidChange, ProcessInfo.thermalStateDidChangeNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.read() }
             }
         }
-        .onReceive(Self.changes) { _ in line = Self.current }
     }
 
-    /// Whether the device can't spare the power for the app's work right now.
-    static var isPaused: Bool { current != nil }
-    /// Each time Low Power Mode or the heat of the device changes.
-    static let changes = NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
-        .merge(with: NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification))
-        .receive(on: RunLoop.main)
-
-    private static var current: LocalizedStringResource? {
+    private func read() {
         let device = ProcessInfo.processInfo
-        return reason(isLowOnPower: device.isLowPowerModeEnabled, heat: device.thermalState)
+        pause = Self.reason(isLowOnPower: device.isLowPowerModeEnabled, heat: device.thermalState)
     }
 
-    /// The same conditions under which Core pauses a scan or an export.
     static func reason(isLowOnPower: Bool, heat: ProcessInfo.ThermalState) -> LocalizedStringResource? {
         if isLowOnPower { return "Paused in Low Power Mode." }
         return heat.rawValue >= ProcessInfo.ThermalState.serious.rawValue

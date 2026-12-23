@@ -2,10 +2,14 @@ import LookTwiceCore
 import SwiftUI
 
 nonisolated extension Gates {
+    /// The settings say it, and so does the tour beside its question.
+    static let deletesAreOff: LocalizedStringResource =
+        "Deleting from your own library is switched off. Only sample photos can be deleted."
+
     /// What this version does not do yet, one line for each gate that is closed.
     var leftOut: [LocalizedStringResource] {
         var lines: [LocalizedStringResource] = []
-        if !realDeletes { lines.append("Deleting from your own library is switched off. Only sample photos can be deleted.") }
+        if !realDeletes { lines.append(Self.deletesAreOff) }
         if offeredLevels.isEmpty {
             lines.append("Look-alike groups are switched off.")
         } else {

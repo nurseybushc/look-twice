@@ -2607,16 +2607,10 @@
     "This is a different photo library" : {
 
     },
-    "This is a RAW photo. Every file in it goes." : {
-
-    },
     "This is a smaller copy made by Look Twice. It and its original are never deleted together." : {
 
     },
     "This is a smaller copy made by Look Twice. Its original can’t be found." : {
-
-    },
-    "This is one of your favorites." : {
 
     },
     "This is protected, so it is only queued when you ask for it by itself." : {
@@ -2832,13 +2826,7 @@
     "You edited this video. The original can still go back to how it was. The copy can’t, so it is made only if you allow it here." : {
 
     },
-    "You edited this. Its original goes with it." : {
-
-    },
     "You favorited or picked the keeper, not this one." : {
-
-    },
-    "You picked this photo in its burst." : {
 
     },
     "You queued it although it was protected, and it changed in Photos after that." : {

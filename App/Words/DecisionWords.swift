@@ -54,6 +54,16 @@ nonisolated extension Protection {
         }
     }
 
+    /// Why an item is asked about before it is queued.
+    var line: LocalizedStringResource {
+        switch self {
+        case .favorite: "Protected because it is one of your favorites."
+        case .edited: "Protected because you edited it. Its original goes with it."
+        case .raw: "Protected because it is a RAW photo. Every file in it goes together."
+        case .burstPick: "Protected because you picked it in its burst."
+        }
+    }
+
     var symbol: String {
         switch self {
         case .favorite: "heart.fill"
@@ -68,15 +78,7 @@ nonisolated extension Set<Protection> {
     /// The question before a protected item is queued all the same. It names every reason to keep the item,
     /// because the answer covers all of them.
     var overrideQuestion: String {
-        let reasons = sorted().map { protection -> LocalizedStringResource in
-            switch protection {
-            case .favorite: "This is one of your favorites."
-            case .edited: "You edited this. Its original goes with it."
-            case .raw: "This is a RAW photo. Every file in it goes."
-            case .burstPick: "You picked this photo in its burst."
-            }
-        }
-        return (reasons + ["Queue it anyway?"]).map { String(localized: $0) }.joined(separator: " ")
+        (sorted().map(\.line) + ["Queue it anyway?"]).map { String(localized: $0) }.joined(separator: " ")
     }
 }
 

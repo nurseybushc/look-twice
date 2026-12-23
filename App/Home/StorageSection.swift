@@ -14,7 +14,7 @@ struct StorageSection: View {
         Section {
             ForEach(kinds, id: \.kind) { kind, total in
                 StorageRow(
-                    name: kind.name, count: kind.countLine(total.count), size: total.size,
+                    name: kind.name, count: kind.countName(total.count), size: total.size,
                     share: Double(total.size.bytes) / Double(max(1, report.library.size.bytes)))
             }
             StorageRow(name: "Total", count: "\(report.library.count) items", size: report.library.size)
@@ -62,13 +62,6 @@ extension ItemCategory {
         case .screenshots: Place.screenshots.name
         case .videos: Place.videos.name
         case .screenRecordings: Place.screenRecordings.name
-        }
-    }
-
-    fileprivate func countLine(_ count: Int) -> LocalizedStringResource {
-        switch self {
-        case .photos, .livePhotos, .screenshots: "\(count) photos"
-        case .videos, .screenRecordings: "\(count) videos"
         }
     }
 }

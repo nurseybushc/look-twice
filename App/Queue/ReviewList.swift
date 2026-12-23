@@ -219,42 +219,14 @@ private struct ReviewSummary: View {
 
     /// nil when the heading has said it already.
     private func kinds(of rows: [AssetRow]) -> String? {
-        var counts: [Kind: Int] = [:]
-        for row in rows { counts[Kind(row), default: 0] += 1 }
-        if counts.count == 1, counts[.photo] ?? counts[.video] != nil { return nil }
-        return counts.sorted { $0.key < $1.key }
-            .map { String(localized: $0.key.count($0.value)) }
+        // They go by themselves.
+        if rows.first?.state.isRAW == true { return String(localized: "\(rows.count) RAW photos") }
+        let counts = Dictionary(grouping: rows, by: \.category).mapValues(\.count)
+        if counts.count == 1, counts[.photos] ?? counts[.videos] != nil { return nil }
+        return ItemCategory.allCases
+            .compactMap { kind in counts[kind].map { String(localized: kind.countName($0)) } }
             .formatted(.list(type: .and))
     }
-}
-
-/// The kinds the final review counts apart, because deleting them takes something else along or because
-/// the user thinks of them as something else.
-private enum Kind: Int, Comparable {
-    case photo, livePhoto, raw, screenshot, video, screenRecording
-
-    init(_ row: AssetRow) {
-        self =
-            if row.traits.contains(.screenRecording) { .screenRecording }
-            else if row.media == .video { .video }
-            else if row.traits.contains(.screenshot) { .screenshot }
-            else if row.traits.contains(.live) { .livePhoto }
-            else if row.state.isRAW { .raw }
-            else { .photo }
-    }
-
-    func count(_ count: Int) -> LocalizedStringResource {
-        switch self {
-        case .photo: "\(count) photos"
-        case .livePhoto: "\(count) Live Photos"
-        case .raw: "\(count) RAW photos"
-        case .screenshot: "\(count) screenshots"
-        case .video: "\(count) videos"
-        case .screenRecording: "\(count) screen recordings"
-        }
-    }
-
-    static func < (a: Kind, b: Kind) -> Bool { a.rawValue < b.rawValue }
 }
 
 /// One item of the list. A tap opens it large.
@@ -273,7 +245,7 @@ private struct ReviewTile: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(session.spokenName(of: row))
-        .accessibilityValue(spoken(row))
+        .accessibilityValue(row.spokenValue(Mark.besidesQueued(for: row, in: session), more: notes))
         .accessibilityInputLabels([Text(row.spokenName), Text(row.typeName)])
     }
 
@@ -293,12 +265,6 @@ private struct ReviewTile: View {
             notes.append(String(localized: only.note))
         }
         return notes
-    }
-
-    private func spoken(_ row: AssetRow) -> String {
-        let length = row.media == .video ? [row.spokenDuration] : []
-        return (length + Mark.besidesQueued(for: row, in: session).map { String(localized: $0.name) } + notes)
-            .formatted(.list(type: .and, width: .narrow))
     }
 }
 

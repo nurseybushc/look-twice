@@ -91,7 +91,7 @@ private struct EmptyLibrary: View {
     }
 }
 
-nonisolated extension Notice {
+extension Notice {
     /// A kept photo that is gone comes first: it is the one thing here that may still need the user.
     fileprivate var rank: Int {
         switch self {
@@ -106,7 +106,7 @@ nonisolated extension Notice {
         switch self {
         case .keptItemMissing: "exclamationmark.triangle.fill"
         case .attemptSettled: "questionmark.circle"
-        case .copyMayBeSaved: "arrow.down.right.and.arrow.up.left"
+        case .copyMayBeSaved: Place.copies.symbol
         case .libraryReplaced: "photo.on.rectangle.angled"
         }
     }

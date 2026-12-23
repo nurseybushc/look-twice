@@ -30,14 +30,14 @@ import Testing
 
     @Test func itSaysWhyNothingMoves() {
         for heat in [ProcessInfo.ThermalState.nominal, .fair] {
-            #expect(PauseLine.reason(isLowOnPower: false, heat: heat) == nil)
-            #expect(PauseLine.reason(isLowOnPower: true, heat: heat) != nil)
+            #expect(DevicePower.reason(isLowOnPower: false, heat: heat) == nil)
+            #expect(DevicePower.reason(isLowOnPower: true, heat: heat) != nil)
         }
         for heat in [ProcessInfo.ThermalState.serious, .critical] {
-            #expect(PauseLine.reason(isLowOnPower: false, heat: heat) != nil)
+            #expect(DevicePower.reason(isLowOnPower: false, heat: heat) != nil)
         }
-        let hot = PauseLine.reason(isLowOnPower: false, heat: .serious)
-        #expect(hot != PauseLine.reason(isLowOnPower: true, heat: .nominal))
+        let hot = DevicePower.reason(isLowOnPower: false, heat: .serious)
+        #expect(hot != DevicePower.reason(isLowOnPower: true, heat: .nominal))
     }
 
     /// Nobody is asked for access for something this version does not do.

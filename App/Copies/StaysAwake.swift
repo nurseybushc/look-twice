@@ -12,13 +12,10 @@ extension View {
 
 private struct StaysAwake: ViewModifier {
     let library: Session?
-    @State private var isPaused = PauseLine.isPaused
 
     func body(content: Content) -> some View {
-        let isOn = library?.isWritingCopy(isPaused: isPaused) ?? false
-        content
-            .onChange(of: isOn, initial: true) { UIApplication.shared.isIdleTimerDisabled = isOn }
-            .onReceive(PauseLine.changes) { _ in isPaused = PauseLine.isPaused }
+        let isOn = library?.isWritingCopy(isPaused: library?.pause != nil) ?? false
+        content.onChange(of: isOn, initial: true) { UIApplication.shared.isIdleTimerDisabled = isOn }
     }
 }
 

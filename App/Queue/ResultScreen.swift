@@ -72,12 +72,7 @@ nonisolated struct BatchResult {
     var lines: [LocalizedStringResource] {
         var lines: [LocalizedStringResource] = []
         // Without access nothing can be checked, and nothing was sent.
-        if summary.notCheckable > 0, failure != .noAccess {
-            lines.append("""
-                \(summary.notCheckable) items could not be checked. They may be deleted, hidden or out of this \
-                app’s reach. Look in Photos, under Recently Deleted and Hidden.
-                """)
-        }
+        if summary.notCheckable > 0, failure != .noAccess { lines.append(summary.notCheckableLine) }
         if summary.present > 0 { lines.append(present) }
         if let reason { lines.append(reason) }
         return lines
