@@ -28,22 +28,17 @@ struct ItemLink<Marks: View>: View {
         // Not a NavigationLink. A list takes that for the whole row: it turns gray under a tap on Delete or Keep, and
         // where the row leaves with that tap, the item opens.
         Button(action: open) {
-            Reflow(spacing: 12) {
-                ItemPicture(item: row.id)
-                    .frame(width: 72, height: 72)
-                    .clipShape(.rect(cornerRadius: 10))
-                VStack(alignment: .leading, spacing: 3) {
-                    SizeText(size: row.size)
-                    FlowLayout(spacing: 6) {
-                        Text(row.dayText)
-                        if row.media == .video { Text(row.durationText) }
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    marks
+            PictureRow(item: row.id, side: 72, alignment: .center) {
+                SizeText(size: row.size)
+                FlowLayout(spacing: 6) {
+                    Text(row.dayText)
+                    if row.media == .video { Text(row.durationText) }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                marks
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

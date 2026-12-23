@@ -44,9 +44,7 @@ struct GapsScreen: View {
                         Text(entry.line)
                         ItemGrid(items: entry.items) { row in
                             NavigationLink(value: ReviewStep.item(row.id)) {
-                                ItemPicture(item: row.id)
-                                    .aspectRatio(1, contentMode: .fit)
-                                    .clipShape(.rect(cornerRadius: 10))
+                                ItemTile(row: row) {}
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(session.spokenName(of: row))

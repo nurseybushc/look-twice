@@ -78,7 +78,10 @@ private struct CopyComparison: View {
                 }
                 pair
                 Group {
-                    if original.size.isEstimate { UnknownSaving(original: original, measuring: measuring) }
+                    if original.size.isEstimate {
+                        Text("The size of the original is an estimate, so what the copy saves is not known yet.")
+                        MeasureButton(item: original.id, measuring: measuring)
+                    }
                     if original.media == .photo {
                         Button("Full quality", systemImage: "photo.badge.arrow.down") {
                             originalFile.showFullQuality(of: original, in: session)
@@ -167,11 +170,11 @@ private struct CopyComparison: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(name).font(.headline)
             SizeText(size: size)
-            Text(row.pixelText).font(.subheadline).foregroundStyle(.secondary)
+            Text(row.pixels).font(.subheadline).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(String(localized: name)): \(row.spokenName)"))
-        .accessibilityValue(value(row, size))
+        .accessibilityValue([size.spoken, String(localized: row.spokenPixels)].formatted(.list(type: .and, width: .narrow)))
     }
 
     private func playButton(
@@ -181,11 +184,6 @@ private struct CopyComparison: View {
             .key(key)
             .buttonStyle(.roomy)
             .accessibilityLabel(Text("Play, \(String(localized: name))"))
-    }
-
-    private func value(_ row: AssetRow, _ size: ItemSize) -> String {
-        [String(localized: size.text), String(localized: size.mark), row.pixelText].formatted(
-            .list(type: .and, width: .narrow))
     }
 
     /// Whichever makes the pictures larger. Large text needs the whole width for itself.
@@ -287,30 +285,5 @@ private struct CopyDecisionNote: View {
 
     private func needsLook(_ title: LocalizedStringResource, _ reason: StaleReason) -> some View {
         Banner(title: title, line: reason.line, symbol: Mark.needsLook.symbol, tint: .orange)
-    }
-}
-
-/// Reads the original on the user's request, so that the two sizes can be compared.
-private struct UnknownSaving: View {
-    let original: AssetRow
-    let measuring: Measuring
-    @Environment(Session.self) private var session
-
-    var body: some View {
-        Text("The size of the original is an estimate, so what the copy saves is not known yet.")
-        if measuring.progress != nil {
-            ProgressView("Reading the file")
-        } else {
-            Button("Measure", systemImage: "ruler") { measuring.start([original.id], in: session) }
-                .key(.measure)
-                .buttonStyle(.roomy)
-        }
-        ForEach((measuring.outcome?.lines ?? []).map { String(localized: $0) }, id: \.self) { Text($0).font(.footnote) }
-    }
-}
-
-nonisolated extension AssetRow {
-    fileprivate var pixelText: String {
-        "\(pixelWidth.formatted(.number.grouping(.never))) × \(pixelHeight.formatted(.number.grouping(.never)))"
     }
 }

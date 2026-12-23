@@ -12,6 +12,8 @@ struct SharedLibraryQuestion: View {
             Choice(title: "Yes", isChosen: answer == true) { answer = true }.key(.yes)
             Choice(title: "No", isChosen: answer == false) { answer = false }.key(.no)
         }
+        // In Settings both are in one row, and a tap beside them would press both.
+        .buttonStyle(.plain)
     }
 }
 
@@ -35,32 +37,5 @@ struct SharedLibrarySheet: View {
             .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.medium, .large])
             // Without an answer the final review could leave out the statement that needs a tick.
             .interactiveDismissDisabled()
-    }
-}
-
-/// One of a few answers, of which one holds.
-struct Choice: View {
-    let title: LocalizedStringResource
-    var line: LocalizedStringResource?
-    let isChosen: Bool
-    let choose: () -> Void
-
-    var body: some View {
-        Button(action: choose) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                    if let line { Text(line).font(.subheadline).foregroundStyle(.secondary) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(minHeight: 44)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
-        .accessibilityInputLabels([Text(title)])
     }
 }

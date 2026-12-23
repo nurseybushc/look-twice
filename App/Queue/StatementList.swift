@@ -64,13 +64,9 @@ struct StatementView: View {
     @ViewBuilder private func about(_ item: ItemID, _ line: (String) -> LocalizedStringResource) -> some View {
         if let entry = review.list.entries.first(where: { $0.item.id == item }) {
             let row = review.row(of: entry)
-            HStack(alignment: .top, spacing: 12) {
-                ItemPicture(item: item).frame(width: 56, height: 56).clipShape(.rect(cornerRadius: 8))
-                // The item it names comes last, and the row would cut it off to save a line.
-                Text(line(row.spokenName)).fixedSize(horizontal: false, vertical: true)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(line(session.spokenName(of: row))))
+            PictureRow(item: item) { Text(line(row.spokenName)) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(line(session.spokenName(of: row))))
         }
     }
 }

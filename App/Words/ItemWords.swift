@@ -33,6 +33,12 @@ nonisolated extension AssetRow {
     var spokenDuration: String {
         Duration.seconds(duration).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
     }
+
+    /// Its width and height.
+    var pixels: String {
+        [pixelWidth, pixelHeight].map { $0.formatted(.number.grouping(.never)) }.joined(separator: " × ")
+    }
+    var spokenPixels: LocalizedStringResource { "\(pixelWidth) by \(pixelHeight) pixels" }
 }
 
 nonisolated extension ItemSize {

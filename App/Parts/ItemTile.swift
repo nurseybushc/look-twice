@@ -3,12 +3,10 @@ import SwiftUI
 
 /// One item in a strip or a grid: its picture, with its marks on top. Large text moves them underneath,
 /// where they have room. The place that uses it says what a tap does.
-struct ItemTile: View {
+struct ItemTile<Marks: View>: View {
     let row: AssetRow
-    /// Stands before what the item’s own state says, as Keeper does.
-    var first: Mark?
+    @ViewBuilder let marks: Marks
 
-    @Environment(Session.self) private var session
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
@@ -20,12 +18,21 @@ struct ItemTile: View {
             if textSize.isAccessibilitySize { marks }
         }
     }
+}
 
-    private var marks: some View {
-        FlowLayout(spacing: 4) {
-            if let first { first }
-            if row.media == .video { Mark(name: "\(row.durationText)", symbol: "video.fill") }
-            ItemMarks(row: row)
+/// An item by a small picture, beside what is said about it.
+struct PictureRow<Words: View>: View {
+    let item: ItemID
+    var side = 56.0
+    var alignment = VerticalAlignment.top
+    @ViewBuilder let words: Words
+
+    var body: some View {
+        Reflow(alignment: alignment, spacing: 12) {
+            ItemPicture(item: item).frame(width: side, height: side).clipShape(.rect(cornerRadius: side / 7))
+            VStack(alignment: .leading, spacing: 3) { words }
+                // A list would rather cut a line off than give its row more height.
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

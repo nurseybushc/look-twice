@@ -113,9 +113,18 @@ struct CopyChoices: View {
     }
 
     @ViewBuilder private func choices(for item: ItemID, _ offer: CopyOffer) -> some View {
-        ForEach(offer.kinds, id: \.self) { kind in
-            KindRow(kind: kind, isChosen: self.kind(of: item, offer) == kind, isOnly: offer.kinds.count == 1) {
-                kinds[item] = kind
+        if offer.kinds.count == 1 {
+            // There is nothing to choose.
+            VStack(alignment: .leading, spacing: 3) {
+                Text(offer.kinds[0].name)
+                Text(offer.kinds[0].line).font(.subheadline).foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            ForEach(offer.kinds, id: \.self) { kind in
+                Choice(title: kind.name, line: kind.line, isChosen: self.kind(of: item, offer) == kind) {
+                    kinds[item] = kind
+                }
             }
         }
         if !offer.kinds.isEmpty, session.isQueued(item) {
@@ -170,48 +179,12 @@ struct CopySubject: View {
     let row: AssetRow
 
     var body: some View {
-        Reflow(spacing: 12) {
-            ItemPicture(item: row.id)
-                .frame(width: 56, height: 56)
-                .clipShape(.rect(cornerRadius: 8))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(row.typeName).font(.headline)
-                Text(row.dayText).font(.subheadline).foregroundStyle(.secondary)
-                SizeText(size: row.size)
-            }
-            .fixedSize(horizontal: false, vertical: true)
+        PictureRow(item: row.id) {
+            Text(row.typeName).font(.headline)
+            Text(row.dayText).font(.subheadline).foregroundStyle(.secondary)
+            SizeText(size: row.size)
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct KindRow: View {
-    let kind: CopyKind
-    let isChosen: Bool
-    /// With one kind there is nothing to choose.
-    let isOnly: Bool
-    let choose: () -> Void
-
-    var body: some View {
-        if isOnly {
-            words.accessibilityElement(children: .combine)
-        } else {
-            Button(action: choose) {
-                HStack(spacing: 12) {
-                    Image(systemName: isChosen ? "checkmark.circle.fill" : "circle").foregroundStyle(.tint)
-                    words
-                }
-            }
-            .foregroundStyle(.primary)
-            .accessibilityAddTraits(isChosen ? .isSelected : [])
-        }
-    }
-
-    private var words: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(kind.name)
-            Text(kind.line).font(.footnote).foregroundStyle(.secondary)
-        }
     }
 }
 

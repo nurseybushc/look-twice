@@ -262,19 +262,12 @@ private struct ReviewTile: View {
     let review: FinalReview
     let entry: Snapshot.Entry
     @Environment(Session.self) private var session
-    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let row = review.row(of: entry)
         NavigationLink(value: ReviewStep.item(row.id)) {
             VStack(alignment: .leading, spacing: 4) {
-                ItemPicture(item: row.id)
-                    .aspectRatio(1, contentMode: .fit)
-                    .clipShape(.rect(cornerRadius: 10))
-                    .overlay(alignment: .bottomLeading) {
-                        if !textSize.isAccessibilitySize { marks(of: row).padding(6) }
-                    }
-                if textSize.isAccessibilitySize { marks(of: row) }
+                ItemTile(row: row) { marks(of: row) }
                 ForEach(notes, id: \.self) { Text($0).font(.caption) }
             }
         }
@@ -338,14 +331,11 @@ struct NamedItem: View {
     @Environment(Session.self) private var session
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            ItemPicture(item: row.id).frame(width: 56, height: 56).clipShape(.rect(cornerRadius: 8))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(row.spokenName)
-                    .font(.subheadline.weight(.semibold))
-                    .accessibilityLabel(session.spokenName(of: row))
-                if let line { Text(line).font(.subheadline) }
-            }
+        PictureRow(item: row.id) {
+            Text(row.spokenName)
+                .font(.subheadline.weight(.semibold))
+                .accessibilityLabel(session.spokenName(of: row))
+            if let line { Text(line).font(.subheadline) }
         }
         .accessibilityElement(children: .combine)
     }

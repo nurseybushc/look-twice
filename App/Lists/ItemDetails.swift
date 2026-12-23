@@ -25,32 +25,44 @@ struct ItemStanding: View {
 struct ItemFacts: View {
     let row: AssetRow
     let measuring: Measuring
-    @Environment(Session.self) private var session
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Fact(name: "Date", value: row.dateText)
             Fact(name: "Size", value: "\(String(localized: row.size.text)) (\(String(localized: row.size.mark)))")
-            if row.size.isEstimate { measure }
+            if row.size.isEstimate {
+                MeasureButton(item: row.id, measuring: measuring, alignment: .trailing)
+            }
             if row.media == .video { Fact(name: "Length", value: row.durationText, spoken: row.spokenDuration) }
-            if row.pixelWidth > 0 { Fact(name: "Pixels", value: pixels) }
+            if row.pixelWidth > 0 {
+                Fact(name: "Pixels", value: row.pixels, spoken: String(localized: row.spokenPixels))
+            }
         }
     }
+}
 
-    @ViewBuilder private var measure: some View {
-        if measuring.progress != nil {
-            ProgressView("Reading the file").frame(maxWidth: .infinity)
-        } else {
-            Button("Measure", systemImage: "ruler") { measuring.start([row.id], in: session) }
-                .buttonStyle(.roomy)
-                .key(.measure)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+/// Reads the size of one item, and says what came of it.
+struct MeasureButton: View {
+    let item: ItemID
+    let measuring: Measuring
+    /// Of the button alone. The lines below it stay where they are.
+    var alignment = Alignment.leading
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Group {
+                if measuring.progress != nil {
+                    ProgressView("Reading the file")
+                } else {
+                    Button("Measure", systemImage: "ruler") { measuring.start([item], in: session) }
+                        .buttonStyle(.roomy)
+                        .key(.measure)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: alignment)
+            ForEach(measuring.outcome?.lines ?? [], id: \.key) { Text($0).font(.footnote) }
         }
-        ForEach((measuring.outcome?.lines ?? []).map { String(localized: $0) }, id: \.self) { Text($0).font(.footnote) }
-    }
-
-    private var pixels: String {
-        [row.pixelWidth, row.pixelHeight].map { $0.formatted(.number.grouping(.never)) }.joined(separator: " × ")
     }
 }
 

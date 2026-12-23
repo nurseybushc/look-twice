@@ -32,14 +32,6 @@ nonisolated extension PhotoGroup.Reason {
     }
 }
 
-nonisolated extension AssetRow {
-    /// Its width and height.
-    var pixels: String {
-        [pixelWidth, pixelHeight].map { $0.formatted(.number.grouping(.never)) }.joined(separator: " × ")
-    }
-    var spokenPixels: LocalizedStringResource { "\(pixelWidth) by \(pixelHeight) pixels" }
-}
-
 nonisolated extension OnlyHere {
     /// A person may be in this photo only.
     var note: LocalizedStringResource { SafetyWords.onlyHere(faces, inKeeper: keeperFaces) }

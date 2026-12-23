@@ -32,7 +32,7 @@ struct GroupCard: View {
                         MemberButton(row: keeper, group: group) { KeeperPicture(row: keeper) }
                     }
                     ItemGrid(items: shown) { row in
-                        MemberButton(row: row, group: group) { ItemTile(row: row) }
+                        MemberButton(row: row, group: group) { ItemTile(row: row) { ItemMarks(row: row) } }
                     }
                 }
                 // Or the keeper would give way to the others beside it, and shrink with every line below.

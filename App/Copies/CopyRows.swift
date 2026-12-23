@@ -11,16 +11,11 @@ struct ReadyRow: View {
             let row = session.index.rows[copy]
         {
             NavigationLink(value: Step.copyCompare(copy)) {
-                Reflow(spacing: 12) {
-                    ItemPicture(item: original.id)
-                        .frame(width: 72, height: 72)
-                        .clipShape(.rect(cornerRadius: 10))
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: "\(String(localized: original.typeName)), \(original.dayText)").font(.headline)
-                        size("Original", original.size)
-                        size("Copy", entry.copySize ?? row.size)
-                        QueuedHalf(original: original.id, copy: copy)
-                    }
+                PictureRow(item: original.id, side: 72) {
+                    Text(verbatim: "\(String(localized: original.typeName)), \(original.dayText)").font(.headline)
+                    size("Original", original.size)
+                    size("Copy", entry.copySize ?? row.size)
+                    QueuedHalf(original: original.id, copy: copy)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -112,20 +107,13 @@ struct JobSubject: View {
     @Environment(Session.self) private var session
 
     var body: some View {
-        Reflow(spacing: 12) {
-            ItemPicture(item: item)
-                .frame(width: 56, height: 56)
-                .clipShape(.rect(cornerRadius: 8))
-            VStack(alignment: .leading, spacing: 3) {
-                if let row = session.index.rows[item] {
-                    Text(verbatim: "\(String(localized: row.typeName)), \(row.dayText)").font(.headline)
-                } else {
-                    Text("This can’t be found in your library any more.")
-                }
-                Text(kind.name).font(.subheadline).foregroundStyle(.secondary)
+        PictureRow(item: item) {
+            if let row = session.index.rows[item] {
+                Text(verbatim: "\(String(localized: row.typeName)), \(row.dayText)").font(.headline)
+            } else {
+                Text("This can’t be found in your library any more.")
             }
-            // A list would rather cut a line off than give its row more height.
-            .fixedSize(horizontal: false, vertical: true)
+            Text(kind.name).font(.subheadline).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
     }

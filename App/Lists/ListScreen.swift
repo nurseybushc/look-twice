@@ -151,7 +151,7 @@ private struct ListSummary: View {
                 Text("Sorted by estimated size. Measure reads the files on this device and never downloads.")
                     .foregroundStyle(.secondary)
             }
-            ForEach((outcome?.lines ?? []).map { String(localized: $0) }, id: \.self) { Text($0) }
+            ForEach(outcome?.lines ?? [], id: \.key) { Text($0) }
         }
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
