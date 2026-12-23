@@ -75,7 +75,8 @@ struct Zoomable<Picture: View>: View {
     @ViewBuilder let picture: Picture
 
     @State private var space = CGSize.zero
-    @State private var start: Zoom?
+    /// The zoom that a gesture began with. It has to go also when iOS takes the gesture away before its end.
+    @GestureState private var start: Zoom?
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
@@ -127,13 +128,12 @@ struct Zoomable<Picture: View>: View {
 
     private var drag: some Gesture {
         DragGesture()
-            .onChanged { drag in
+            .updating($start) { drag, start, _ in
                 var moved = start ?? zoom
                 start = moved
                 moved.move(by: drag.translation, picture: fitted, in: space)
                 zoom = moved
             }
-            .onEnded { _ in start = nil }
     }
 
     /// A second tap zooms. A single one moves a zoomed picture, for whoever can't drag it.
@@ -148,12 +148,11 @@ struct Zoomable<Picture: View>: View {
 
     private var pinch: some Gesture {
         MagnifyGesture()
-            .onChanged { pinch in
+            .updating($start) { pinch, start, _ in
                 let before = start ?? zoom
                 start = before
                 zoom.scale(to: before.scale * pinch.magnification)
             }
-            .onEnded { _ in start = nil }
     }
 
     private func change(_ change: (inout Zoom) -> Void) {
