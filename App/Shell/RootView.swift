@@ -69,12 +69,14 @@ private struct SidebarLayout: View {
                 }
             }
             .navigationTitle("Look Twice")
+            // After each choice in its sidebar the split view closes what is open beside it. By then that is the place
+            // that comes up, and with a screen open in both places the new one stayed empty. It spares a list that is
+            // being edited, which looks and works the same.
+            .environment(\.editMode, .constant(.active))
         } detail: {
-            let place = navigator.place
-            // The split view empties the path of a stack that goes away, and by then the path is that of another place.
-            let path = Binding { navigator.path } set: { if navigator.place == place { navigator.path = $0 } }
             // Each place is a screen of its own, so nothing of one is left in the next.
-            PlaceStack(place: place, path: path).id(place)
+            PlaceStack(place: navigator.place, path: $navigator.path).id(navigator.place)
+                .transaction(value: navigator.place) { $0.disablesAnimations = true }
         }
         .onChange(of: navigator.needsFullWidth) { columns = navigator.needsFullWidth ? .detailOnly : .automatic }
     }
