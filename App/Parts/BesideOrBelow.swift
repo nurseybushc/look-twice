@@ -17,8 +17,6 @@ struct BesideOrBelow: Layout {
     var spacing = 12.0
     /// Between one and the next below it.
     var lineSpacing = 8.0
-    /// Of those one below the other.
-    var alignment = HorizontalAlignment.leading
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? natural(subviews)
@@ -33,9 +31,7 @@ struct BesideOrBelow: Layout {
         guard fits(bounds.width, subviews) else {
             var y = bounds.minY
             for (view, size) in zip(subviews, sizes) {
-                let left = bounds.width - size.width
-                let x = alignment == .center ? left / 2 : alignment == .trailing ? left : 0
-                view.place(at: CGPoint(x: bounds.minX + x, y: y), proposal: ProposedViewSize(size))
+                view.place(at: CGPoint(x: bounds.minX, y: y), proposal: ProposedViewSize(size))
                 y += size.height + lineSpacing
             }
             return

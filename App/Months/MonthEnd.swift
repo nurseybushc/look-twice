@@ -5,7 +5,6 @@ import SwiftUI
 struct MonthEnd: View {
     let month: MonthReview.Month
     let run: MonthRun
-    let undo: MonthUndo
 
     @Environment(Session.self) private var session
     @Environment(Navigator.self) private var navigator
@@ -15,10 +14,6 @@ struct MonthEnd: View {
         let result = run.result(in: session)
         ScrollView {
             VStack(spacing: 20) {
-                HStack {
-                    Spacer()
-                    undo
-                }
                 VStack(spacing: 8) {
                     Image(systemName: result.isEmpty ? "lock.fill" : "checkmark.circle")
                         .font(.largeTitle)
@@ -59,6 +54,7 @@ struct MonthEnd: View {
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity)
         }
+        .actionBar { MonthUndo(run: run).frame(maxWidth: .infinity, alignment: .leading) }
         .onAppear { isRead = true }
     }
 

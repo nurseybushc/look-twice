@@ -7,7 +7,6 @@ struct MonthDeck: View {
     let run: MonthRun
     let row: AssetRow
     let next: ItemID?
-    let undo: MonthUndo
 
     @Environment(Session.self) private var session
     @Environment(\.verticalSizeClass) private var height
@@ -20,6 +19,7 @@ struct MonthDeck: View {
     /// The card behind shows what this device holds, and nobody zooms it.
     @State private var untouched = Original()
     @State private var space = 0.0
+    @State private var scroll = ScrollPosition(edge: .top)
     @AccessibilityFocusState private var isRead: ItemID?
 
     var body: some View {
@@ -29,41 +29,57 @@ struct MonthDeck: View {
                     cards
                     ScrollView {
                         VStack(spacing: 12) {
-                            header
+                            place
                             facts
                         }
                         .padding()
                     }
+                    .scrollPosition($scroll)
                     .frame(maxWidth: 340)
                 }
             } else {
                 ScrollView {
                     VStack(spacing: 12) {
-                        header
+                        place
                         cards.frame(minHeight: space * 0.45, maxHeight: .infinity)
                         facts
                     }
                     .padding(.vertical, 12)
                     .frame(minHeight: space)
                 }
+                .scrollPosition($scroll)
                 .scrollBounceBehavior(.basedOnSize)
                 .onGeometryChange(for: Double.self) { $0.size.height } action: { space = $0 }
             }
         }
         .toolbar { if !original.isPlaying { ToolbarItem { ZoomButtons(zoom: $zoom) } } }
         .actionBar {
-            // Each item has buttons of its own. A press that began on those of the last one does nothing.
-            Button("Delete", systemImage: MonthAnswer.delete.symbol, role: .destructive) { answer(.delete) }
-                .key(.delete)
-                .id(row.id)
-            Button("Keep", systemImage: MonthAnswer.keep.symbol) { answer(.keep) }
-                .key(.keep)
-                .id(row.id)
+            HStack(spacing: 12) {
+                // Large, it would leave the other two no room. So it is like the buttons in the bars of iOS.
+                MonthUndo(run: run)
+                    .labelStyle(.iconOnly)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .accessibilityShowsLargeContentViewer()
+                // Each item has buttons of its own. A press that began on those of the last one does nothing.
+                BesideOrBelow(room: .shared) {
+                    Button("Delete", systemImage: MonthAnswer.delete.symbol, role: .destructive) { answer(.delete) }
+                        .key(.delete)
+                        .id(row.id)
+                    Button("Keep", systemImage: MonthAnswer.keep.symbol) { answer(.keep) }
+                        .key(.keep)
+                        .id(row.id)
+                }
+                // One word can't go on two lines. Where the largest text leaves too little room for it, it gets smaller.
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            }
         }
         .onChange(of: row.id, initial: true) { _, now in
             original.close()
             zoom = Zoom()
             viewed = now
+            // The buttons are in reach wherever the page is, and nobody should answer for a picture out of view.
+            scroll.scrollTo(edge: .top)
             // At first too: Undo and Review again bring this back in the place of the last screen.
             isRead = now
         }
@@ -77,14 +93,9 @@ struct MonthDeck: View {
 
     private func answer(_ answer: MonthAnswer) { Task { await run.take(answer, on: row.id, in: session) } }
 
-    private var header: some View {
-        BesideOrBelow(alignment: .center) {
-            // The card says it too.
-            Text("\(position) of \(total)").font(.headline).monospacedDigit().accessibilityHidden(true)
-            undo
-        }
-        .frame(maxWidth: 560)
-        .padding(.horizontal)
+    private var place: some View {
+        // The card says it too.
+        Text("\(position) of \(total)").font(.headline).monospacedDigit().accessibilityHidden(true)
     }
 
     private var cards: some View {

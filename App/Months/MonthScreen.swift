@@ -35,9 +35,9 @@ private struct MonthPage: View {
             if run.order == nil {
                 GatheringView()
             } else if let row = upcoming.first.flatMap({ session.index.rows[$0] }) {
-                MonthDeck(month: month, run: run, row: row, next: upcoming.dropFirst().first, undo: undoButton)
+                MonthDeck(month: month, run: run, row: row, next: upcoming.dropFirst().first)
             } else {
-                MonthEnd(month: month, run: run, undo: undoButton)
+                MonthEnd(month: month, run: run)
             }
         }
         .navigationTitle(month.name)
@@ -48,23 +48,18 @@ private struct MonthPage: View {
         }
         .onChange(of: upcoming.first, initial: true) { _, item in run.show(item, in: session) }
     }
-
-    private var undoButton: MonthUndo {
-        MonthUndo(isPossible: run.canUndo(in: session)) { Task { await run.undo(in: session) } }
-    }
 }
 
+/// Takes the last answer back. It is always in view, at the foot of both screens of a month and at the same place there.
 struct MonthUndo: View {
-    let isPossible: Bool
-    let action: () -> Void
+    let run: MonthRun
+
+    @Environment(Session.self) private var session
 
     var body: some View {
-        Button("Undo", systemImage: "arrow.uturn.backward", action: action)
+        Button("Undo", systemImage: "arrow.uturn.backward") { Task { await run.undo(in: session) } }
             .buttonStyle(.roomy)
-            // One word can't go on two lines. Where the largest text leaves too little room for it, it gets smaller.
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .disabled(!isPossible)
+            .disabled(!run.canUndo(in: session))
             .key(.undo)
     }
 }

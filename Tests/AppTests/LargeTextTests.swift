@@ -38,4 +38,24 @@ import Testing
         try await screen.untilDrawn()
         #expect(inList == outside)
     }
+
+    /// There the page of a month is longer than the screen, and Delete and Keep are in reach at every place of it.
+    @Test func theNextPhotoOfAMonthComesUpWithItsPicture() async throws {
+        // A month begins with its oldest photo.
+        let album = try await Album(["later"], ["earlier"])
+        album.pictures.paints = ["earlier": .magenta, "later": .green]
+        let month = try #require(album.session.overview.months.months.first)
+        album.navigator.go(to: .months, [.month(month.month, start: month.start)])
+        let screen = try await OnScreen(album)
+        defer { screen.close() }
+        screen.window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
+        try await screen.until("The first photo") { screen.paints() == [.magenta] }
+        try await screen.untilDrawn()
+
+        let page = try #require(screen.lists.first)
+        page.contentOffset.y = page.contentSize.height
+        try await screen.until("The end of the page") { screen.paints().isEmpty }
+        try await screen.press("k")
+        try await screen.until("The next photo") { screen.paints() == [.green] }
+    }
 }
