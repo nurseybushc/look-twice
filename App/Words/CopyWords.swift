@@ -47,14 +47,15 @@ nonisolated extension CopyStanding {
 }
 
 nonisolated extension CopyRefusal {
+    /// Why a job did not start. It stands in the list for as long as the user leaves it there.
     var line: LocalizedStringResource {
         switch self {
         case .switchedOff: "Smaller copies are switched off in this version."
         case .needsFullAccess: "Smaller copies need access to your whole library, because iOS hides albums otherwise."
         case .anotherJobRuns: "Another copy is being made. One runs at a time."
-        case .unavailable: "This can’t be found in your library any more."
+        case .unavailable: "This could not be found in your library."
         case .locked(let locks): locks.line ?? "It is in use right now."
-        case .notOffered: "No smaller copy is offered for this."
+        case .notOffered: "No smaller copy was offered for this."
         case .needsOverride: "This video is edited, and the copy makes the edits permanent."
         case .journalFailed: "The job could not be written down on this device, so it did not start. Check that there is some space left."
         }
@@ -107,7 +108,7 @@ nonisolated extension CopyFault {
         case .logOrRAW: CopyExclusion.logOrRAW.line
         case .unreadable: CopyExclusion.unreadable.line
         case .exportFailed: "The file could not be written."
-        case .noSpace: "There is not enough space on this device."
+        case .noSpace: "There was not enough space on this device."
         case .originalUnread: "The original could not be read again, so the copy could not be checked."
         case .notSmaller: "The copy would save too little."
         case .duration: "Its length differs."

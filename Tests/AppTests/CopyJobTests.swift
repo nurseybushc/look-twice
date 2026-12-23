@@ -106,9 +106,7 @@ import Testing
         desk.library.remove(["a"])
         desk.ask(for: "a")
         try await desk.until { desk.session.message != nil }
-        #expect(
-            desk.session.message?.text
-                == "No smaller copy was made. This can’t be found in your library any more.")
+        #expect(desk.session.message?.text == "No smaller copy was made. This could not be found in your library.")
         #expect(desk.runner.refused.map(\.id) == ["a"])
     }
 
