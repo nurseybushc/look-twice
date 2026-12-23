@@ -189,7 +189,8 @@ class AppTestCase: UITestCase {
         while !confirm.exists || request.exists, steps < 60 {
             // In this order, because the last line can come on screen in between.
             XCTAssertFalse(confirm.exists && confirm.isEnabled && request.exists, "Confirm does not wait.")
-            if button.exists, button.isHittable, isClearOfBars(button) { button.tap() } else { scroll(1, across: 0.7) }
+            let isInReach = button.exists && isClearOfBars(button) && button.isInReach(on: app)
+            if isInReach { button.tap() } else { scroll(1, across: 0.7) }
             steps += 1
         }
         XCTAssertLessThan(steps, 60, "The statements have no end.")
@@ -213,7 +214,7 @@ class AppTestCase: UITestCase {
         let first = all.firstMatch
         func found(atEnd isEnd: Bool = false) -> XCUIElement? {
             func isRight(_ element: XCUIElement) -> Bool {
-                !toTap || element.isHittable && (isEnd || isClearOfBars(element))
+                !toTap || (isEnd || isClearOfBars(element)) && element.isInReach(on: app)
             }
             guard first.exists else { return nil }
             return isRight(first) ? first : all.allElementsBoundByIndex.dropFirst().first(where: isRight)

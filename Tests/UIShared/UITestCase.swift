@@ -37,3 +37,12 @@ class UITestCase: XCTestCase {
         XCTAssertTrue(wait(for: state, timeout: 180), failure, file: file, line: line)
     }
 }
+
+@MainActor extension XCUIElement {
+    /// Whether a tap on its middle gets to it. Of a row that ends under a bar, with its middle off the screen, XCTest
+    /// doesn’t say no. It fails the test.
+    func isInReach(on app: XCUIApplication) -> Bool {
+        let frame = frame
+        return app.frame.contains(CGPoint(x: frame.midX, y: frame.midY)) && isHittable
+    }
+}

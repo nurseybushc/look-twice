@@ -66,7 +66,7 @@ class PhotosTestCase: UITestCase {
 
     /// Goes down a list until this is on the screen. A list makes its rows only when they come near it.
     @discardableResult func scroll(to element: XCUIElement) -> XCUIElement {
-        for _ in 0..<8 where !(element.exists && element.isHittable) { swipeUp() }
+        for _ in 0..<8 where !(element.exists && element.isInReach(on: self)) { swipeUp() }
         return element
     }
 
