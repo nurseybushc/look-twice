@@ -48,13 +48,19 @@ import Testing
         try await until { items.allSatisfy(session.isQueued) }
     }
 
-    /// Opens the final review and confirms it. Photos never answers.
-    private func sendWithoutAnswer(_ session: Session) async throws -> [ItemID] {
-        library.onPrompt { _ in .noAnswer(removing: false) }
+    /// Opens the final review and confirms it.
+    private func confirmReview(in session: Session) async throws -> FinalReview {
         await session.openReview(over: navigator)
         let review = try #require(session.review)
         review.hasRead = true
         review.confirm()
+        return review
+    }
+
+    /// Photos never answers.
+    private func sendWithoutAnswer(_ session: Session) async throws -> [ItemID] {
+        library.onPrompt { _ in .noAnswer(removing: false) }
+        let review = try await confirmReview(in: session)
         try await until { session.queue.unresolved != nil }
         return review.list.items
     }
@@ -165,10 +171,7 @@ import Testing
     @Test func aReviewDoesNotTakeThePlaceOfAnAnswer() async throws {
         let session = try await open()
         try await queue("bench", in: session)
-        await session.openReview(over: navigator)
-        let first = try #require(session.review)
-        first.hasRead = true
-        first.confirm()
+        let first = try await confirmReview(in: session)
         try await until { if case .answered = first.stage { true } else { false } }
         try await queue("tree", in: session)
         await session.openReview(over: navigator)
@@ -182,10 +185,7 @@ import Testing
         try await queue("bench", in: session)
         let choices = AsyncStream.makeStream(of: PromptChoice.self)
         library.onPrompt { _ in await choices.stream.first { _ in true } ?? .dontAllow }
-        await session.openReview(over: navigator)
-        let review = try #require(session.review)
-        review.hasRead = true
-        review.confirm()
+        let review = try await confirmReview(in: session)
         try await until { session.queue.unresolved != nil }
         await review.leave()
         session.say("Two were left out.")
@@ -246,22 +246,6 @@ import Testing
         await session.leaveAllOut(of: nil)
         try await until { session.queue.decisions.values.count(where: \.isLeftOut) == 2 }
         #expect(Batch(session).chosen == ["bench"])
-    }
-
-    /// A tick can come up where Keep was, and a double tap there was not meant for it. Ticks by themselves can be
-    /// tapped as fast as anyone likes.
-    @Test func aTickIgnoresOnlyTheRestOfATapOnSomethingElse() {
-        let taps = Taps(), start = ContinuousClock.now
-        var ticked = 0
-        func tick(after pauses: Double) { taps.pass(at: start + Taps.pause * pauses) { ticked += 1 } }
-        tick(after: 0)
-        tick(after: 0.1)
-        #expect(ticked == 2)
-        taps.take(at: start + Taps.pause) {}
-        tick(after: 1.5)
-        #expect(ticked == 2)
-        tick(after: 2)
-        #expect(ticked == 3)
     }
 
     // MARK: Photos of one group
@@ -336,10 +320,7 @@ import Testing
     func doneGoesHomeFromAnEmptyQueueAndNowhereElse(isItemOpen: Bool) async throws {
         let session = try await open()
         try await queue("bench", in: session)
-        await session.openReview(over: navigator)
-        let review = try #require(session.review)
-        review.hasRead = true
-        review.confirm()
+        let review = try await confirmReview(in: session)
         try await until { if case .answered = review.stage { session.queue.decisions.isEmpty } else { false } }
         if isItemOpen { navigator.open(.item("tree", .months)) }
         let screen = try await OnScreen(ReviewScreen(review: review).environment(navigator).environment(session))

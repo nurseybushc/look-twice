@@ -13,6 +13,12 @@ import Testing
         }
     }
 
+    /// Everywhere else in the app, marked means marked for deletion.
+    @Test func aFavoriteIsNotCalledMarked() {
+        let reason = PhotoGroup.Reason.field(.marked)
+        for line in [reason.keeperLine, reason.otherLine] { #expect(!String(localized: line).contains("marked")) }
+    }
+
     @Test func theUsersOwnChoiceIsCalledThat() {
         for line in [PhotoGroup.Reason.chosenByUser.keeperLine, PhotoGroup.Reason.chosenByUser.otherLine] {
             #expect(String(localized: line).hasPrefix("You chose"))

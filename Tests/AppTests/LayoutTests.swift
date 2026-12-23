@@ -29,7 +29,6 @@ import Testing
         photos.gates = gates
         let model = photos.app()
         await model.start()
-        await model.library?.engine.setSharesLibrary(false)
         return model
     }
 

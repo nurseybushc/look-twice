@@ -8,7 +8,7 @@ import UIKit
         let center = NotificationCenter(), conditions = DeviceConditions(center)
         var changes = conditions.updates().makeAsyncIterator()
         func next(_ isAllowed: Bool) async {
-            while let now = await changes.next(), now != isAllowed {}
+            while let now = await changes.next(isolation: #isolation), now != isAllowed {}
             #expect(conditions.allowsWork == isAllowed)
         }
         await next(true)

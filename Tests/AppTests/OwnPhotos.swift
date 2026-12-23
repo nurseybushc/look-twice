@@ -1,6 +1,5 @@
 import Foundation
 import LookTwiceFake
-import Synchronization
 import Testing
 
 @testable import LookTwice
@@ -24,7 +23,7 @@ struct OwnPhotos {
 
     /// The next launch.
     /// - Parameter reader: what stands between the app and the library.
-    func session(through reader: HeldLibrary? = nil) async throws -> Session {
+    func session(through reader: (any PhotoLibrary)? = nil) async throws -> Session {
         let manifest = try SampleManifest.load()
         let looks = FakeAnalyzer()
         for item in manifest.items { if let look = item.look { looks.set(look: look, for: item.id) } }
@@ -36,7 +35,9 @@ struct OwnPhotos {
 
     /// The whole app at its next launch.
     /// - Parameter askForAccess: stands in for iOS.
-    func app(through reader: HeldLibrary? = nil, askForAccess: @escaping () async -> Void = {}) -> AppModel {
+    func app(
+        through reader: (any PhotoLibrary)? = nil, askForAccess: @escaping () async -> Void = {}
+    ) -> AppModel {
         let own = OwnLibrary {
             try await session(through: reader)
         } askForAccess: {
@@ -64,69 +65,4 @@ extension AppModel {
         showsWelcome = false
         UserDefaults.standard.removeObject(forKey: "hasSeenWelcome")
     }
-}
-
-/// Reads no further than a test lets it, as a large library takes its time.
-nonisolated final class HeldLibrary: PhotoLibrary {
-    private let library: FakeLibrary
-    private let gate = DispatchSemaphore(value: 0)
-    private let state = Mutex((isReading: false, rounds: 0))
-
-    init(_ library: FakeLibrary) { self.library = library }
-
-    func letGo() { gate.signal() }
-    /// How often everything was read from the start.
-    var rounds: Int { state.withLock(\.rounds) }
-
-    /// The engine takes the token once all else is settled. After that it reads.
-    func historyToken() -> HistoryToken? {
-        state.withLock { $0.isReading = true }
-        return library.historyToken()
-    }
-
-    func identifiers() -> [ItemID] {
-        state.withLock { if $0.isReading { $0.rounds += 1 } }
-        return library.identifiers()
-    }
-
-    /// One item by itself is what a decision looks at, and that goes through.
-    func items(_ ids: Set<ItemID>) -> [ItemID: LibraryItem] {
-        if ids.count > 1, state.withLock(\.isReading) {
-            gate.wait()
-            gate.signal()
-        }
-        return library.items(ids)
-    }
-
-    func items(capturedNear dates: Set<Date>) -> [LibraryItem] { library.items(capturedNear: dates) }
-    func access() -> PhotosAccess { library.access() }
-    func history(since token: HistoryToken) throws(HistoryUnavailable) -> Set<ItemID> {
-        try library.history(since: token)
-    }
-    func notices() -> AsyncStream<LibraryNotice> { library.notices() }
-}
-
-/// Is never done with a photo, unless it is told to stop.
-nonisolated struct EndlessAnalyzer: ImageAnalyzer {
-    let featurePrintRevision = 2
-
-    func featurePrint(of item: ItemID) async throws(AnalysisSkip) -> any FeaturePrint {
-        try? await Task.sleep(for: .seconds(100_000))
-        throw .failed
-    }
-
-    func scores(of item: ItemID) async throws(AnalysisSkip) -> ImageScores {
-        try? await Task.sleep(for: .seconds(100_000))
-        throw .failed
-    }
-}
-
-/// Does what must not have to wait for something that is held.
-func inTime(_ location: SourceLocation = #_sourceLocation, _ work: @escaping () async -> Void) async throws {
-    var isDone = false
-    Task {
-        await work()
-        isDone = true
-    }
-    try await until(location) { isDone }
 }

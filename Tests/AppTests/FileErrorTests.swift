@@ -9,7 +9,7 @@ import Testing
 
 /// Why something could not be read or written, from the error iOS gives to what the user is told. None of this needs a
 /// library.
-@Suite struct ReasonTests {
+@Suite nonisolated struct FileErrorTests {
     @Test(arguments: [
         (PHPhotosErrorDomain, PHPhotosError.networkAccessRequired.rawValue, ItemFileError.notOnDevice),
         (PHPhotosErrorDomain, PHPhotosError.networkError.rawValue, .notOnDevice),

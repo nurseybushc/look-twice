@@ -63,13 +63,6 @@ import Testing
         #expect(try await !app(.declined).needsSharedLibraryAnswer)
     }
 
-    @Test func theScreenBelowTakesNoKeysWhileItIsOpen() {
-        let navigator = Navigator()
-        #expect(navigator.isInFront(nil))
-        navigator.hasQuestion = true
-        #expect(!navigator.isInFront(nil))
-    }
-
     // MARK: The answer
 
     /// What the app has stored goes when the library is another one, and the answer with it.

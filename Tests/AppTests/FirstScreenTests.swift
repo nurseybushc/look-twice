@@ -1,9 +1,10 @@
 import Foundation
-import LookTwiceCore
 import LookTwiceFake
+import Synchronization
 import Testing
 
 @testable import LookTwice
+@testable import LookTwiceCore
 
 /// When the first screen comes up, and what it may say by then. One after the other, because most of them hold up a
 /// thread, and a build machine has three. So every test that holds back a library is in here.
@@ -280,4 +281,69 @@ import Testing
         await asking.value
         #expect(engine.status.value.app.sharesLibrary == false)
     }
+}
+
+/// Reads no further than a test lets it, as a large library takes its time.
+private nonisolated final class HeldLibrary: PhotoLibrary {
+    private let library: FakeLibrary
+    private let gate = DispatchSemaphore(value: 0)
+    private let state = Mutex((isReading: false, rounds: 0))
+
+    init(_ library: FakeLibrary) { self.library = library }
+
+    func letGo() { gate.signal() }
+    /// How often everything was read from the start.
+    var rounds: Int { state.withLock(\.rounds) }
+
+    /// The engine takes the token once all else is settled. After that it reads.
+    func historyToken() -> HistoryToken? {
+        state.withLock { $0.isReading = true }
+        return library.historyToken()
+    }
+
+    func identifiers() -> [ItemID] {
+        state.withLock { if $0.isReading { $0.rounds += 1 } }
+        return library.identifiers()
+    }
+
+    /// One item by itself is what a decision looks at, and that goes through.
+    func items(_ ids: Set<ItemID>) -> [ItemID: LibraryItem] {
+        if ids.count > 1, state.withLock(\.isReading) {
+            gate.wait()
+            gate.signal()
+        }
+        return library.items(ids)
+    }
+
+    func items(capturedNear dates: Set<Date>) -> [LibraryItem] { library.items(capturedNear: dates) }
+    func access() -> PhotosAccess { library.access() }
+    func history(since token: HistoryToken) throws(HistoryUnavailable) -> Set<ItemID> {
+        try library.history(since: token)
+    }
+    func notices() -> AsyncStream<LibraryNotice> { library.notices() }
+}
+
+/// Is never done with a photo, unless it is told to stop.
+private nonisolated struct EndlessAnalyzer: ImageAnalyzer {
+    let featurePrintRevision = 2
+
+    func featurePrint(of item: ItemID) async throws(AnalysisSkip) -> any FeaturePrint {
+        try? await Task.sleep(for: .seconds(100_000))
+        throw .failed
+    }
+
+    func scores(of item: ItemID) async throws(AnalysisSkip) -> ImageScores {
+        try? await Task.sleep(for: .seconds(100_000))
+        throw .failed
+    }
+}
+
+/// Does what must not have to wait for something that is held.
+private func inTime(_ location: SourceLocation = #_sourceLocation, _ work: @escaping () async -> Void) async throws {
+    var isDone = false
+    Task {
+        await work()
+        isDone = true
+    }
+    try await until(location) { isDone }
 }

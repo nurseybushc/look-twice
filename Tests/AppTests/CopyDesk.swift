@@ -6,7 +6,7 @@ import Testing
 @testable import LookTwice
 @testable import LookTwiceCore
 
-/// The app on a library in memory in which it may make smaller copies. In CI the gate for those is closed.
+/// The app on a library in memory, with its gate for smaller copies open.
 final class CopyDesk {
     let library = FakeLibrary()
     let files: HeldFiles

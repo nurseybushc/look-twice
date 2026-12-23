@@ -8,6 +8,7 @@ import Testing
 @Suite struct KeptPlaceTests {
     private let navigator = Navigator()
     private let group = PhotoGroup.ID(rawValue: "group")
+    private let other = Step.group(PhotoGroup.ID(rawValue: "other"))
 
     @Test func aComparisonIsKeptUntilItIsClosed() {
         let comparison = Step.compare(group, "a", "b")
@@ -21,6 +22,37 @@ import Testing
         navigator.back()
         // Opened again, it starts with the photos it is opened for.
         #expect(navigator.photosShown == [Step.group(group): ["c"]])
+    }
+
+    @Test func aGroupThatIsClosedForgetsItsPhotoAndNoOther() {
+        openAnotherGroup()
+        navigator.open(.group(group))
+        navigator.photosShown[.group(group)] = ["b"]
+        navigator.back()
+        #expect(navigator.photosShown.isEmpty)
+        #expect(photosOfTheOther == ["d"])
+    }
+
+    @Test func aGroupThatIsOpenedStartsWhereItsStepSays() {
+        openAnotherGroup()
+        let step = Step.group(group, at: "a")
+        // Left over, as from a view that went away late.
+        navigator.photosShown[step] = ["b"]
+        navigator.open(step)
+        #expect(navigator.photosShown.isEmpty)
+        #expect(photosOfTheOther == ["d"])
+    }
+
+    /// Opens it from the queue, and goes on to Similar.
+    private func openAnotherGroup() {
+        navigator.go(to: .queue, [other])
+        navigator.photosShown[other] = ["d"]
+        navigator.go(to: .similar)
+    }
+
+    private var photosOfTheOther: [ItemID]? {
+        navigator.tab = .queue
+        return navigator.photosShown[other]
     }
 
     /// The queue opens a group at the photo that is queued, and Similar can have the same group open at another one.

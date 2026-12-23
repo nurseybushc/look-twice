@@ -12,7 +12,7 @@ import Testing
     private let listRow = UUID()
 
     /// Until nothing more would come of the questions so far.
-    private func settle(_ desk: CopyDesk, _ item: ItemID) async throws {
+    private func settle(_ item: ItemID) async throws {
         try await until { offers[item] != nil }
         try await Task.sleep(for: .milliseconds(30))
     }
@@ -27,7 +27,7 @@ import Testing
         try await Task.sleep(for: .milliseconds(30))
         #expect(desk.files.items(.look) == ["a"])
         desk.files.letGo(.look)
-        try await settle(desk, "b")
+        try await settle("b")
         #expect(desk.files.items(.look) == ["a", "b"])
     }
 
@@ -39,7 +39,7 @@ import Testing
         offers.ask(about: [desk.row("c")], for: sheet, in: desk.session)
         offers.passOver(listRow)
         desk.files.letGo(.look)
-        try await settle(desk, "c")
+        try await settle("c")
         #expect(desk.files.items(.look) == ["a", "c"])
     }
 
@@ -51,7 +51,7 @@ import Testing
         offers.ask(about: [desk.row("b")], for: sheet, in: desk.session)
         offers.passOver(listRow)
         desk.files.letGo(.look)
-        try await settle(desk, "b")
+        try await settle("b")
         #expect(!offers.isOpen(desk.row("b"), in: desk.session))
     }
 
@@ -61,7 +61,7 @@ import Testing
         offers.ask(about: [desk.row("a"), desk.row("b")], for: listRow, in: desk.session)
         offers.ask(about: [desk.row("b")], for: sheet, in: desk.session)
         desk.files.letGo(.look)
-        try await settle(desk, "b")
+        try await settle("b")
         #expect(desk.files.items(.look) == ["a", "b"])
     }
 
@@ -70,10 +70,10 @@ import Testing
         let desk = try await CopyDesk(.video("a"), .video("b", isLarge: false))
         desk.library.setOnDevice(false, "b")
         offers.ask(about: [desk.row("a")], for: sheet, in: desk.session)
-        try await settle(desk, "a")
+        try await settle("a")
         #expect(offers.lastMove == nil)
         offers.ask(about: [desk.row("b")], for: sheet, in: desk.session)
-        try await settle(desk, "b")
+        try await settle("b")
         #expect(offers.lastMove != nil)
     }
 
@@ -82,9 +82,9 @@ import Testing
     @Test func anItemIsLookedAtAgainOnlyOnceItHasChanged() async throws {
         let desk = try await CopyDesk(.video("a"))
         offers.ask(about: [desk.row("a")], for: sheet, in: desk.session)
-        try await settle(desk, "a")
+        try await settle("a")
         offers.ask(about: [desk.row("a")], for: sheet, in: desk.session)
-        try await settle(desk, "a")
+        try await settle("a")
         #expect(desk.files.items(.look) == ["a"])
 
         desk.library.edit("a")
@@ -101,7 +101,7 @@ import Testing
         let rows = [desk.row("a"), desk.row("b")]
         desk.library.setOnDevice(false, "a")
         offers.ask(about: rows, for: sheet, in: desk.session)
-        try await settle(desk, "b")
+        try await settle("b")
         #expect(offers.reason(for: rows[0], in: desk.session) != nil)
 
         desk.library.setOnDevice(true, "a")
@@ -118,7 +118,7 @@ import Testing
         desk.library.holdNotices()
         desk.library.remove(["a"])
         offers.ask(about: [desk.row("a")], for: sheet, in: desk.session)
-        try await settle(desk, "a")
+        try await settle("a")
         #expect(offers.reason(for: desk.row("a"), in: desk.session) == CopyRefusal.unavailable.line)
 
         desk.library.add(.video("a"))
@@ -131,7 +131,7 @@ import Testing
     @Test func theJobThatTheSheetHasStartedAsksForNoOtherLook() async throws {
         let desk = try await CopyDesk(.video("a"))
         offers.ask(about: [desk.row("a")], for: sheet, in: desk.session)
-        try await settle(desk, "a")
+        try await settle("a")
         try await desk.startCopy(of: "a")
         #expect(!offers.isOpen(desk.row("a"), in: desk.session))
     }
@@ -140,7 +140,7 @@ import Testing
         let desk = try await CopyDesk(.video("a"))
         try await desk.startCopy(of: "a")
         offers.ask(about: [desk.row("a")], for: sheet, in: desk.session)
-        try await settle(desk, "a")
+        try await settle("a")
         #expect(offers.reason(for: desk.row("a"), in: desk.session) == Lock.copyJob.line)
     }
 }

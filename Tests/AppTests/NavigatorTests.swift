@@ -77,10 +77,13 @@ import Testing
         #expect(!navigator.isInFront(nil, onTab: .home))
     }
 
-    @Test func nothingIsInFrontOfASheetOrTheFinalReview() {
+    @Test func nothingIsInFrontOfASheetAQuestionOrTheFinalReview() {
         navigator.hasSheet = true
         #expect(!navigator.isInFront(nil))
         navigator.hasSheet = false
+        navigator.hasQuestion = true
+        #expect(!navigator.isInFront(nil))
+        navigator.hasQuestion = false
         navigator.isCovered = true
         #expect(!navigator.isInFront(nil, onTab: .home))
     }

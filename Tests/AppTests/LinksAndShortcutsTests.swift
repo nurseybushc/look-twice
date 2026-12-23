@@ -201,6 +201,7 @@ import Testing
         let model = try await app(.full)
         let session = try #require(model.session)
         model.navigator.go(to: .queue)
+        try await until { session.isQueued("bench") }
         await session.openReview(over: model.navigator)
         let review = try #require(session.review)
         let before = try Kept(model)
