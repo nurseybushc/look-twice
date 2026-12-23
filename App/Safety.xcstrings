@@ -1,0 +1,310 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "notice.keptItemMissing %lld %lld %@" : {
+      "comment" : "Notice on Home. First number: kept photos or copies that could no longer be found. Second number: items of the batch that could not be found after it. The app may not know whether they were deleted, so the text must not say that. Last: the date and time of the batch. The notice stays until the user has read it, and by then something may be back, so it tells what happened and not what is so now. It must not promise that anything can be brought back.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@missing@ %#@batch@"
+          },
+          "substitutions" : {
+            "missing" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "An item you kept could no longer be found. It may have been deleted, hidden or dropped from a limited selection, here or on another device."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg items you kept could no longer be found. They may have been deleted, hidden or dropped from a limited selection, here or on another device."
+                    }
+                  }
+                }
+              }
+            },
+            "batch" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "The batch of %3$@ rested on this. One item of that batch could not be found afterwards. Recently Deleted in Photos may still show it."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "The batch of %3$@ rested on this. %arg items of that batch could not be found afterwards. Recently Deleted in Photos may still show them."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "notice.keptItemMissing.title" : {
+      "comment" : "Title of the notice about a kept photo that is gone.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something you kept could not be found"
+          }
+        }
+      }
+    },
+    "result.missingSupports %lld" : {
+      "comment" : "Result screen. The number counts photos or copies the user kept, which could not be found after the delete. It must not promise that anything can be brought back.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "An item you kept could not be found afterwards. It may have been deleted, hidden or dropped from a limited selection, here or on another device. Recently Deleted in Photos may still show what this batch removed."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items you kept could not be found afterwards. They may have been deleted, hidden or dropped from a limited selection, here or on another device. Recently Deleted in Photos may still show what this batch removed."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "secondLook.alsoEmptied %lld" : {
+      "comment" : "Follows the days and months named in the same notice, and counts the rest. “That this app can see” must not go.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "It also removes every photo and video that this app can see from %lld more day or month."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "It also removes every photo and video that this app can see from %lld more days or months."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "secondLook.emptied %@" : {
+      "comment" : "Second-look notice on the final review. The placeholder is a day or a month, such as May 4, 2026. “That this app can see” must not go: hidden photos and photos outside a limited selection are not counted.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This list removes every photo and video from %@ that this app can see."
+          }
+        }
+      }
+    },
+    "secondLook.notCounted" : {
+      "comment" : "Ends the notice about days and months.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshots and screen recordings don’t count here. To keep an item, go back to the queue."
+          }
+        }
+      }
+    },
+    "secondLook.onlyHere %lld %lld" : {
+      "comment" : "Second-look notice at a photo that shows more faces than the photo its group keeps. It only counts faces and must not say who is in the photo. First number: faces in this photo. Second number: faces in the keeper, which can be 0.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@faces@ here, %2$lld in the keeper"
+          },
+          "substitutions" : {
+            "faces" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg face"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg faces"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "secondLook.silentStill" : {
+      "comment" : "Second-look notice beside a still made from a Live Photo, in the place where the original has its Play button.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This still has neither motion nor sound."
+          }
+        }
+      }
+    },
+    "statement.everyDevice" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Always shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With iCloud Photos on, these photos are deleted from every device on the account."
+          }
+        }
+      }
+    },
+    "statement.livePhoto" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Shown when the list holds a Live Photo.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Live Photo is deleted together with its video."
+          }
+        }
+      }
+    },
+    "statement.onlyVersion" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Shown when the list holds a copy whose original is gone.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A smaller copy made by this app is the only version left once its original is gone."
+          }
+        }
+      }
+    },
+    "statement.originalWithCopy" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Shown when the list holds an original that has a smaller copy.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An original with a smaller copy is deleted at its full quality, and the copy cannot bring that back."
+          }
+        }
+      }
+    },
+    "statement.personalLibraryOnly" : {
+      "comment" : "Follows the statement about an original with a smaller copy, for a user who shares a library.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copy is in the Personal Library only."
+          }
+        }
+      }
+    },
+    "statement.raw" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Shown when the list holds a RAW photo.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A RAW photo is deleted together with any JPEG paired with it."
+          }
+        }
+      }
+    },
+    "statement.recentlyDeleted" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Always shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted photos usually stay in Recently Deleted for 30 days. If iCloud storage is over its limit, they are deleted at once and cannot be recovered."
+          }
+        }
+      }
+    },
+    "statement.sharedLibrary" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Always shown. A user who shares a library has to tick it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In a Shared Library, a deleted photo disappears for everyone, and only the person who added it can recover it."
+          }
+        }
+      }
+    },
+    "statement.supportMayBeGone" : {
+      "comment" : "Final review statement. A fluent reader has to approve every translation. Shown when a delete rests on a photo the user keeps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photo you are keeping may already be deleted on another device, or by someone who shares your library. This device learns of that only when iCloud syncs."
+          }
+        }
+      }
+    },
+    "statement.untestedCopy %@" : {
+      "comment" : "Follows the statement about an original with a smaller copy. The placeholder is the item’s kind and date.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copy of this item is not a tested replacement for it as it is now: %@"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

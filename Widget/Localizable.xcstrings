@@ -1,0 +1,105 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%lld items in the delete queue" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item in the delete queue"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items in the delete queue"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld months left to review" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld month left to review"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld months left to review"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld photos left out of the comparison" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photo left out of the comparison"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld photos left out of the comparison"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Counts" : {
+
+    },
+    "Delete queue" : {
+
+    },
+    "Items in the delete queue, months left to review and photos left out, as of the last time Look Twice was open." : {
+
+    },
+    "Left out" : {
+
+    },
+    "Months left" : {
+
+    },
+    "Months to review" : {
+
+    },
+    "Open Look Twice to see your counts here." : {
+
+    },
+    "Photos left out" : {
+
+    },
+    "Queue" : {
+
+    },
+    "When last open" : {
+
+    },
+    "When Look Twice was last open" : {
+
+    }
+  },
+  "version" : "1.0"
+}

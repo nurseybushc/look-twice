@@ -1,0 +1,103 @@
+import LookTwiceCore
+import SwiftUI
+
+/// Days and months the list would empty. It can only give a reason to keep, so it blocks nothing.
+struct GapsNotice: View {
+    let gaps: MemoryGaps
+    let heard: AccessibilityFocusState<ReviewPart?>.Binding
+    let show: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Take a second look")
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused(heard, equals: .gaps)
+            ForEach(gaps.named) { entry in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Image(systemName: "calendar").foregroundStyle(.secondary).accessibilityHidden(true)
+                    Text(entry.line)
+                }
+            }
+            if gaps.unnamed > 0 { Text(SafetyWords.alsoEmptied(gaps.unnamed)) }
+            Text(SafetyWords.notCounted)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Button("Show the photos", action: show).buttonStyle(.roomy).key(.showPhotos)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Every day and month the list would empty, with its photos.
+struct GapsScreen: View {
+    let review: FinalReview
+    let open: (ReviewStep) -> Void
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 28) {
+                ForEach(review.gaps.entries) { entry in
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(entry.name).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                        Text(entry.line)
+                        ItemGrid(items: entry.items) { row in
+                            Button { open(.item(row.id)) } label: { ItemTile(row: row) {} }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(session.spokenName(of: row))
+                                .accessibilityInputLabels([row.spokenName])
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .readablePage)
+            .padding()
+            .frame(maxWidth: .infinity)
+        }
+        .navigationTitle("Second look")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// One item of the list, as large as it fits. The list is frozen, so there is nothing to decide here.
+struct ReviewItemScreen: View {
+    let review: FinalReview
+    let entry: Snapshot.Entry
+
+    @Environment(Session.self) private var session
+    @State private var original = Original()
+    @State private var zoom = Zoom()
+    @State private var height = 0.0
+
+    var body: some View {
+        let row = review.row(of: entry)
+        ScrollView {
+            VStack(spacing: 16) {
+                ItemViewer(row: row, original: original, zoom: $zoom).frame(height: height * 0.55)
+                Group {
+                    OriginalButtons(row: row, original: original)
+                    facts(row)
+                }
+                .padding(.horizontal)
+            }
+            .padding(.bottom)
+        }
+        .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
+        .navigationTitle(row.typeName)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem { ZoomButtons(zoom: $zoom) } }
+        .onDisappear { original.close() }
+    }
+
+    private func facts(_ row: AssetRow) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(row.dateText).font(.headline).accessibilityLabel(session.spokenName(of: row))
+            SizeText(size: row.size)
+            if entry.item.isRAW { Text(entry.item.files.compactMap(\.name).formatted()) }
+            if let only = OnlyHere(entry, rows: session.index.rows, gates: session.engine.gates) { Text(only.note) }
+            SupportOf(decision: entry.decision)
+        }
+        .frame(maxWidth: .readable, alignment: .leading)
+    }
+}

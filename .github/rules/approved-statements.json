@@ -1,0 +1,10 @@
+[
+    "With iCloud Photos on, these photos are deleted from every device on the account.",
+    "Deleted photos usually stay in Recently Deleted for 30 days. If iCloud storage is over its limit, they are deleted at once and cannot be recovered.",
+    "In a Shared Library, a deleted photo disappears for everyone, and only the person who added it can recover it.",
+    "A Live Photo is deleted together with its video.",
+    "A RAW photo is deleted together with any JPEG paired with it.",
+    "An original with a smaller copy is deleted at its full quality, and the copy cannot bring that back.",
+    "A smaller copy made by this app is the only version left once its original is gone.",
+    "The photo you are keeping may already be deleted on another device, or by someone who shares your library. This device learns of that only when iCloud syncs."
+]

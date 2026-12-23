@@ -1,0 +1,96 @@
+import LookTwiceCore
+import SwiftUI
+
+/// The ways into the review, each with the number of things that wait there.
+struct ReviewSection: View {
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        let overview = session.overview
+        let groups = overview.groupsToReview.count
+        let months = overview.months.monthsLeft
+        Section("Review") {
+            // A 0 would sound final while more may come.
+            let isFinal = groups > 0 || !session.mayFindGroups
+            PlaceLink(place: .similar, count: isFinal ? groups : nil, spokenCount: "\(groups) groups") {
+                Text("Groups to review")
+            }
+            PlaceLink(place: .months, count: months, spokenCount: "\(months) months") { Text("Left to review") }
+            ForEach(TriageList.Kind.allCases, id: \.self) { kind in
+                if let total = overview.lists[kind]?.total, total.count > 0 {
+                    PlaceLink(place: kind.place, count: total.count, spokenCount: kind.countName(total.count)) {
+                        SizeText(size: total.size)
+                    }
+                }
+            }
+            if !session.places(among: [.copies]).isEmpty {
+                PlaceLink(place: .copies) { Text(copiesLine) }
+            }
+            QueueLink()
+        }
+    }
+
+    private var copiesLine: LocalizedStringResource {
+        if session.status.access != .full { return "Needs access to your whole library" }
+        return session.copying == nil ? "For videos and Live Photos" : "A copy is being made"
+    }
+}
+
+/// The size counts only what could be sent, so what needs another look has a line of its own.
+private struct QueueLink: View {
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        let count = session.queue.decisions.count
+        let queued = session.overview.report.queued
+        let stale = session.queue.needingAnotherLook.count
+        PlaceLink(place: .queue, count: count, spokenCount: "\(count) items") {
+            if session.queue.unresolved != nil { Text("Waiting for Photos") }
+            if count == 0 { Text("Nothing is queued") }
+            if queued.count > 0 { SizeText(size: queued.size) }
+            if stale > 0 { Text("\(stale) items need another look") }
+        }
+    }
+}
+
+nonisolated extension QueueState {
+    /// An item in a request that Photos has not answered was sent, whatever has changed about it since. There is
+    /// nothing to decide about it before the answer.
+    var needingAnotherLook: [Decision] { stale.filter(needsAnotherLook) }
+    func needsAnotherLook(_ decision: Decision) -> Bool {
+        decision.stale != nil && !locks.unresolved.contains(decision.item)
+    }
+}
+
+private struct PlaceLink<Lines: View>: View {
+    let place: Place
+    var count: Int?
+    /// The number with its noun, because a bare one says little when it is read out.
+    var spokenCount: LocalizedStringResource?
+    @ViewBuilder let lines: Lines
+
+    @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric private var column = 28.0
+
+    var body: some View {
+        StepRow(step: .place(place)) {
+            // Not a Label: in a list its longer lines run on under the symbol.
+            Reflow(spacing: 12) {
+                Image(systemName: place.symbol)
+                    .foregroundStyle(Color.accentColor)
+                    .frame(minWidth: textSize.isAccessibilitySize ? nil : column)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(place.name)
+                    VStack(alignment: .leading, spacing: 3) { lines }.font(.subheadline).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let count, let spokenCount {
+                    Text(count, format: .number).foregroundStyle(.secondary).accessibilityLabel(spokenCount)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(place.rawValue)
+        .accessibilityInputLabels([Text(place.name)])
+    }
+}

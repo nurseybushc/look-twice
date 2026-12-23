@@ -1,0 +1,113 @@
+import LookTwiceCore
+import SwiftUI
+
+/// Which library this is, how far it was read, what there is to review and what takes space. Each part is
+/// there only when it has something to say.
+struct HomeScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Session.self) private var session
+    @Environment(Navigator.self) private var navigator
+    @Environment(\.horizontalSizeClass) private var width
+
+    var body: some View {
+        List {
+            NoticeSection()
+            LibraryBanner()
+            if session.isGathering {
+                Section { ReadingRow() }
+            } else if session.index.rows.isEmpty {
+                EmptyLibrary()
+            }
+            // The lists can be used while the rest is still being read.
+            if !session.index.rows.isEmpty {
+                if !session.isGathering { Section { ScanRow() } }
+                ReviewSection()
+                StorageSection()
+            }
+        }
+        .readableRows()
+        .settles(after: model.library?.status.app.notices.map(\.id))
+        .title(of: .home)
+        .toolbar {
+            // The wide layout has it in the sidebar.
+            if RootView.hasTabs(width) {
+                Button { navigator.open(.place(.settings)) } label: {
+                    Label(Place.settings.name, systemImage: Place.settings.symbol)
+                }
+                .accessibilityIdentifier(Place.settings.rawValue)
+            }
+        }
+        // Here and not in the rows, so that each is said once, also while the row is scrolled out of view.
+        .onChange(of: session.overview.report.coverage.waiting > 0) { _, isWaiting in
+            // Nothing waits either while everything is read again.
+            if !isWaiting, !session.isGathering { announce("Photos compared") }
+        }
+        .onChange(of: model.library?.status.app.notices.map(\.id)) { old, _ in
+            let notices = model.library?.status.app.notices ?? []
+            if let new = notices.first(where: { old?.contains($0.id) != true }) { announce(new.title) }
+        }
+    }
+
+    private func announce(_ line: LocalizedStringResource) {
+        if navigator.place == .home { AccessibilityNotification.Announcement(String(localized: line)).post() }
+    }
+}
+
+/// What the user has to know about their own library, also while the sample photos are on screen.
+private struct NoticeSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let library = model.library {
+            ForEach(library.status.app.notices.sorted { $0.rank < $1.rank }) { notice in
+                Section {
+                    Banner(title: notice.title, line: notice.line, symbol: notice.symbol, tint: .orange) {
+                        // The next notice comes up in the place of this one, and nothing tells of it again.
+                        Button("OK") { library.taps.take { await library.engine.dismiss(notice) } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct EmptyLibrary: View {
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        Section {
+            ContentUnavailableView {
+                Label("Nothing to review", systemImage: "photo.on.rectangle.angled")
+            } description: {
+                if session.isSample {
+                    Text("No sample photos are left. They are back the next time the app opens.")
+                } else if session.status.access == .limited {
+                    Text("This app sees only the photos you choose, and there are none right now. Choose more to see them here.")
+                } else {
+                    Text("There are no photos or videos in your library. New ones show up here by themselves.")
+                }
+            }
+        }
+    }
+}
+
+extension Notice {
+    /// A kept photo that is gone comes first: it is the one thing here that may still need the user.
+    fileprivate var rank: Int {
+        switch self {
+        case .keptItemMissing: 0
+        case .attemptSettled: 1
+        case .copyMayBeSaved: 2
+        case .libraryReplaced: 3
+        }
+    }
+
+    fileprivate var symbol: String {
+        switch self {
+        case .keptItemMissing: "exclamationmark.triangle.fill"
+        case .attemptSettled: "questionmark.circle"
+        case .copyMayBeSaved: Place.copies.symbol
+        case .libraryReplaced: "photo.on.rectangle.angled"
+        }
+    }
+}

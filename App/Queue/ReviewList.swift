@@ -1,0 +1,314 @@
+import LookTwiceCore
+import SwiftUI
+
+/// Where Read on leads in the final review.
+enum ReviewPart { case gaps, statements, confirm }
+
+/// The frozen list: how much it is, what it would empty, every item, what was held back, and what deleting
+/// means. Confirm waits until the last part has been on screen.
+struct ReviewList: View {
+    @Bindable var review: FinalReview
+    /// Opens a screen on top of the list.
+    let open: (ReviewStep) -> Void
+    /// Confirm waits for this one.
+    @State private var statements = Reading()
+    /// And not for this one, but Read on does not go past it unseen.
+    @State private var gaps = Reading()
+    /// Where VoiceOver is: at the heading of a part, or at Confirm.
+    @AccessibilityFocusState private var heard: ReviewPart?
+    /// Where it has been. From a heading it reads on by itself and scrolls along.
+    @State private var led: Set<ReviewPart> = []
+    /// The height of the screen, with what the bar takes of it.
+    @State private var space = 0.0
+    /// The width of the list.
+    @State private var width = 0.0
+    /// The least height that leaves room for a bar.
+    @ScaledMetric private var leastHeight = 320.0
+    @ScaledMetric private var tileWidth = 104.0
+    @Environment(Session.self) private var session
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var isListening
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.verticalSizeClass) private var height
+
+    var body: some View { ScrollViewReader { content(of: $0) } }
+
+    private func content(of list: ScrollViewProxy) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                ReviewSummary(review: review)
+                if !review.gaps.entries.isEmpty {
+                    GapsNotice(gaps: review.gaps, heard: $heard) { open(.gaps) }
+                        .modifier(Follow(reading: $gaps))
+                        .id(ReviewPart.gaps)
+                }
+                // Past the pictures, which can be hundreds. It stays, or what is on screen would move up as it goes.
+                if isCramped { readOnButton(in: list).buttonStyle(.roomy(wide: true)) }
+                // Before its width is known, every row would be near.
+                if width > 0 { pictures }
+                if !review.held.isEmpty { HeldBack(held: review.held) }
+                StatementList(review: review, heard: $heard)
+                    .modifier(Follow(reading: $statements))
+                    .id(ReviewPart.statements)
+                if isCramped {
+                    obstacle
+                    confirmButton.buttonStyle(.roomy(prominent: true, wide: true))
+                        .accessibilityFocused($heard, equals: .confirm)
+                        .id(ReviewPart.confirm)
+                }
+            }
+            .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
+            .frame(maxWidth: .readablePage)
+            .padding()
+            .frame(maxWidth: .infinity)
+        }
+        // The part of the screen between the title and the actions. Text under either has not been seen.
+        .coordinateSpace(.named("sight"))
+        .onChange(of: isRead(.statements)) {
+            guard isRead(.statements) else { return }
+            review.hasRead = true
+            // On a large screen Confirm comes on where Review was tapped a moment ago.
+            session.taps.hold()
+        }
+        .onChange(of: heard) { if let heard { led.insert(heard) } }
+        .navigationTitle("Final review")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .cancellationAction) { LeaveButton(name: "Cancel", review: review) } }
+        .actionBar(isShown: !isCramped) { actions(in: list) }
+        // Outside the bar. Measured inside, it would change with the bar that it decides about.
+        .onGeometryChange(for: Double.self) { $0.size.height } action: { space = $0 }
+    }
+
+    /// With large text and little height a bar would leave no room to read above it, so Confirm follows the statements
+    /// instead.
+    private var isCramped: Bool {
+        textSize.isAccessibilitySize && (height == .compact || (space > 0 && space < leastHeight))
+    }
+
+    /// As many beside each other as fit.
+    private var pictures: some View {
+        let entries = review.list.entries
+        let columns = max(1, Int((width + 8) / (tileWidth + 8)))
+        let side = (width + 8) / Double(columns) - 8
+        return NearRows(count: (entries.count + columns - 1) / columns) { row in
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(entries[row * columns..<min((row + 1) * columns, entries.count)], id: \.item.id) {
+                    ReviewTile(review: review, entry: $0, open: open).frame(width: side)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func actions(in list: ScrollViewProxy) -> some View {
+        // Confirm keeps its place when Read on goes, so a second tap on Read on never lands on it.
+        if height == .compact {
+            HStack(spacing: 12) {
+                obstacle
+                Spacer(minLength: 0)
+                if !review.hasRead { readOnButton(in: list).buttonStyle(.roomy) }
+                confirmButton.buttonStyle(.roomy(prominent: true))
+            }
+        } else {
+            VStack(spacing: 8) {
+                obstacle
+                if !review.hasRead { readOnButton(in: list) }
+                confirmButton.buttonStyle(.roomy(prominent: true, wide: true))
+            }
+        }
+    }
+
+    @ViewBuilder private var obstacle: some View {
+        if let obstacle = review.obstacle { Text(obstacle).font(.footnote) }
+    }
+
+    private func readOnButton(in list: ScrollViewProxy) -> some View {
+        Button("Read on", systemImage: "arrow.down") { readOn(in: list) }.key(.review)
+    }
+
+    private var confirmButton: some View {
+        // What comes next has its one button in this place, and a double tap must not take that away unread.
+        Button("Confirm", role: .destructive) { session.taps.take(review.confirm) }
+            .key(.confirm)
+            .disabled(review.obstacle != nil)
+    }
+
+    /// Whether a part has been on screen, down to its last line. A large screen can show all of it at once, so who
+    /// listens has to have been at its heading as well.
+    private func isRead(_ part: ReviewPart) -> Bool {
+        (part == .gaps ? gaps : statements).isDone && (!isListening || led.contains(part))
+    }
+
+    private func readOn(in list: ScrollViewProxy) {
+        let part: ReviewPart =
+            if !review.gaps.entries.isEmpty, !isRead(.gaps) { .gaps }
+            else if !isRead(.statements) { .statements }
+            else { .confirm }
+        // It can come up under the finger, and the rest of a double tap was not meant for it.
+        if part == .confirm { session.taps.hold() }
+        withAnimation(reducesMotion ? nil : .smooth) {
+            list.scrollTo(part, anchor: part == .gaps ? gaps.next : part == .statements ? statements.next : .bottom)
+        }
+        // Scrolling says nothing to who listens. They are led to each part once, and not back with every tap.
+        if led.insert(part).inserted { heard = part }
+    }
+}
+
+/// Keeps a part of the list measured while it scrolls.
+private struct Follow: ViewModifier {
+    @Binding var reading: Reading
+
+    func body(content: Content) -> some View {
+        content.onGeometryChange(for: Reading.Place.self) {
+            Reading.Place(height: $0.size.height, sight: $0.bounds(of: .named("sight")) ?? .zero)
+        } action: {
+            reading.place = $0
+            // Not in a `task`. SwiftUI leaves out the third start within one frame, and Confirm might never come on.
+            if .now < reading.start { Task { try? await Task.sleep(until: reading.start); reading.look() } }
+        }
+    }
+}
+
+/// How far down a part of the list has been on screen, with nothing skipped. Text can be larger than the
+/// screen, so what counts is its lines and not a whole paragraph.
+nonisolated struct Reading {
+    struct Place: Equatable {
+        /// How high the part is.
+        var height = 0.0
+        /// What the screen shows of it, from the top of the part.
+        var sight = CGRect.zero
+    }
+
+    var place = Place() {
+        didSet {
+            // Another width or text size sets the lines anew.
+            if place.height != oldValue.height { seen = 0 }
+            if (place.height, place.sight.size) != (oldValue.height, oldValue.sight.size) {
+                start = .now + .milliseconds(100)
+            }
+            look()
+        }
+    }
+    /// From when on it counts what the screen shows. The list is laid out in steps, and until the pictures have their
+    /// room this part can lie where they will be. Nobody has read it there.
+    private(set) var start = ContinuousClock.now
+    private var seen = 0.0
+
+    var isDone: Bool { place.height > 0 && seen >= place.height - 1 }
+    /// The point of the part to bring to the same point of the screen to go on. The last line seen stays in sight.
+    var next: UnitPoint {
+        let rest = place.height - place.sight.height
+        return UnitPoint(x: 0.5, y: rest > 0 ? min(max(0, seen - 40) / rest, 1) : 0)
+    }
+
+    mutating func look() {
+        guard .now >= start, place.sight.minY <= seen, place.sight.maxY > seen else { return }
+        seen = min(place.sight.maxY, place.height)
+    }
+}
+
+private struct ReviewSummary: View {
+    let review: FinalReview
+
+    var body: some View {
+        let rows = review.list.entries.map(review.row)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(review.noun.count(rows.count)).font(.title.bold()).accessibilityAddTraits(.isHeader)
+            SizeText(size: SizeTotal(rows.map(\.size)).size)
+            if let kinds = kinds(of: rows) { Text(kinds).foregroundStyle(.secondary) }
+            if !review.held.isEmpty {
+                Text("\(review.held.count) more are held back. The reasons are below the pictures.").font(.subheadline)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// nil when the heading has said it already.
+    private func kinds(of rows: [AssetRow]) -> String? {
+        // They go by themselves.
+        if rows.first?.state.isRAW == true { return String(localized: "\(rows.count) RAW photos") }
+        let counts = Dictionary(grouping: rows, by: \.category).mapValues(\.count)
+        if counts.count == 1, counts[.photos] ?? counts[.videos] != nil { return nil }
+        return ItemCategory.allCases
+            .compactMap { kind in counts[kind].map { String(localized: kind.countName($0)) } }
+            .formatted(.list(type: .and))
+    }
+}
+
+/// One item of the list. A tap opens it large.
+private struct ReviewTile: View {
+    let review: FinalReview
+    let entry: Snapshot.Entry
+    let open: (ReviewStep) -> Void
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        let row = review.row(of: entry)
+        Button { open(.item(row.id)) } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                ItemTile(row: row) { marks(of: row) }
+                ForEach(notes, id: \.self) { Text($0).font(.caption) }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(session.spokenName(of: row))
+        .accessibilityValue(row.spokenValue(Mark.besidesQueued(for: row, in: session), more: notes))
+        .accessibilityInputLabels([Text(row.spokenName), Text(row.typeName)])
+    }
+
+    /// What the item is and what goes with it. That it is queued goes without saying here.
+    private func marks(of row: AssetRow) -> some View {
+        FlowLayout(spacing: 4) {
+            if row.media == .video { Mark(name: "\(row.durationText)", symbol: "video.fill") }
+            ForEach(Mark.besidesQueued(for: row, in: session), id: \.symbol) { $0 }
+        }
+    }
+
+    /// What VoiceOver and the eye both get below the picture.
+    private var notes: [String] {
+        var notes: [String] = []
+        if entry.item.isRAW { notes += entry.item.files.compactMap(\.name) }
+        if let only = OnlyHere(entry, rows: session.index.rows, gates: session.engine.gates) {
+            notes.append(String(localized: only.note))
+        }
+        return notes
+    }
+}
+
+private struct HeldBack: View {
+    let held: [ItemID: HoldReason]
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        let items = held.keys.sorted()
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Held back").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Text("Everything here is queued too, but not in this list. It waits in the queue.")
+            NearRows(count: items.count) { index in
+                if let row = session.index.rows[items[index]], let reason = held[items[index]] {
+                    NamedItem(row: row, line: reason.line(now: session.locks(on: row)))
+                } else {
+                    Text(UnreadRow.line)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// An item by its picture, type and date, so that a person can find it again.
+struct NamedItem: View {
+    let row: AssetRow
+    /// What is said about it.
+    var line: LocalizedStringResource?
+    @Environment(Session.self) private var session
+
+    var body: some View {
+        PictureRow(item: row.id) {
+            Text(row.spokenName)
+                .font(.subheadline.weight(.semibold))
+                .accessibilityLabel(session.spokenName(of: row))
+            if let line { Text(line).font(.subheadline) }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

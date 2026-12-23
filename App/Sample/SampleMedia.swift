@@ -1,0 +1,65 @@
+import AVFoundation
+import LookTwiceCore
+import LookTwiceFake
+import Photos
+
+/// Pictures and films of the sample library, read from its files.
+nonisolated struct SampleMedia: ItemMedia {
+    private struct Film { let url, smaller, motion: URL? }
+
+    let library: FakeLibrary
+    /// By the name of the original file, which is also how a copy names its original.
+    private let films: [String: Film]
+
+    init(library: FakeLibrary, manifest: SampleManifest) {
+        self.library = library
+        films = manifest.items.reduce(into: [:]) { films, item in
+            func url(_ name: String?) -> URL? { name.flatMap { try? Bundle.main.sample($0) } }
+            films[item.file] = Film(url: url(item.file), smaller: url(item.smaller), motion: url(item.motion))
+        }
+    }
+
+    @concurrent func thumbnail(of item: ItemID, longEdge: Int) async -> CGImage? {
+        guard let entry = library[item] else { return nil }
+        if entry.item.media == .video {
+            guard let film = film(of: entry.item) else { return nil }
+            let frames = AVAssetImageGenerator(asset: AVURLAsset(url: film))
+            frames.appliesPreferredTrackTransform = true
+            frames.maximumSize = CGSize(width: longEdge, height: longEdge)
+            return try? await frames.image(at: .zero).image
+        }
+        return try? await PictureDecoder.shared.picture(in: entry.content, longEdge: longEdge)
+    }
+
+    @concurrent func fullImage(of item: ItemID) async throws -> CGImage {
+        guard let entry = library[item] else { throw ItemFileError.unavailable }
+        return try await PictureDecoder.shared.picture(in: entry.content)
+    }
+
+    @concurrent func livePhoto(of item: ItemID) async throws -> PHLivePhoto {
+        guard let name = library[item]?.item.fileName, let film = films[name], let still = film.url,
+            let motion = film.motion
+        else { throw ItemFileError.unavailable }
+        return try await withCheckedThrowingContinuation { answer in
+            PHLivePhoto.request(
+                withResourceFileURLs: [still, motion], placeholderImage: nil, targetSize: .zero, contentMode: .aspectFit
+            ) { photo, facts in
+                // A quick, rough version comes first. The last call brings the whole one or an error.
+                if facts[PHLivePhotoInfoIsDegradedKey] as? Bool == true { return }
+                if let photo { answer.resume(returning: photo) } else { answer.resume(throwing: ItemFileError.unavailable) }
+            }
+        }
+    }
+
+    func playerItem(of item: ItemID) async throws -> AVPlayerItem {
+        guard let item = library[item]?.item, let film = film(of: item) else { throw ItemFileError.unavailable }
+        return AVPlayerItem(url: film)
+    }
+
+    /// The file a video plays. A copy plays the smaller version of what it was made from.
+    private func film(of item: LibraryItem) -> URL? {
+        guard let name = item.fileName else { return nil }
+        guard let copy = CopyName(name) else { return films[name]?.url }
+        return films[copy.original]?.smaller ?? films[copy.original]?.url
+    }
+}
