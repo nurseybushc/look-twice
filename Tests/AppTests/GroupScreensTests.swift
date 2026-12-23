@@ -238,6 +238,28 @@ import Testing
         #expect(screen.isSpinning)
     }
 
+    /// It gave way to the others beside it, and again to every line that came below.
+    @Test func theKeeperIsAsLargeOnEveryWideCard() async throws {
+        let album = try await Album(["a", "b"], ["c", "d", "e", "f", "g"])
+        let groups = album.groups
+        album.pictures.paints = [groups[0].keeper: .green, groups[1].keeper: .yellow]
+        let cards = List(groups) { GroupCard(id: $0.id, isWide: true).frame(width: 320) }
+        let screen = try await OnScreen(cards.environment(album.navigator).environment(album.session))
+        defer { screen.close() }
+        func areAlike() -> Bool {
+            let spots = screen.spots()
+            let sizes = [Paint.green, .yellow].map { paint in spots.count { $0 == paint } }
+            return sizes.min()! * 10 > sizes.max()! * 9
+        }
+        try await screen.until { screen.paints() == [.green, .yellow] }
+        try await screen.untilDrawn()
+        #expect(areAlike())
+        await album.session.queueOthers(in: groups[1])
+        try await screen.until { album.session.queue.decisions.count == 4 }
+        try await screen.untilDrawn()
+        #expect(areAlike())
+    }
+
     /// The groups are a moment ahead of the list. If the card left for that long, the next one would come up under a
     /// finger.
     @Test func aCardStaysWhileItsGroupIsPutTogetherAnew() async throws {

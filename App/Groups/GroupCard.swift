@@ -35,6 +35,8 @@ struct GroupCard: View {
                         MemberButton(row: row, group: group) { ItemTile(row: row) }
                     }
                 }
+                // Or the keeper would give way to the others beside it, and shrink with every line below.
+                .fixedSize(horizontal: false, vertical: true)
                 if others.count > shown.count {
                     Button("\(others.count - shown.count) more photos") { navigator.open(.group(id)) }
                         .buttonStyle(.roomy)

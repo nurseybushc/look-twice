@@ -104,17 +104,18 @@ final class OnScreen {
 
     /// Which of these colors are on the screen, from top to bottom.
     func paints() -> [Paint] {
+        spots().reduce(into: []) { found, paint in if !found.contains(paint) { found.append(paint) } }
+    }
+
+    /// The color of every spot that has one, from top to bottom. The more spots, the larger the picture.
+    func spots() -> [Paint] {
         let picture = picture()
-        var found: [Paint] = []
-        for y in stride(from: 0, to: picture.height, by: 4) {
-            for x in stride(from: 0, to: picture.width, by: 4) {
+        return stride(from: 0, to: picture.height, by: 4).flatMap { y in
+            stride(from: 0, to: picture.width, by: 4).compactMap { x in
                 let color = picture[x, y]
-                if let paint = Paint.allCases.first(where: { $0.isLike(color) }), !found.contains(paint) {
-                    found.append(paint)
-                }
+                return Paint.allCases.first { $0.isLike(color) }
             }
         }
-        return found
     }
 
     /// What the window shows, with a pixel for each point.
