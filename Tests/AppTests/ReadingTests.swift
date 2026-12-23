@@ -10,7 +10,7 @@ import Testing
     @Test(arguments: [4, 7, 10]) func confirmWaitsUntilEveryLineHasStoodOnTheScreen(count: Int) async throws {
         let album = try await Album([(0...count).map { ItemID("photo-\($0)") }])
         await album.session.queueOthers(in: try #require(album.groups.first))
-        while album.session.queue.decisions.count < count { try await Task.sleep(for: .milliseconds(10)) }
+        try await until { album.session.queue.decisions.count == count }
         album.navigator.go(to: .queue)
         await album.session.openReview(over: album.navigator)
         let review = try #require(album.session.review)

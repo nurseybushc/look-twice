@@ -123,16 +123,6 @@ nonisolated struct EndlessAnalyzer: ImageAnalyzer {
     }
 }
 
-/// Waits for what happens by itself, and gives up long before the test's own time is over. So the test can still let
-/// go of what it holds.
-func until(_ location: SourceLocation = #_sourceLocation, _ isSo: () -> Bool) async throws {
-    let end = ContinuousClock.now + .seconds(20)
-    while !isSo() {
-        try #require(ContinuousClock.now < end, "This did not come in time.", sourceLocation: location)
-        try await Task.sleep(for: .milliseconds(2))
-    }
-}
-
 /// Does what must not have to wait for something that is held.
 func inTime(_ location: SourceLocation = #_sourceLocation, _ work: @escaping () async -> Void) async throws {
     var isDone = false

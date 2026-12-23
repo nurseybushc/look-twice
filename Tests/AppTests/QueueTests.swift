@@ -46,14 +46,6 @@ import Testing
         return session
     }
 
-    /// Gives up when the time limit cancels the test.
-    private func until(_ isSo: () -> Bool) async throws {
-        while !isSo() {
-            try Task.checkCancellation()
-            await Task.yield()
-        }
-    }
-
     private func queue(_ items: ItemID..., in session: Session) async throws {
         // A RAW photo is protected, so it is asked about.
         for item in items { await session.delete(item, from: .months, overriding: [.raw]) }

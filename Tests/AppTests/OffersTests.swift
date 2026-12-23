@@ -13,7 +13,7 @@ import Testing
 
     /// Until nothing more would come of the questions so far.
     private func settle(_ desk: CopyDesk, _ item: ItemID) async throws {
-        try await desk.until { offers[item] != nil }
+        try await until { offers[item] != nil }
         try await Task.sleep(for: .milliseconds(30))
     }
 
@@ -23,7 +23,7 @@ import Testing
         // As the rows of the picker do it.
         offers.ask(about: [desk.row("a")], for: sheet, in: desk.session)
         offers.ask(about: [desk.row("b")], for: listRow, in: desk.session)
-        try await desk.until { !desk.files.items(.look).isEmpty }
+        try await until { !desk.files.items(.look).isEmpty }
         try await Task.sleep(for: .milliseconds(30))
         #expect(desk.files.items(.look) == ["a"])
         desk.files.letGo(.look)
@@ -88,10 +88,10 @@ import Testing
         #expect(desk.files.items(.look) == ["a"])
 
         desk.library.edit("a")
-        try await desk.until { desk.row("a").state.isEdited }
+        try await until { desk.row("a").state.isEdited }
         #expect(offers.isOpen(desk.row("a"), in: desk.session))
         offers.ask(about: [desk.row("a")], for: sheet, in: desk.session)
-        try await desk.until { !offers.isOpen(desk.row("a"), in: desk.session) }
+        try await until { !offers.isOpen(desk.row("a"), in: desk.session) }
         #expect(try offers["a"]?.get().needsOverride == true)
     }
 
@@ -107,7 +107,7 @@ import Testing
         desk.library.setOnDevice(true, "a")
         offers.askAgain(about: rows, for: sheet, in: desk.session)
         #expect(offers.isOpen(rows[0], in: desk.session))
-        try await desk.until { !offers.isOpen(rows[0], in: desk.session) }
+        try await until { !offers.isOpen(rows[0], in: desk.session) }
         #expect(offers.reason(for: rows[0], in: desk.session) == nil)
         #expect(desk.files.items(.look) == ["a", "b", "a"])
     }
@@ -123,7 +123,7 @@ import Testing
 
         desk.library.add(.video("a"))
         offers.ask(about: [desk.row("a")], for: sheet, in: desk.session)
-        try await desk.until { offers.reason(for: desk.row("a"), in: desk.session) == nil }
+        try await until { offers.reason(for: desk.row("a"), in: desk.session) == nil }
     }
 
     // MARK: Locks

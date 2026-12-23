@@ -70,15 +70,6 @@ final class CopyDesk {
     func ask(for item: ItemID, _ kind: CopyKind = .video1080) {
         runner.add([CopyRunner.Job(item: item, kind: kind, isOverriding: false)], in: session)
     }
-
-    /// Waits for what happens by itself.
-    func until(_ location: SourceLocation = #_sourceLocation, _ isSo: () throws -> Bool) async throws {
-        let end = ContinuousClock.now + .seconds(60)
-        while try !isSo() {
-            try #require(ContinuousClock.now < end, "This did not come in time.", sourceLocation: location)
-            try await Task.sleep(for: .milliseconds(5))
-        }
-    }
 }
 
 extension LibraryItem {

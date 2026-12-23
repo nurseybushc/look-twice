@@ -1,6 +1,7 @@
 import AVFoundation
 import LookTwiceFake
 import Photos
+import Testing
 
 @testable import LookTwice
 @testable import LookTwiceCore
@@ -37,7 +38,7 @@ final class Album {
         await model.start()
         await session.engine.finishWork()
         let count = groups.count { $0.count > 1 }
-        while session.overview.groupsToReview.count < count { try await Task.sleep(for: .milliseconds(10)) }
+        try await until { session.overview.groupsToReview.count == count }
     }
 
     /// Adds a group. A later hour makes it a later one.

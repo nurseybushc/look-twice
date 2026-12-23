@@ -49,7 +49,7 @@ import Testing
     private func open(_ count: Int, height: Double) async throws -> (Session, OnScreen) {
         let album = try await Album((0..<count).map { [ItemID("photo-\($0)"), ItemID("keeper-\($0)")] })
         for group in album.groups { await album.session.queueOthers(in: group) }
-        while album.session.queue.decisions.count < count { try await Task.sleep(for: .milliseconds(10)) }
+        try await until { album.session.queue.decisions.count == count }
         album.navigator.go(to: .queue)
         await album.session.openReview(over: album.navigator)
         let review = try #require(album.session.review)

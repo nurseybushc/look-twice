@@ -1,11 +1,15 @@
+import Testing
+
 @testable import LookTwice
 @testable import LookTwiceCore
 
-/// Gives up when the time limit cancels the test.
-func until(_ isSo: () throws -> Bool) async throws {
+/// Waits for what happens by itself, and gives up long before the test's own time is over. So the test can still let
+/// go of what it holds.
+func until(_ location: SourceLocation = #_sourceLocation, _ isSo: () throws -> Bool) async throws {
+    let end = ContinuousClock.now + .seconds(60)
     while try !isSo() {
-        try Task.checkCancellation()
-        await Task.yield()
+        try #require(ContinuousClock.now < end, "This did not come in time.", sourceLocation: location)
+        try await Task.sleep(for: .milliseconds(2))
     }
 }
 

@@ -208,7 +208,7 @@ import Testing
                 // While photos are compared, the queue is ahead of the list, and each group stands elsewhere in it.
                 let first = album.session.queue.groups[0].id
                 album.changeQueue { $0.groups.append($0.groups.removeFirst()) }
-                while album.session.queue.groups[0].id == first { await Task.yield() }
+                try await until { album.session.queue.groups[0].id != first }
                 let similar = SimilarScreen().environment(album.navigator).environment(album.session)
                 // The time this thread has worked. The one on the clock says how busy the machine is.
                 let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)

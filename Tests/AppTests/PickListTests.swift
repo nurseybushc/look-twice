@@ -30,7 +30,7 @@ import Testing
         let copy = try await desk.copy("b")
         desk.files.hold(.check, after: desk.files.items(.check).count)
         desk.library.touch(copy)
-        try await desk.until { desk.session.overview.copies.first?.status == .pair(.awaitingDigest) }
+        try await until { desk.session.overview.copies.first?.status == .pair(.awaitingDigest) }
         var list = PickList()
         try take(&list, desk)
         #expect(list.all == ["a", "c"])
@@ -47,13 +47,13 @@ import Testing
 
         try await desk.startCopy(of: "a")
         desk.library.add(.video("d", bytes: 9000))
-        try await desk.until { desk.session.overview.lists[.videos]?.items == ["d", "a", "b", "c"] }
+        try await until { desk.session.overview.lists[.videos]?.items == ["d", "a", "b", "c"] }
         try take(&list, desk)
         #expect(list.all == ["b", "c"])
         #expect(list.picked == ["c"])
 
         desk.runner.cancel()
-        try await desk.until { desk.runner.items.isEmpty }
+        try await until { desk.runner.items.isEmpty }
         try take(&list, desk)
         #expect(list.all == ["b", "c"])
         #expect(list.picked == ["c"])
@@ -66,7 +66,7 @@ import Testing
         try take(&list, desk)
         #expect(list.all.isEmpty)
         desk.library.add(.video("a"))
-        try await desk.until { desk.session.overview.lists[.videos]?.items == ["a"] }
+        try await until { desk.session.overview.lists[.videos]?.items == ["a"] }
         try take(&list, desk)
         #expect(list.all == ["a"])
     }
@@ -85,7 +85,7 @@ import Testing
         #expect(list.chosen(offers, in: desk.session) == ["a", "b"])
 
         offers.ask(about: [desk.row("b")], for: UUID(), in: desk.session)
-        try await desk.until { offers["b"] != nil }
+        try await until { offers["b"] != nil }
         #expect(list.chosen(offers, in: desk.session) == ["a"])
     }
 
@@ -98,7 +98,7 @@ import Testing
             var list = PickList()
             try take(&list, desk)
             offers.ask(about: [desk.row("a")], for: UUID(), in: desk.session)
-            try await desk.until { offers.lastMove != nil }
+            try await until { offers.lastMove != nil }
             list.tap("b", offers)
             // On a busy machine that moment can be over by now, and then this tries again.
             guard let moved = offers.lastMove, .now - moved < Taps.pause else { continue }

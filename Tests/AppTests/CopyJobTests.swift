@@ -10,7 +10,7 @@ import Testing
     func whoSharesALibraryIsToldWhereTheCopyGoes(answer: Bool?) async throws {
         let desk = try await CopyDesk()
         if let answer { await desk.session.engine.setSharesLibrary(answer) }
-        try await desk.until { desk.session.status.app.sharesLibrary == answer }
+        try await until { desk.session.status.app.sharesLibrary == answer }
         let lines = CopyFact.all(in: desk.session).map { String(localized: $0.line) }
         #expect(lines.contains { $0.contains("Personal Library") } == (answer == true))
     }
@@ -29,12 +29,12 @@ import Testing
         ]
         for (step, isWriting) in steps {
             desk.session.engine.copies.progress.send(CopyProgress(record, step))
-            try await desk.until { desk.session.copying?.step == step }
+            try await until { desk.session.copying?.step == step }
             #expect(desk.session.isWritingCopy(isPaused: false) == isWriting, "\(step)")
             #expect(!desk.session.isWritingCopy(isPaused: true), "\(step)")
         }
         desk.session.engine.copies.progress.send(nil)
-        try await desk.until { desk.session.copying == nil }
+        try await until { desk.session.copying == nil }
         #expect(!desk.session.isWritingCopy(isPaused: false))
     }
 
@@ -44,7 +44,7 @@ import Testing
         desk.ask(for: "b")
         desk.runner.cancel()
         #expect(desk.runner.isCancelling)
-        try await desk.until { desk.runner.current?.item == "b" }
+        try await until { desk.runner.current?.item == "b" }
         #expect(!desk.runner.isCancelling)
     }
 
@@ -54,7 +54,7 @@ import Testing
         _ = try await desk.copy("a")
         let record = try #require(desk.session.engine.copies.records.first)
         try await desk.startCopy(of: "b")
-        try await desk.until { desk.runner.step != nil }
+        try await until { desk.runner.step != nil }
         desk.runner.follow(CopyProgress(record, .verifying))
         #expect(desk.runner.step != .verifying)
     }
@@ -67,12 +67,12 @@ import Testing
         if !works { desk.files.exporter.onWrite { $0.error = .noSpace } }
         desk.ask(for: "a")
         #expect(desk.runner.waiting.isEmpty)
-        try await desk.until {
+        try await until {
             let isListed = desk.session.overview.copies.contains { works ? $0.isReplacement : $0.end != nil }
             try #require(isListed || desk.runner.holds("a"))
             return isListed
         }
-        try await desk.until { desk.runner.isEmpty }
+        try await until { desk.runner.isEmpty }
     }
 
     /// Its bar would else go back to the start for the last moment.
@@ -80,9 +80,9 @@ import Testing
         let desk = try await CopyDesk(.video("a"))
         desk.files.hold(.save)
         desk.ask(for: "a")
-        try await desk.until { desk.runner.step == .saving }
+        try await until { desk.runner.step == .saving }
         desk.files.letGo(.save)
-        try await desk.until {
+        try await until {
             try #require(desk.runner.step != nil)
             return desk.runner.isEmpty
         }
@@ -94,10 +94,10 @@ import Testing
         let desk = try await CopyDesk(.video("a"))
         desk.files.hold(.save)
         desk.ask(for: "a")
-        try await desk.until { desk.session.copying?.step == .saving }
+        try await until { desk.session.copying?.step == .saving }
         if access == .full { desk.library.remove(["a"]) } else { desk.library.setAccess(access) }
         desk.files.letGo(.save)
-        try await desk.until { desk.runner.isEmpty }
+        try await until { desk.runner.isEmpty }
     }
 
     /// The user can be on another screen by then, and would take “this” for what they see there.
@@ -105,7 +105,7 @@ import Testing
         let desk = try await CopyDesk(.video("a"))
         desk.library.remove(["a"])
         desk.ask(for: "a")
-        try await desk.until { desk.session.message != nil }
+        try await until { desk.session.message != nil }
         #expect(desk.session.message?.text == "No smaller copy was made. This could not be found in your library.")
         #expect(desk.runner.refused.map(\.id) == ["a"])
     }
@@ -113,7 +113,7 @@ import Testing
     @Test func aCopyIsReadyToCompareOnlyWhileItIsAReplacement() async throws {
         let desk = try await CopyDesk(.video("a"))
         desk.ask(for: "a")
-        try await desk.until { desk.session.message != nil }
+        try await until { desk.session.message != nil }
         #expect(desk.session.message?.text == "A smaller copy is ready to compare with its original.")
 
         // Photos can touch a new item at once.
@@ -127,10 +127,10 @@ import Testing
         let desk = try await CopyDesk(.video("a"))
         desk.files.hold(.save)
         desk.ask(for: "a")
-        try await desk.until { desk.session.copying?.step == .saving }
+        try await until { desk.session.copying?.step == .saving }
         desk.runner.cancel()
         desk.files.letGo(.save)
-        try await desk.until { desk.session.message != nil }
+        try await until { desk.session.message != nil }
         #expect(
             desk.session.message?.text
                 == "It was too late to cancel. A smaller copy is ready to compare with its original.")
@@ -139,9 +139,9 @@ import Testing
     @Test func whoCancelsInTimeIsNot() async throws {
         let desk = try await CopyDesk(.video("a"))
         try await desk.startCopy(of: "a")
-        try await desk.until { desk.session.copying != nil }
+        try await until { desk.session.copying != nil }
         desk.runner.cancel()
-        try await desk.until { desk.session.message != nil }
+        try await until { desk.session.message != nil }
         #expect(desk.session.message?.text == "Cancelled. Nothing was saved.")
     }
 
@@ -165,7 +165,7 @@ import Testing
         let desk = try await CopyDesk(.video("a"))
         let entry = try await desk.uncheckedCopy(of: "a")
         for _ in 0..<2 { desk.runner.checkAgain(entry, in: desk.session) }
-        try await desk.until { desk.runner.checking.isEmpty }
+        try await until { desk.runner.checking.isEmpty }
         #expect(desk.files.items(.check) == ["copy-of-a"])
     }
 
@@ -175,13 +175,13 @@ import Testing
         let entry = try await desk.uncheckedCopy(of: "a")
         desk.library.setOnDevice(false, "a")
         desk.runner.checkAgain(entry, in: desk.session)
-        try await desk.until { desk.runner.checking.isEmpty }
+        try await until { desk.runner.checking.isEmpty }
         #expect(desk.runner.checkRefusals == [entry: CheckAgainRefusal.notOnDevice])
 
         desk.library.setOnDevice(true, "a")
         desk.runner.checkAgain(entry, in: desk.session)
         // Without it the row is lower. So it goes with its row, or the ones below would move once more.
-        try await desk.until {
+        try await until {
             let isListed = desk.session.overview.copies.contains(entry)
             try #require(desk.runner.checkRefusals.isEmpty != isListed)
             return !isListed
@@ -194,9 +194,9 @@ import Testing
         let entry = try await desk.uncheckedCopy(of: "a")
         desk.library.setOnDevice(false, "a")
         desk.runner.checkAgain(entry, in: desk.session)
-        try await desk.until { desk.runner.checking.isEmpty }
+        try await until { desk.runner.checking.isEmpty }
         desk.library.remove(["a"])
-        try await desk.until { desk.session.overview.copies.contains { $0.status == .onlyVersion } }
+        try await until { desk.session.overview.copies.contains { $0.status == .onlyVersion } }
         #expect(desk.runner.checkRefusals.isEmpty)
     }
 }
