@@ -7,7 +7,7 @@ import XCTest
 @MainActor
 class AppTestCase: UITestCase {
     private(set) lazy var app = XCUIApplication()
-    /// How the words are set. A class that runs the tests of another one in another look overrides it.
+    /// A class that runs the tests of another one in another look overrides it.
     var look: Look { .standard }
     private var pictured: [String] = []
     /// What the audits found. A walk goes on after a finding, so that one run names them all.
@@ -17,9 +17,6 @@ class AppTestCase: UITestCase {
 
     /// An iPad starts on its side, where the sidebar is in view.
     let isPad = UIDevice.current.userInterfaceIdiom == .pad
-    var isDark = false {
-        didSet { XCUIDevice.shared.appearance = isDark ? .dark : .light }
-    }
 
     // XCTest calls both on the main actor and does not say so. If one were `async`, a test that stops at its first
     // failure would take the whole run with it.
@@ -35,7 +32,6 @@ class AppTestCase: UITestCase {
 
     private func prepare() {
         XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
-        isDark = false
         continueAfterFailure = false
     }
 
@@ -47,7 +43,6 @@ class AppTestCase: UITestCase {
             keep(XCTAttachment(data: picture, uniformTypeIdentifier: "public.jpeg"), as: "What was on screen")
             keep(XCTAttachment(string: app.debugDescription), as: "Elements")
         }
-        if isDark { isDark = false }
         if !leftOut.isEmpty {
             keep(XCTAttachment(string: leftOut.joined(separator: "\n")), as: "Left out of the audits")
         }
@@ -64,7 +59,9 @@ class AppTestCase: UITestCase {
     /// It keeps no log. XCTest would write several lines into it for every element it looks at and wait until each is
     /// read, which took most of the time of a test.
     func open(_ access: Access = .notAsked, gatesAreOpen: Bool = true, showsWelcome: Bool = false) {
-        app.launchEnvironment = ["OWN_LIBRARY": access.rawValue, "OS_ACTIVITY_MODE": "disable"]
+        app.launchEnvironment = [
+            "OWN_LIBRARY": access.rawValue, "OS_ACTIVITY_MODE": "disable", "COLORS": look.isDark ? "dark" : "light",
+        ]
         if gatesAreOpen {
             // The numbers fit the sample photos. The real ones come from the gate files.
             app.launchEnvironment["SAMPLE_GATES"] =
@@ -288,8 +285,9 @@ class AppTestCase: UITestCase {
     /// Keeps a picture of the screen for a person to look at. The names sort in the order of use.
     func keep(_ screen: String) {
         if pictured.last != screen { pictured.append(screen) }
-        let name = String(format: "%02d %@", pictured.count, screen) + (isDark ? ", dark" : "")
-        keep(XCTAttachment(data: picture, uniformTypeIdentifier: "public.jpeg"), as: name)
+        keep(
+            XCTAttachment(data: picture, uniformTypeIdentifier: "public.jpeg"),
+            as: String(format: "%02d %@", pictured.count, screen))
     }
 
     private func keep(_ attachment: XCTAttachment, as name: String) {
@@ -298,16 +296,16 @@ class AppTestCase: UITestCase {
         add(attachment)
     }
 
-    /// Turns the colors around and waits until the screen stands still in the new ones.
-    func changeColors() {
-        let before = picture
-        isDark.toggle()
-        var last = before
-        for _ in 0..<10 {
-            let now = picture
-            if now != before, now == last { return }
-            last = now
-        }
+    /// Whether the ground of the screen is dark. Its corner shows nothing else.
+    var isOnDark: Bool {
+        let corner = CGRect(x: 4, y: 4, width: 1, height: 1)
+        var gray: UInt8 = .max
+        let pixel = CGContext(
+            data: &gray, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 1, space: CGColorSpaceCreateDeviceGray(),
+            bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        guard let picture = XCUIScreen.main.screenshot().image.cgImage?.cropping(to: corner) else { return false }
+        pixel?.draw(picture, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return gray < 128
     }
 
     /// Notes what an accessibility audit has to say about this screen.
@@ -318,7 +316,7 @@ class AppTestCase: UITestCase {
         do {
             try app.performAccessibilityAudit(for: types) { issue in
                 if self.isLeftOut(issue, bars: { bars.map(\.frame) }) {
-                    self.leftOut.append(self.line(issue.detailedDescription, on: screen))
+                    self.leftOut.append("\(screen): \(issue.detailedDescription)")
                 } else {
                     let element = issue.element.map { "“\($0.label)” at \($0.frame.integral)" } ?? "the screen"
                     self.note("\(issue.compactDescription) for \(element). \(issue.detailedDescription)", on: screen)
@@ -356,20 +354,20 @@ class AppTestCase: UITestCase {
         }
     }
 
-    func note(_ finding: String, on screen: String) { findings.append(line(finding, on: screen)) }
-
-    private func line(_ said: String, on screen: String) -> String { "\(screen)\(isDark ? ", dark" : ""): \(said)" }
+    func note(_ finding: String, on screen: String) { findings.append("\(screen): \(finding)") }
 }
 
-/// How the words are set in a run.
+/// How the app is shown in a run.
 struct Look {
     var arguments: [String] = []
+    var isDark = false
     /// iOS shows every word that comes from the string catalog twice.
     var isDoubled = false
     /// From right to left.
     var isMirrored = false
 
     static let standard = Look()
+    static let dark = Look(isDark: true)
     static let largestText = Look(
         arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
     static let doubledAndMirrored = Look(

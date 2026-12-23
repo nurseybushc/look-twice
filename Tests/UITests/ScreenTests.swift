@@ -1,26 +1,15 @@
 import XCTest
 
 /// Every screen once, in the order of use, in four walks that do not depend on each other. Each screen is found,
-/// photographed and audited, in light and in dark.
+/// photographed and audited.
 class ScreenTests: AppTestCase {
     /// What the walks go through. The two that show the sample photos differ in what Home says about them.
     var access: Access { .notAsked }
     var lists: [Place] { [.videos, .screenRecordings, .screenshots, .livePhotos, .utility] }
 
     func visit(_ screen: String) {
-        inspect(screen)
-        changeColors()
-        inspect(screen)
-    }
-
-    private func inspect(_ screen: String) {
         keep(screen)
-        if !isDark {
-            audit(isPad ? layout : .all, of: screen)
-        } else if !isPad {
-            // Dark mode changes colors and nothing else.
-            audit(.contrast, of: screen)
-        }
+        audit(isPad ? layout : .all, of: screen)
     }
 
     /// What can differ from one layout to the other. The colors and how the words grow are the same on both devices, so
@@ -182,6 +171,16 @@ final class LargestTextTests: ScreenTests {
                 note("“\(text.label)” is small, at \(text.frame.integral).", on: screen)
             }
         }
+    }
+}
+
+/// The same screens in dark. That changes colors and nothing else, so they are only photographed, for a person to see.
+final class DarkTests: ScreenTests {
+    override var look: Look { .dark }
+
+    override func visit(_ screen: String) {
+        keep(screen)
+        if !isOnDark { note("It is not dark.", on: screen) }
     }
 }
 

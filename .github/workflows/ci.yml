@@ -89,6 +89,7 @@ jobs:
           xcodebuild test-without-building -project LookTwice.xcodeproj -scheme LookTwice
           -destination "$DEVICE"
           "-$WALKS-testing:LookTwiceUITests/ScreenTests"
+          "-$WALKS-testing:LookTwiceUITests/DarkTests"
           "-$WALKS-testing:LookTwiceUITests/LargestTextTests"
           "-$WALKS-testing:LookTwiceUITests/DoubledWordsTests"
           -derivedDataPath .build/dd

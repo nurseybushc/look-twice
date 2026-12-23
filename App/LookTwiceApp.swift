@@ -26,6 +26,9 @@ struct LookTwiceApp: App {
                     let isActive = phase == .active
                     Task { if isActive { await model.enterForeground() } else { await model.leaveForeground() } }
                 }
+                #if DEBUG
+                .preferredColorScheme(.forThisRun)
+                #endif
         }
         .commands { PlaceCommands(model: model) }
     }
@@ -42,3 +45,16 @@ extension OwnLibrary {
         return .photos
     }
 }
+
+#if DEBUG
+extension ColorScheme {
+    /// The one that a test asks for. XCTest has a setting for the whole simulator, but the apps on iOS 27 ignore it.
+    fileprivate static var forThisRun: ColorScheme? {
+        switch ProcessInfo.processInfo.environment["COLORS"] {
+        case "light": .light
+        case "dark": .dark
+        default: nil
+        }
+    }
+}
+#endif
